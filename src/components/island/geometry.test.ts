@@ -25,6 +25,9 @@ describe("geometry", () => {
 		const dyn = geometry(v, look, "idle", undefined, undefined);
 		expect(dyn).toEqual({ width: 176, height: 28, radius: 14, ear: 8 });
 
+		const dynMin = geometry(v, look, "idle", undefined, undefined, true);
+		expect(dynMin).toEqual({ width: 150, height: 8, radius: 8, ear: 6 });
+
 		const winLook = { style: "windows", tabsPosition: "bottom", idleClock: true } as Appearance;
 		const winV = variantOf(winLook);
 		expect(geometry(winV, winLook, "idle", undefined, undefined)).toEqual({

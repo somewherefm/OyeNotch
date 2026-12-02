@@ -17,6 +17,8 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 pub const ISLAND_LABEL: &str = "island";
 pub const HOVER_EVENT: &str = "island://hover";
 pub const FULLSCREEN_EVENT: &str = "island://fullscreen";
+/// Any visible maximized window is open on the island's monitor (minimizes the notch idle sliver).
+pub const MAXIMIZED_EVENT: &str = "island://maximized";
 /// The left button went down off the island (closes it in "click outside" mode).
 pub const PRESS_OUTSIDE_EVENT: &str = "island://press-outside";
 /// Tray "Recenter": the frontend snaps the island back to the middle.
@@ -145,6 +147,13 @@ pub fn is_fullscreen_active(app: AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+#[tauri::command]
+pub fn is_maximized_active(app: AppHandle) -> bool {
+    app.get_webview_window(ISLAND_LABEL)
+        .map(|w| maximized_window_open(&app, &w))
+        .unwrap_or(false)
+}
+
 /// Rect in CSS pixels relative to the window's top-left corner.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct HitRect {
@@ -185,6 +194,7 @@ pub fn spawn_hit_test(app: AppHandle) {
         let mut ignoring: Option<bool> = None;
         let mut hovering = false;
         let mut fullscreen = false;
+        let mut maximized = false;
         let mut hide_in_fullscreen = true;
         let mut was_interactive = true;
         let mut tick = 0u32;
@@ -211,6 +221,11 @@ pub fn spawn_hit_test(app: AppHandle) {
                     fullscreen = fs;
                     fullscreen_left = !fs;
                     let _ = app.emit(FULLSCREEN_EVENT, fs);
+                }
+                let max = maximized_window_open(&app, &win);
+                if max != maximized {
+                    maximized = max;
+                    let _ = app.emit(MAXIMIZED_EVENT, max);
                 }
             }
             tick = tick.wrapping_add(1);
@@ -546,5 +561,95 @@ fn fullscreen_app_active(island: &WebviewWindow) -> bool {
 
 #[cfg(not(windows))]
 fn fullscreen_app_active(_: &WebviewWindow) -> bool {
+    false
+}
+
+/// True when any visible, non-minimized, non-cloaked maximized window (other
+/// than our own windows or the desktop/taskbar) is open on the island's monitor.
+#[cfg(windows)]
+fn maximized_window_open(app: &AppHandle, island: &WebviewWindow) -> bool {
+    use windows::Win32::Foundation::{HWND, LPARAM};
+    use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+    use windows::Win32::Graphics::Gdi::{HMONITOR, MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        EnumWindows, GWL_EXSTYLE, GetClassNameW, GetWindowLongPtrW, IsIconic, IsWindowVisible,
+        IsZoomed, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+    };
+    use windows::core::BOOL;
+
+    let Ok(island_hwnd) = island.hwnd() else {
+        return false;
+    };
+    let island_monitor = unsafe { MonitorFromWindow(HWND(island_hwnd.0), MONITOR_DEFAULTTONEAREST) };
+    if island_monitor.is_invalid() {
+        return false;
+    }
+
+    struct Ctx {
+        ours: Vec<isize>,
+        monitor: HMONITOR,
+        found: bool,
+    }
+
+    unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let ctx = unsafe { &mut *(lparam.0 as *mut Ctx) };
+        unsafe {
+            if ctx.ours.contains(&(hwnd.0 as isize))
+                || !IsWindowVisible(hwnd).as_bool()
+                || IsIconic(hwnd).as_bool()
+                || !IsZoomed(hwnd).as_bool()
+            {
+                return true.into();
+            }
+            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+            if ex & (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0 | WS_EX_TRANSPARENT.0) != 0 {
+                return true.into();
+            }
+            let mut cloaked = 0u32;
+            if DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_CLOAKED,
+                (&raw mut cloaked).cast(),
+                size_of::<u32>() as u32,
+            )
+            .is_ok()
+                && cloaked != 0
+            {
+                return true.into();
+            }
+            let mut class = [0u16; 64];
+            let len = GetClassNameW(hwnd, &mut class) as usize;
+            let class = String::from_utf16_lossy(&class[..len]);
+            if matches!(
+                class.as_str(),
+                "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+            ) {
+                return true.into();
+            }
+            if MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) == ctx.monitor {
+                ctx.found = true;
+                return false.into();
+            }
+        }
+        true.into()
+    }
+
+    let mut ctx = Ctx {
+        ours: app
+            .webview_windows()
+            .values()
+            .filter_map(|w| w.hwnd().ok().map(|h| h.0 as isize))
+            .collect(),
+        monitor: island_monitor,
+        found: false,
+    };
+    unsafe {
+        let _ = EnumWindows(Some(visit), LPARAM(&raw mut ctx as isize));
+    }
+    ctx.found
+}
+
+#[cfg(not(windows))]
+fn maximized_window_open(_: &AppHandle, _: &WebviewWindow) -> bool {
     false
 }

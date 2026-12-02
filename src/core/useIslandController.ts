@@ -36,6 +36,7 @@ export function useIslandController(modules: IslandModule[]) {
 	const pluginModules = usePluginModules();
 	const entries = useModuleEntries(modules, pluginModules, settings);
 	const fullscreen = useFullscreen();
+	const maximized = useMaximized();
 
 	// Required actions (such as a hydration reminder at zero) take precedence
 	// over ordinary attention requests when deciding which tab opens.
@@ -118,6 +119,7 @@ export function useIslandController(modules: IslandModule[]) {
 		tabs,
 		launcher: mode === "expanded" && focusedId === LAUNCHER,
 		mode,
+		maximized,
 		primary,
 		secondary,
 		focused,
@@ -199,6 +201,16 @@ function useFullscreen() {
 		command<boolean>("is_fullscreen_active").then((v) => setFullscreen(!!v));
 	}, []);
 	return fullscreen;
+}
+
+/** Any maximized window on the island's monitor minimizes the notch idle sliver. */
+function useMaximized() {
+	const [maximized, setMaximized] = useState(false);
+	useTauriEvent<boolean>("island://maximized", setMaximized);
+	useEffect(() => {
+		command<boolean>("is_maximized_active").then((v) => setMaximized(!!v));
+	}, []);
+	return maximized;
 }
 
 function islandMode(s: {

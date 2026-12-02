@@ -56,6 +56,7 @@ export function islandContent(ctl: IslandController, look: Appearance, v: Varian
 	}
 
 	if (mode === "idle" || mode === "swallowed") {
+		if (!windows && ctl.maximized) return { key: "idle:min", node: null };
 		return {
 			key: look.idleClock ? "idle:clock" : "idle",
 			node: <IdleClock showClock={look.idleClock} />,

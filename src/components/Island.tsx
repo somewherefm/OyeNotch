@@ -35,7 +35,8 @@ export function Island() {
 	useIslandFileDrop(ctl);
 
 	const bigSize = ctl.launcher ? launcherSize(ctl.entries.length) : focused?.view.expandedSize;
-	const g = geometry(v, look, mode, bigSize, primary);
+	const minimized = !windows && ctl.maximized;
+	const g = geometry(v, look, mode, bigSize, primary, minimized);
 	const big = mode === "expanded" || mode === "peek";
 	const hidden = mode === "hidden";
 	const swallowed = mode === "swallowed";
@@ -69,7 +70,7 @@ export function Island() {
 	const content = islandContent(ctl, look, v);
 	const openedGlass = big && glassEnabled;
 	const earStyle = { "--ear-fill": openedGlass ? OPENED_GLASS_TINT : "var(--island)" } as CSSProperties;
-	const shellRim = <Rim look={look} notch={!windows} earFade={g.ear} />;
+	const shellRim = <Rim look={look} notch={!windows} earFade={Math.min(g.ear, Math.floor(g.height * 0.45))} />;
 	const bubble = { transition: v.shellSpring, rim: <Rim look={look} />, onOpen: ctl.expand };
 
 	return (

@@ -111,6 +111,7 @@ pub fn run() {
             glass::glass_supported,
             window::set_dragging,
             window::is_fullscreen_active,
+            window::is_maximized_active,
             window::focus_island,
             window::restore_focus,
             display::list_monitors,

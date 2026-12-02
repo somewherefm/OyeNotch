@@ -121,7 +121,7 @@ Source: `src/components/island/geometry.ts`, `src/components/island/Surface.tsx`
 | Mode / Property | `dynamic` (Notch) | `windows` (Floating Pill) | Desired / Notes |
 | --- | --- | --- | --- |
 | Top Gap (`top`) | `0` | `8` | |
-| Idle (`w × h`, radius, ear) | `176 × 28`, `r: 14`, `ear: 8` (24×24 left pet slot) | `176 × 36`, `r: 18`, `ear: 0` (bare without clock: `148 × 34`, `r: 17`; 24×24 left pet slot) | |
+| Idle (`w × h`, radius, ear) | `176 × 28`, `r: 14`, `ear: 8` (24×24 left pet slot); auto-minimizes to `150 × 8`, `r: 8`, `ear: 6` when any maximized window is open on the monitor | `176 × 36`, `r: 18`, `ear: 0` (bare without clock: `148 × 34`, `r: 17`; 24×24 left pet slot) | |
 | Compact Default (`w × h`, radius, ear) | `265 × 38`, `r: 19`, `ear: 10` | `265 × 38`, `r: 19`, `ear: 0` | |
 | Expanded Default (`w × h`, radius, ear) | `560 × 190`, `r: 32`, `ear: 14` | `560 × 190`, `r: 34`, `ear: 0` | |
 | Tab Bar Extra Height | `46` | `44` | |

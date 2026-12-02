@@ -34,6 +34,9 @@ const DYNAMIC: Variant = {
 	expandSpring: { type: "spring", stiffness: 330, damping: 27, mass: 0.9 },
 };
 
+/** Original thin notch idle sliver, used when a maximized window is open on the monitor. */
+const DYNAMIC_MINIMIZED_IDLE: Geo = { width: 150, height: 8, radius: 8, ear: 6 };
+
 /** Windows Island: a floating pill with a livelier bounce, tabs at the bottom, and room for the idle pet. */
 const WINDOWS: Variant = {
 	idle: { width: 176, height: 36, radius: 18, ear: 0 },
@@ -71,11 +74,13 @@ export function geometry(
 	mode: IslandMode,
 	bigSize: { width: number; height: number } | undefined,
 	primary: ModuleEntry | undefined,
+	minimized = false,
 ): Geo {
 	switch (mode) {
 		case "hidden":
 		case "swallowed":
 		case "idle":
+			if (look.style === "dynamic" && minimized) return DYNAMIC_MINIMIZED_IDLE;
 			return look.style === "windows" && !look.idleClock ? WINDOWS_BARE_IDLE : v.idle;
 		case "compact":
 			return { ...v.compact, width: primary?.view.compact?.width ?? v.compact.width };
