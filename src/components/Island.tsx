@@ -70,7 +70,10 @@ export function Island() {
 	const content = islandContent(ctl, look, v);
 	const openedGlass = big && glassEnabled;
 	const earStyle = { "--ear-fill": openedGlass ? OPENED_GLASS_TINT : "var(--island)" } as CSSProperties;
-	const shellRim = <Rim look={look} notch={!windows} earFade={Math.min(g.ear, Math.floor(g.height * 0.45))} />;
+	const shellRim =
+		minimized && mode === "idle" ? null : (
+			<Rim look={look} notch={!windows} earFade={Math.min(g.ear, Math.floor(g.height * 0.45))} />
+		);
 	const bubble = { transition: v.shellSpring, rim: <Rim look={look} />, onOpen: ctl.expand };
 
 	return (

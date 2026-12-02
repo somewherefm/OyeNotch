@@ -40,7 +40,7 @@ export function Surface({
 				big &&
 					"shadow-[0_24px_56px_-16px_rgba(25,23,36,0.88),0_8px_24px_-10px_rgba(25,23,36,0.65),inset_0_-1px_0_rgba(224,222,244,0.08)]",
 			)}
-			style={glowStyle(look, big)}
+			style={rim ? glowStyle(look, big) : undefined}
 			initial={false}
 			animate={{
 				...cornerRadius(g, windows),
