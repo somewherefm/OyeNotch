@@ -10,9 +10,9 @@
 	--color-hairline: var(--hairline);
 	--color-card: var(--card);
 	--color-accent: var(--accent);
-	--color-danger: #ff6b63;
-	--color-ok: #34c759;
-	--color-warn: #ffbd2e;
+	--color-danger: #eb6f92;
+	--color-ok: #9ccfd8;
+	--color-warn: #f6c177;
 	--animate-hydration-pulse: hydration-pulse 1.5s ease-in-out infinite;
 	--animate-gh-pulse: gh-pulse 1.6s ease-in-out infinite;
 	--animate-spin-fast: spin 0.9s linear infinite;
@@ -61,12 +61,12 @@
 
 :root {
 	--island: #000;
-	--text: #f5f5f7;
-	--text-dim: rgba(245, 245, 247, 0.56);
-	--text-faint: rgba(245, 245, 247, 0.32);
-	--hairline: rgba(255, 255, 255, 0.07);
-	--card: rgba(255, 255, 255, 0.055);
-	--accent: #a0a4ff;
+	--text: #e0def4;
+	--text-dim: #908caa;
+	--text-faint: #6e6a86;
+	--hairline: #26233a;
+	--card: #1f1d2e;
+	--accent: #c4a7e7;
 	font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 	font-feature-settings:
 		"tnum" 1,
@@ -115,10 +115,10 @@ body:has([data-pip]) {
 }
 html:has([data-settings]),
 body:has([data-settings]) {
-	background: #0c0c10;
+	background: #191724;
 }
 
 /* Browser preview wallpaper (never applied inside Tauri). */
 body.preview {
-	background: radial-gradient(120% 90% at 80% 100%, #3b3a6b 0%, #16162a 55%, #0d0d17 100%);
+	background: radial-gradient(120% 90% at 80% 100%, #403d52 0%, #1f1d2e 55%, #191724 100%);
 }

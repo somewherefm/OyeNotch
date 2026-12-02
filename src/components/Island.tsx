@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
-import { useEffect, useMemo } from "react";
-import { useAppearance } from "../core/appearance";
+import { type CSSProperties, useEffect, useMemo } from "react";
+import { OPENED_GLASS_TINT, useAppearance } from "../core/appearance";
 import { useTauriEvent } from "../core/bridge";
 import { cn } from "../core/cn";
 import { useSyncLocale } from "../core/i18n";
@@ -30,7 +30,7 @@ export function Island() {
 	const windows = look.style === "windows";
 	const v = variantOf(look);
 	useHitRects();
-	useGlass(look.glass);
+	const glassEnabled = useGlass(look.glass);
 	useSyncLocale();
 	useIslandFileDrop(ctl);
 
@@ -67,8 +67,10 @@ export function Island() {
 	}, [ctl.expand, ctl.collapse]);
 
 	const content = islandContent(ctl, look, v);
-	const rim = windows ? <Rim look={look} /> : null;
-	const bubble = { transition: v.shellSpring, rim, onOpen: ctl.expand };
+	const openedGlass = big && glassEnabled;
+	const earStyle = { "--ear-fill": openedGlass ? OPENED_GLASS_TINT : "var(--island)" } as CSSProperties;
+	const shellRim = <Rim look={look} notch={!windows} earFade={g.ear} />;
+	const bubble = { transition: v.shellSpring, rim: <Rim look={look} />, onOpen: ctl.expand };
 
 	return (
 		<IslandContext.Provider value={api}>
@@ -113,27 +115,37 @@ export function Island() {
 						{!windows && (
 							<>
 								<motion.span
-									data-glass="earLeft"
-									className="pointer-events-none absolute top-0 right-full bg-[radial-gradient(circle_at_0_100%,transparent_70%,var(--island)_71%)]"
+									{...(openedGlass ? { "data-glass": "earLeft" } : {})}
+									className="pointer-events-none absolute top-0 right-full bg-[radial-gradient(circle_at_0_100%,transparent_70%,var(--ear-fill)_71%)]"
+									style={earStyle}
 									initial={false}
 									animate={{ width: g.ear, height: g.ear }}
 									transition={v.shellSpring}
 								>
-									<GlassProbes />
+									{openedGlass && <GlassProbes />}
 								</motion.span>
 								<motion.span
-									data-glass="earRight"
-									className="pointer-events-none absolute top-0 left-full bg-[radial-gradient(circle_at_100%_100%,transparent_70%,var(--island)_71%)]"
+									{...(openedGlass ? { "data-glass": "earRight" } : {})}
+									className="pointer-events-none absolute top-0 left-full bg-[radial-gradient(circle_at_100%_100%,transparent_70%,var(--ear-fill)_71%)]"
+									style={earStyle}
 									initial={false}
 									animate={{ width: g.ear, height: g.ear }}
 									transition={v.shellSpring}
 								>
-									<GlassProbes />
+									{openedGlass && <GlassProbes />}
 								</motion.span>
 							</>
 						)}
 
-						<Surface g={g} big={big} look={look} transition={transition} contentKey={content.key} rim={rim}>
+						<Surface
+							g={g}
+							big={big}
+							glassEnabled={glassEnabled}
+							look={look}
+							transition={transition}
+							contentKey={content.key}
+							rim={shellRim}
+						>
 							{content.node}
 						</Surface>
 

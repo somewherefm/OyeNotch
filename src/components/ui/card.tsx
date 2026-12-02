@@ -77,7 +77,7 @@ const descStyles = tv({
 		tone: {
 			default: "",
 			warn: "text-warn",
-			error: "text-[12px] text-[#ff5f57]",
+			error: "text-[12px] text-danger",
 		},
 	},
 	defaultVariants: { tone: "default" },

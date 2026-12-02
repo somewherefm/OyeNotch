@@ -8,6 +8,8 @@ const rim = tv({
 	variants: {
 		classic: { true: "bg-white/9" },
 		animated: { true: "animate-rim-spin" },
+		/** Top-attached notch: exclude the top screen edge so only left/bottom/right draw. */
+		notch: { true: "pt-0" },
 	},
 });
 
@@ -16,28 +18,54 @@ export function RimRing({
 	background,
 	width,
 	animate,
+	notch,
+	earFade = 0,
 }: {
 	background: string | undefined;
 	width: number;
 	animate?: boolean;
+	notch?: boolean;
+	/** Softly tapers the notch's vertical rim across the top ear height so it meets concave ears cleanly. */
+	earFade?: number;
 }) {
+	const ring = (
+		<span
+			className={rim({ classic: !background, animated: !!background && animate, notch })}
+			style={{ "--rim-bg": background, "--rim-w": `${width}px` } as CSSProperties}
+		/>
+	);
+	if (!notch || earFade <= 0) return ring;
 	return (
 		<span
-			className={rim({ classic: !background, animated: !!background && animate })}
-			style={{ "--rim-bg": background, "--rim-w": `${width}px` } as CSSProperties}
+			className="pointer-events-none absolute inset-0 z-2 rounded-[inherit]"
+			style={{ maskImage: `linear-gradient(to bottom, transparent 0px, #000 ${earFade}px)` }}
+		>
+			{ring}
+		</span>
+	);
+}
+
+/** The animated gradient rim (or classic hairline) for both Dynamic Notch and Windows Island styles. */
+export function Rim({ look, notch, earFade }: { look: Appearance; notch?: boolean; earFade?: number }) {
+	const background = rimBackground(look.rim);
+	return (
+		<RimRing
+			background={background}
+			width={background ? look.thickness : 1}
+			animate={look.animate}
+			notch={notch}
+			earFade={earFade}
 		/>
 	);
 }
 
-/** The colored rim of the Windows Island style (a hairline when "classic"). */
-export function Rim({ look }: { look: Appearance }) {
-	const background = rimBackground(look.rim);
-	return <RimRing background={background} width={background ? look.thickness : 1} animate={look.animate} />;
-}
-
-/** A glow in the rim's middle color, when turned on. */
-export function glowStyle(look: Appearance): CSSProperties | undefined {
+/** A Rosé Pine shadow paired with a soft halo in the rim's middle color, when glow is turned on. */
+export function glowStyle(look: Appearance, big: boolean): CSSProperties | undefined {
 	if (!look.glow || !look.rim.length) return undefined;
 	const color = look.rim[Math.floor(look.rim.length / 2)];
-	return { boxShadow: `0 0 20px -2px ${color}bb, 0 14px 34px -14px rgba(0, 0, 0, 0.7)` };
+	return {
+		boxShadow: big
+			? `0 0 22px -4px ${color}88, 0 24px 56px -16px rgba(25, 23, 36, 0.88), inset 0 -1px 0 rgba(224, 222, 244, 0.08)`
+			: `0 0 14px -4px ${color}77, 0 10px 24px -12px rgba(25, 23, 36, 0.55)`,
+	};
 }

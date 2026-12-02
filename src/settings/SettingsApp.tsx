@@ -64,7 +64,7 @@ export function SettingsApp() {
 					</nav>
 					<main
 						className={cn(
-							"min-w-0 flex-1 overflow-y-auto rounded-tl-xl bg-[#121217] shadow-[inset_1px_1px_0_var(--hairline)]",
+							"min-w-0 flex-1 overflow-y-auto rounded-tl-xl bg-[#1f1d2e] shadow-[inset_1px_1px_0_var(--hairline)]",
 							scrollbar,
 						)}
 					>

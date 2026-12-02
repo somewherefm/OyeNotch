@@ -1,6 +1,6 @@
 /**
- * Island look: the visual style (`dynamic` / `windows`) and, in the Windows
- * Island style, the colored rim around the black island.
+ * Island look: the visual style (`dynamic` / `windows`), the animated gradient
+ * rim, and the opened-state Rosé Pine acrylic glass tint.
  */
 
 import type { MessageKey } from "./i18n";
@@ -19,9 +19,13 @@ export interface BorderPreset {
 	colors: string[];
 }
 
+/** Rosé Pine base tint applied to the island surface ONLY when opened with glass enabled. */
+export const OPENED_GLASS_TINT = "rgba(25, 23, 36, 0.65)";
+
 /** "none" is the classic, barely-there hairline. */
 export const BORDER_PRESETS: BorderPreset[] = [
 	{ id: "none", name: "appearance.preset.none", colors: [] },
+	{ id: "rosepine", name: "appearance.preset.rosepine", colors: ["#c4a7e7", "#ebbcba", "#9ccfd8"] },
 	{ id: "intelligence", name: "appearance.preset.intelligence", colors: ["#0894FF", "#C959DD", "#FF2E54", "#FF9004"] },
 	{ id: "aurora", name: "appearance.preset.aurora", colors: ["#7F5AF0", "#2CB1FF", "#2CFF9E"] },
 	{ id: "sunset", name: "appearance.preset.sunset", colors: ["#FF5F6D", "#FFC371"] },

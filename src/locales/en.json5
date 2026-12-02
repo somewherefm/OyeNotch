@@ -512,6 +512,7 @@
     },
     preset: {
       none: "Classic",
+      rosepine: "Rosé Pine",
       intelligence: "Apple Intelligence",
       aurora: "Aurora",
       sunset: "Sunset",

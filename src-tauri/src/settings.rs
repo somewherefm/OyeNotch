@@ -13,6 +13,10 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, Webvi
 pub const CHANGED_EVENT: &str = "settings://changed";
 pub const SETTINGS_LABEL: &str = "settings";
 
+/// Schema version key for one-time Rosé Pine personalisation migrations.
+const MIGRATION_VERSION_KEY: &str = "rosepine.migrationVersion";
+const CURRENT_MIGRATION_VERSION: u64 = 1;
+
 pub struct Settings {
     path: PathBuf,
     data: Mutex<Map<String, Value>>,
@@ -25,10 +29,29 @@ impl Settings {
             .app_config_dir()
             .unwrap_or_else(|_| std::env::temp_dir())
             .join("settings.json");
-        let data = std::fs::read_to_string(&path)
+        Self::load_from_path(path)
+    }
+
+    fn load_from_path(path: PathBuf) -> Self {
+        let existed = path.exists();
+        let mut data = std::fs::read_to_string(&path)
             .ok()
             .and_then(|t| serde_json::from_str::<Map<String, Value>>(&t).ok())
             .unwrap_or_default();
+
+        if existed {
+            if migrate_existing(&path, &mut data) {
+                write_settings(&path, &data);
+            }
+        } else {
+            // Fresh install: stamp the current schema version so defaults apply
+            // without ever retroactively migrating a new user's later choices.
+            data.insert(
+                MIGRATION_VERSION_KEY.to_string(),
+                Value::from(CURRENT_MIGRATION_VERSION),
+            );
+        }
+
         Self {
             path,
             data: Mutex::new(data),
@@ -45,13 +68,51 @@ impl Settings {
     }
 
     fn save(&self, data: &Map<String, Value>) {
-        if let Some(dir) = self.path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        if let Ok(text) = serde_json::to_string_pretty(data) {
-            let _ = std::fs::write(&self.path, text);
-        }
+        write_settings(&self.path, data);
     }
+}
+
+fn write_settings(path: &std::path::Path, data: &Map<String, Value>) {
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(text) = serde_json::to_string_pretty(data) {
+        let _ = std::fs::write(path, text);
+    }
+}
+
+/// One-time, versioned migration for existing `settings.json` files.
+/// Backs up the pre-migration file to `settings.json.bak` (without overwriting
+/// an existing backup) and updates only the explicitly targeted keys.
+fn migrate_existing(path: &std::path::Path, data: &mut Map<String, Value>) -> bool {
+    let version = data
+        .get(MIGRATION_VERSION_KEY)
+        .and_then(Value::as_u64)
+        .unwrap_or(0);
+    if version >= CURRENT_MIGRATION_VERSION {
+        return false;
+    }
+
+    let backup = path.with_file_name("settings.json.bak");
+    if !backup.exists()
+        && let Err(e) = std::fs::copy(path, &backup)
+    {
+        log::warn!("settings: failed to back up {}: {e}", path.display());
+    }
+
+    if version < 1 {
+        data.insert("appearance.style".into(), Value::String("dynamic".into()));
+        data.insert("appearance.border".into(), Value::String("rosepine".into()));
+        data.insert("appearance.borderThickness".into(), Value::from(1));
+        data.insert("appearance.animateBorder".into(), Value::Bool(true));
+        data.insert("appearance.glass".into(), Value::String("moderate".into()));
+    }
+
+    data.insert(
+        MIGRATION_VERSION_KEY.into(),
+        Value::from(CURRENT_MIGRATION_VERSION),
+    );
+    true
 }
 
 #[tauri::command]
@@ -112,7 +173,7 @@ fn create(app: &AppHandle) -> tauri::Result<()> {
         .center()
         // Custom titlebar lives in the webview (see `SettingsApp.tsx`).
         .decorations(false)
-        .background_color(tauri::webview::Color(12, 12, 16, 255))
+        .background_color(tauri::webview::Color(25, 23, 36, 255))
         .additional_browser_args(crate::memory::BROWSER_ARGS)
         .build()?;
     crate::memory::trim_when_minimized(&win);
@@ -210,4 +271,90 @@ pub fn get_autostart(app: AppHandle) -> bool {
 #[tauri::command]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
     crate::autostart::set(&app, enabled)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn temp_settings_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "myisland-settings-test-{name}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn migration_v1_backs_up_and_preserves_personal_keys() {
+        let dir = temp_settings_dir("v1");
+        let path = dir.join("settings.json");
+        let original = json!({
+            "appearance.style": "dynamic",
+            "appearance.border": "mono",
+            "appearance.borderThickness": 2,
+            "appearance.animateBorder": false,
+            "appearance.glass": "moderate",
+            "appearance.tabsPosition": "top",
+            "appearance.idleClock": false,
+            "island.offset": 0,
+            "island.returnDelay": 3,
+            "module.ask.enabled": false,
+            "shortcut.module.clipboard": "Ctrl+Alt+C"
+        });
+        let raw = serde_json::to_string_pretty(&original).unwrap();
+        std::fs::write(&path, &raw).unwrap();
+
+        let loaded = Settings::load_from_path(path.clone());
+        let snap = loaded.snapshot();
+
+        // Backup matches pre-migration file verbatim.
+        let backup = dir.join("settings.json.bak");
+        assert!(backup.exists());
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), raw);
+
+        // Migrated appearance keys updated.
+        assert_eq!(snap["appearance.style"], "dynamic");
+        assert_eq!(snap["appearance.border"], "rosepine");
+        assert_eq!(snap["appearance.borderThickness"], 1);
+        assert_eq!(snap["appearance.animateBorder"], true);
+        assert_eq!(snap["appearance.glass"], "moderate");
+        assert_eq!(snap[MIGRATION_VERSION_KEY], CURRENT_MIGRATION_VERSION);
+
+        // Personal keys strictly preserved.
+        assert_eq!(snap["shortcut.module.clipboard"], "Ctrl+Alt+C");
+        assert_eq!(snap["appearance.tabsPosition"], "top");
+        assert_eq!(snap["appearance.idleClock"], false);
+        assert_eq!(snap["island.returnDelay"], 3);
+        assert_eq!(snap["module.ask.enabled"], false);
+
+        // Subsequent load never re-runs migration or overwrites backup.
+        let mut modified = snap.clone();
+        modified.insert("appearance.border".into(), Value::String("ocean".into()));
+        write_settings(&path, &modified);
+
+        let reloaded = Settings::load_from_path(path.clone());
+        assert_eq!(reloaded.snapshot()["appearance.border"], "ocean");
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), raw);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn fresh_install_stamps_version_without_backup() {
+        let dir = temp_settings_dir("fresh");
+        let path = dir.join("settings.json");
+
+        let loaded = Settings::load_from_path(path.clone());
+        assert!(!dir.join("settings.json.bak").exists());
+        assert_eq!(
+            loaded.snapshot()[MIGRATION_VERSION_KEY],
+            CURRENT_MIGRATION_VERSION
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

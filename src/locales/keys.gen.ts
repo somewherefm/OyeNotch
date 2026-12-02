@@ -309,6 +309,7 @@ export type MessageKey =
 	| "appearance.border.label"
 	| "appearance.border.desc"
 	| "appearance.preset.none"
+	| "appearance.preset.rosepine"
 	| "appearance.preset.intelligence"
 	| "appearance.preset.aurora"
 	| "appearance.preset.sunset"

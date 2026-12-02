@@ -41,37 +41,37 @@ Source: `src/styles.css`, `src/core/useGlass.ts`, `src/settings/SettingsApp.tsx`
 
 | Token | Current Value | Usage | Desired / Notes |
 | --- | --- | --- | --- |
-| `--island` (`bg-island`) | `#000` | Main island & bubble solid background | |
-| Glass Tint (`GLASS_TINT`) | `rgb(0 0 0 / 0.55)` | Overrides `--island` when Windows 11 frosted glass is enabled (`src/core/useGlass.ts`) | |
-| `--text` (`text-text`) | `#f5f5f7` | Primary foreground text | |
-| `--text-dim` (`text-text-dim`) | `rgba(245, 245, 247, 0.56)` | Secondary / muted text | |
-| `--text-faint` (`text-text-faint`) | `rgba(245, 245, 247, 0.32)` | Subtle icons, placeholders, disabled hints | |
-| `--hairline` (`border-hairline`) | `rgba(255, 255, 255, 0.07)` | Dividers and subtle card/input outlines | |
-| `--card` (`bg-card`) | `rgba(255, 255, 255, 0.055)` | Elevated inner cards inside panels | |
-| `--accent` (`text-accent` / `bg-accent`) | `#a0a4ff` | Global accent (locally overridden by music artwork color, etc.) | |
-| `--color-danger` | `#ff6b63` | Error / destructive states | |
-| `--color-ok` | `#34c759` | Active indicator dots, success states | |
-| `--color-warn` | `#ffbd2e` | Warning states | |
+| `--island` (`bg-island`) | `#000` | Collapsed/idle island & resting bubble solid background (no longer overridden globally by glass) | |
+| Opened Glass Tint (`OPENED_GLASS_TINT`) | `rgba(25, 23, 36, 0.65)` | Rosé Pine acrylic surface tint applied ONLY when opened (`expanded` / `peek`) with glass enabled (`src/core/appearance.ts`, `Surface.tsx`) | |
+| `--text` (`text-text`) | `#e0def4` | Primary foreground text (Rosé Pine Text) | |
+| `--text-dim` (`text-text-dim`) | `#908caa` | Secondary / muted text (Rosé Pine Subtle) | |
+| `--text-faint` (`text-text-faint`) | `#6e6a86` | Subtle icons, placeholders, disabled hints (Rosé Pine Muted) | |
+| `--hairline` (`border-hairline`) | `#26233a` | Dividers and subtle card/input outlines (Rosé Pine Overlay) | |
+| `--card` (`bg-card`) | `#1f1d2e` | Elevated inner cards inside panels (Rosé Pine Surface) | |
+| `--accent` (`text-accent` / `bg-accent`) | `#c4a7e7` | Global accent (Rosé Pine Iris; per-module overrides like music artwork still work) | |
+| `--color-danger` | `#eb6f92` | Error / destructive states (Rosé Pine Love) | |
+| `--color-ok` | `#9ccfd8` | Active indicator dots, success states (Rosé Pine Foam) | |
+| `--color-warn` | `#f6c177` | Warning states (Rosé Pine Gold) | |
 
 ### Settings & Auxiliary Window Backgrounds
 
 | Surface | Current Value | Source File | Desired / Notes |
 | --- | --- | --- | --- |
-| Settings Window Base / Sidebar | `#0c0c10` (`Color(12, 12, 16, 255)`) | `src/styles.css`, `src-tauri/src/settings.rs` | |
-| Settings Main Content Area | `#121217` | `src/settings/SettingsApp.tsx` | |
+| Settings Window Base / Sidebar / TitleBar | `#191724` (`Color(25, 23, 36, 255)`) | `src/styles.css`, `src/settings/components/TitleBar.tsx`, `src-tauri/src/settings.rs` | |
+| Settings Main Content Area | `#1f1d2e` | `src/settings/SettingsApp.tsx` | |
 | Settings Card Surface | `bg-white/3.5` + `1px` `--hairline` inset | `src/components/ui/card.tsx` | |
-| Form Focus Ring | `#d97757` | `src/components/ui/form.tsx` | |
+| Form Focus Ring & Primary Button | `#c4a7e7` (`--accent`) | `src/components/ui/form.tsx`, `src/components/ui/button.tsx` | |
 | PiP Window Background | `#000` | `src/styles.css` | |
-| Browser Preview Wallpaper | `radial-gradient(120% 90% at 80% 100%, #3b3a6b 0%, #16162a 55%, #0d0d17 100%)` | `src/styles.css` | |
+| Browser Preview Wallpaper | `radial-gradient(120% 90% at 80% 100%, #403d52 0%, #1f1d2e 55%, #191724 100%)` | `src/styles.css` | |
 
 ### Shadows & Glow
 
 | Element | Current Value | Source File | Desired / Notes |
 | --- | --- | --- | --- |
-| Resting Surface Shadow | `0 14px 34px -14px rgba(0,0,0,0.7)` | `src/components/island/Surface.tsx` | |
-| Expanded Surface Shadow | `0 26px 60px -18px rgba(0,0,0,0.85), inset 0 -1px 0 rgba(255,255,255,0.06)` | `src/components/island/Surface.tsx` | |
-| Bubble Shadow | `0 10px 24px -12px rgba(0,0,0,0.7)` | `src/components/island/Bubbles.tsx` | |
-| Windows Rim Glow | `0 0 20px -2px <midRimColor>bb, 0 14px 34px -14px rgba(0,0,0,0.7)` | `src/components/island/Rim.tsx` | |
+| Resting Surface Shadow | `0 10px 24px -12px rgba(25,23,36,0.55)` | `src/components/island/Surface.tsx` | |
+| Expanded Surface Shadow | `0 24px 56px -16px rgba(25,23,36,0.88), 0 8px 24px -10px rgba(25,23,36,0.65), inset 0 -1px 0 rgba(224,222,244,0.08)` | `src/components/island/Surface.tsx` | |
+| Bubble Shadow | `0 10px 24px -12px rgba(25,23,36,0.55)` | `src/components/island/Bubbles.tsx` | |
+| Rim Glow (Both Styles) | Opened: `0 0 22px -4px <midRimColor>88, 0 24px 56px -16px rgba(25, 23, 36, 0.88), inset 0 -1px 0 rgba(224, 222, 244, 0.08)` \| Resting: `0 0 14px -4px <midRimColor>77, 0 10px 24px -12px rgba(25, 23, 36, 0.55)` | `src/components/island/Rim.tsx` | |
 
 ---
 
@@ -83,21 +83,22 @@ Source: `src/core/settings.ts` (`appearanceSettings`), `src/core/appearance.ts`
 
 | Setting Key | Current Default | Available Options | Desired / Notes |
 | --- | --- | --- | --- |
-| `appearance.style` | `"dynamic"` | `"dynamic"` (top notch with ears) \| `"windows"` (floating pill) | |
-| `appearance.tabsPosition` | `"bottom"` *(windows style)* | `"top"` \| `"bottom"` | |
-| `appearance.border` | `"none"` | Preset ID below or `"custom"` | |
+| `appearance.style` | `"dynamic"` | `"dynamic"` (top notch with ears + rim) \| `"windows"` (floating pill + rim) | |
+| `appearance.tabsPosition` | `"bottom"` *(windows style; user saved `"top"` preserved)* | `"top"` \| `"bottom"` | |
+| `appearance.border` | `"rosepine"` | Preset ID below or `"custom"` | |
 | `appearance.customColors` | `["#BF5AF2", "#64D2FF"]` | Any 2 hex colors | |
-| `appearance.borderThickness` | `2` | `1` (thin) \| `2` (medium) \| `3` (thick) | |
-| `appearance.animateBorder` | `false` | `true` \| `false` (spins conic gradient over `7s` linear) | |
+| `appearance.borderThickness` | `1` | `1` (thin) \| `2` (medium) \| `3` (thick) | |
+| `appearance.animateBorder` | `true` | `true` \| `false` (spins conic gradient over `7s` linear) | |
 | `appearance.glow` | `true` | `true` \| `false` | |
-| `appearance.glass` | `"off"` | `"off"` \| `"subtle"` (`0px` extra blur) \| `"moderate"` (`10px`) \| `"strong"` (`24px`) | |
-| `appearance.idleClock` | `true` | `true` \| `false` (floating pill resting clock) | |
+| `appearance.glass` | `"moderate"` | `"off"` \| `"subtle"` (`0px` extra blur) \| `"moderate"` (`10px`) \| `"strong"` (`24px`) — applies to opened state only | |
+| `appearance.idleClock` | `true` *(unlocked for both styles; user saved `false` preserved)* | `true` \| `false` | |
 
 ### Built-in Border Presets (`BORDER_PRESETS`)
 
 | Preset ID | Label | Gradient Stops | Desired / Notes |
 | --- | --- | --- | --- |
 | `none` | Classic (Hairline) | `[]` (`bg-white/9`, `1px`) | |
+| `rosepine` | Rosé Pine *(default)* | `#c4a7e7`, `#ebbcba`, `#9ccfd8` | |
 | `intelligence` | Apple Intelligence | `#0894FF`, `#C959DD`, `#FF2E54`, `#FF9004` | |
 | `aurora` | Aurora | `#7F5AF0`, `#2CB1FF`, `#2CFF9E` | |
 | `sunset` | Sunset | `#FF5F6D`, `#FFC371` | |
@@ -120,7 +121,7 @@ Source: `src/components/island/geometry.ts`, `src/components/island/Surface.tsx`
 | Mode / Property | `dynamic` (Notch) | `windows` (Floating Pill) | Desired / Notes |
 | --- | --- | --- | --- |
 | Top Gap (`top`) | `0` | `8` | |
-| Idle (`w × h`, radius, ear) | `150 × 8`, `r: 8`, `ear: 6` | `140 × 34`, `r: 17`, `ear: 0` (bare without clock: `110 × 30`, `r: 15`) | |
+| Idle (`w × h`, radius, ear) | `176 × 28`, `r: 14`, `ear: 8` (24×24 left pet slot) | `176 × 36`, `r: 18`, `ear: 0` (bare without clock: `148 × 34`, `r: 17`; 24×24 left pet slot) | |
 | Compact Default (`w × h`, radius, ear) | `265 × 38`, `r: 19`, `ear: 10` | `265 × 38`, `r: 19`, `ear: 0` | |
 | Expanded Default (`w × h`, radius, ear) | `560 × 190`, `r: 32`, `ear: 14` | `560 × 190`, `r: 34`, `ear: 0` | |
 | Tab Bar Extra Height | `46` | `44` | |
@@ -206,16 +207,18 @@ Registry order: `src/modules/index.ts`. Default pinned tab bar (`layoutSettings.
 Write your desired changes here and tell the assistant to apply them:
 
 ### Visual & Theme Changes
-- 
+- [x] Phase 1 complete: Rosé Pine token palette across island & settings, `rosepine` animated 1px rim default on both styles (notch top-open contour with ear fade), solid `#000` idle vs Rosé Pine `rgba(25, 23, 36, 0.65)` opened acrylic glass split, thicker idle shapes (`176×28` notch / `176×36` pill) with reserved 24×24 pet slot, and one-time `settings.json` v1 migration with `settings.json.bak` backup.
 
 ### Font & Typography Changes
-- 
+- [ ] Phase 2 pending: Bundle local Nunito (`woff2`) with tabular numeral verification (fallback to Quicksand if needed).
 
 ### Idle / Compact / Expanded Layout & Animation Changes
-- 
+- [x] Phase 1 idle geometry updated; springs preserved and verified smooth.
 
 ### Existing Module Tweaks
-- 
+- [ ] Phase 3 pending: Module layout cleanup (`ai-agents`, `clipboard`, `clock`, `music`, `monitor` pinned; `notifications`, `find`, `shelf`, `github` launcher; `ask`, `hydration` disabled; `activities` UI hidden while keeping notification/monitor/API alert pipeline).
+- [ ] Phase 4 pending: AI Agents refactored to Antigravity only (Desktop quota with stale persistence + CLI live sessions).
 
 ### New Companion Features / Widgets to Build
-- 
+- [ ] Phase 5 pending: `dev-cockpit` module (git status, localhost ports via `GetExtendedTcpTable`, build watcher + HTTP API alerts, recent projects).
+- [ ] Phase 6 pending: Pixel-art Rosé Pine Desktop Pet cat (drawn from `documentation/inspo/cat-poses.jpg`).

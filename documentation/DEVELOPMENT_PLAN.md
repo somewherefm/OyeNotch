@@ -18,19 +18,17 @@ This document tracks the roadmap for transforming the upstream `windows-island` 
 
 - [x] Inspect upstream architecture (Tauri v2 backend, React 19 frontend, Tailwind v4 tokens, Motion springs, 12 built-in modules, plugin SDK).
 - [x] Create `documentation/` folder with project overview, plan, changelog, instructions, and editable specification (`CUSTOMIZATION_SPEC.md`).
-- [ ] Review [CUSTOMIZATION_SPEC.md](./CUSTOMIZATION_SPEC.md) and mark initial design/feature preferences.
+- [x] Audit Antigravity local data, Windows APIs, and cross-module risks (`prompt.txt` Phase 0).
 
 ---
 
-## Phase 1 — Visual Identity, Theme & Idle Experience (HMR-Only)
+## Phase 1 — Visual Identity, Theme & Idle Experience (Completed)
 
-Focus on instant-reload frontend styling, typography, and shell feel:
-
-- [ ] **Typography & Palette:** Customise primary font stack, surface/card tokens, accent palette, and contrast tuning in `src/styles.css`.
-- [ ] **Appearance Presets & Rims:** Add personalised border gradient presets, glow tuning, and glass tint adjustments in `src/core/appearance.ts` and `src/components/island/Rim.tsx`.
-- [ ] **Idle State Polish:** Refine `IdleClock` (`src/components/IdleClock.tsx`) and resting pill dimensions/radii (`src/components/island/geometry.ts`) — e.g., date/greeting/status indicator if desired.
-- [ ] **Motion & Feel:** Tune `shellSpring`, `expandSpring`, and `Surface` crossfade timings for the preferred responsiveness.
-- [ ] **Settings UI Alignment:** Reflect any new appearance toggles cleanly in `src/settings/pages/AppearancePage.tsx` and `src/locales/en.json5`.
+- [x] **Rosé Pine Tokens & Settings Theme:** Updated `src/styles.css`, `SettingsApp.tsx`, `TitleBar.tsx`, `form.tsx`, `button.tsx`, `card.tsx`, and `settings.rs` background.
+- [x] **Appearance Presets & Rims:** Added `"rosepine"` border preset (`#c4a7e7`, `#ebbcba`, `#9ccfd8`), defaulted `borderThickness: 1`, `animateBorder: true`, `glass: "moderate"`, and enabled the animated outline on both `dynamic` notch (no top edge line, ear-faded) and `windows` pill.
+- [x] **Idle vs. Opened Glass Split:** Solid `#000` when collapsed/idle (native glass window hidden) and Rosé Pine `rgba(25, 23, 36, 0.65)` acrylic glass + Rosé Pine shadows when opened.
+- [x] **Idle Shape & Reserved Pet Slot:** Thickened idle shapes (`dynamic: 176×28, r: 14, ear: 8`; `windows: 176×36, r: 18`) with a reserved `24×24` left pet container alongside `IdleClock`.
+- [x] **One-Time Settings Migration:** Added versioned migration (`v1`) with `settings.json.bak` backup preserving user personal keys.
 
 ---
 

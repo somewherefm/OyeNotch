@@ -2,9 +2,6 @@ import { useEffect, useState } from "react";
 import { command, isTauri } from "./bridge";
 import type { GlassLevel } from "./settings";
 
-/** The island's fill while the glass is on: dark enough to read, clear enough to see the blur. */
-const GLASS_TINT = "rgb(0 0 0 / 0.55)";
-
 /** Unchanged frames before the outline is measured less often. */
 const IDLE_AFTER = 10;
 
@@ -69,13 +66,14 @@ export function useGlassSupported() {
 }
 
 /**
- * Frosted glass behind the island. The blur itself is a native window the
- * backend keeps cut to the island's outline: every element marked with
+ * Frosted glass behind the opened island. The blur itself is a native window
+ * the backend keeps cut to the island's outline: every element marked with
  * `data-glass` is part of it (inside a `data-glass-off` subtree it isn't, e.g.
- * while the island spins away). Measured every frame so the blur follows the
- * springs; only changes are sent.
+ * while the island spins away). When no elements carry `data-glass` (such as
+ * in the solid `#000` idle state), an empty shape list hides the native glass
+ * window completely. Returns whether glass is active on this system.
  */
-export function useGlass(level: GlassLevel) {
+export function useGlass(level: GlassLevel): boolean {
 	// Without the glass (Windows 10) the island stays solid, whatever is saved.
 	const enabled = useGlassSupported() && level !== "off";
 
@@ -85,9 +83,7 @@ export function useGlass(level: GlassLevel) {
 	}, [enabled, level]);
 
 	useEffect(() => {
-		const root = document.documentElement.style;
-		if (enabled) root.setProperty("--island", GLASS_TINT);
-		if (!isTauri) return () => root.removeProperty("--island");
+		if (!isTauri) return;
 
 		let raf = 0;
 		let last = "";
@@ -122,8 +118,9 @@ export function useGlass(level: GlassLevel) {
 		}
 		return () => {
 			cancelAnimationFrame(raf);
-			root.removeProperty("--island");
 			if (enabled) command("set_glass_shapes", { shapes: [] });
 		};
 	}, [enabled]);
+
+	return enabled;
 }

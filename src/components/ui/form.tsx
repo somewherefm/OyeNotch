@@ -2,7 +2,7 @@ import { ChevronDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { tv } from "tailwind-variants";
 
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#d97757]";
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 const field = "h-8 rounded-[10px] bg-white/8 text-[13px] text-text shadow-[inset_0_0_0_1px_var(--hairline)]";
 
 const input = tv({ base: [field, focusRing, "min-w-0 px-3 select-text placeholder:text-text-faint"] });
@@ -17,7 +17,7 @@ const select = tv({
 		field: [
 			field,
 			focusRing,
-			"min-w-0 cursor-pointer appearance-none pr-8 pl-3 text-ellipsis [&_option]:bg-[#1c1c22] [&_option]:text-white",
+			"min-w-0 cursor-pointer appearance-none pr-8 pl-3 text-ellipsis [&_option]:bg-[#1f1d2e] [&_option]:text-text",
 		],
 		// 20px box: lucide draws the chevron 10px wide in its middle, like the old 10×6 image.
 		icon: "pointer-events-none absolute top-1/2 right-1.75 -translate-y-1/2 text-[#aaa]",
@@ -44,7 +44,7 @@ export function Select({ size, className, ...rest }: Omit<ComponentProps<"select
 
 const numberField = tv({
 	slots: {
-		base: "flex h-8 flex-none items-center gap-1.5 rounded-[10px] bg-white/8 pr-3 pl-1 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-[#d97757]",
+		base: "flex h-8 flex-none items-center gap-1.5 rounded-[10px] bg-white/8 pr-3 pl-1 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-accent",
 		input:
 			"h-full w-13 px-0.5 py-px text-right outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
 		unit: "text-[13px] text-text-dim",

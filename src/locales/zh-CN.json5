@@ -508,6 +508,7 @@
     },
     preset: {
       none: "经典黑",
+      rosepine: "Rosé Pine",
       intelligence: "Apple 智能",
       aurora: "极光",
       sunset: "落日",

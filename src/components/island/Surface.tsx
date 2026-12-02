@@ -1,15 +1,20 @@
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import type { ReactNode } from "react";
-import type { Appearance } from "../../core/appearance";
+import { type Appearance, OPENED_GLASS_TINT } from "../../core/appearance";
 import { cn } from "../../core/cn";
 import { GlassProbes } from "./GlassProbes";
 import { cornerRadius, type Geo } from "./geometry";
 import { glowStyle } from "./Rim";
 
-/** The island's black body; its content blurs out and in whenever `contentKey` changes. */
+/**
+ * The island's body: solid `#000` while collapsed/idle, transitioning to the
+ * Rosé Pine acrylic tint + native frosted glass only when opened (`big`).
+ * Content blurs out and in whenever `contentKey` changes.
+ */
 export function Surface({
 	g,
 	big,
+	glassEnabled,
 	look,
 	transition,
 	contentKey,
@@ -18,6 +23,7 @@ export function Surface({
 }: {
 	g: Geo;
 	big: boolean;
+	glassEnabled: boolean;
 	look: Appearance;
 	transition: Transition;
 	contentKey: string;
@@ -25,16 +31,21 @@ export function Surface({
 	children: ReactNode;
 }) {
 	const windows = look.style === "windows";
+	const openedGlass = big && glassEnabled;
 	return (
 		<motion.div
-			data-glass
+			{...(openedGlass ? { "data-glass": true } : {})}
 			className={cn(
-				"absolute inset-0 overflow-hidden bg-island shadow-[0_14px_34px_-14px_rgba(0,0,0,0.7)] transition-shadow duration-400 ease-[ease]",
-				big && "shadow-[0_26px_60px_-18px_rgba(0,0,0,0.85),inset_0_-1px_0_rgba(255,255,255,0.06)]",
+				"absolute inset-0 overflow-hidden shadow-[0_10px_24px_-12px_rgba(25,23,36,0.55)] transition-shadow duration-400 ease-[ease]",
+				big &&
+					"shadow-[0_24px_56px_-16px_rgba(25,23,36,0.88),0_8px_24px_-10px_rgba(25,23,36,0.65),inset_0_-1px_0_rgba(224,222,244,0.08)]",
 			)}
-			style={windows ? glowStyle(look) : undefined}
+			style={glowStyle(look, big)}
 			initial={false}
-			animate={cornerRadius(g, windows)}
+			animate={{
+				...cornerRadius(g, windows),
+				backgroundColor: openedGlass ? OPENED_GLASS_TINT : "#000000",
+			}}
 			transition={transition}
 		>
 			<AnimatePresence mode="popLayout" initial={false}>
@@ -60,7 +71,7 @@ export function Surface({
 				</motion.div>
 			</AnimatePresence>
 			{rim}
-			<GlassProbes />
+			{openedGlass && <GlassProbes />}
 		</motion.div>
 	);
 }

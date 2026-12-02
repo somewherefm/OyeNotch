@@ -55,8 +55,11 @@ export function islandContent(ctl: IslandController, look: Appearance, v: Varian
 		};
 	}
 
-	if (windows && look.idleClock && (mode === "idle" || mode === "swallowed")) {
-		return { key: "clock", node: <IdleClock /> };
+	if (mode === "idle" || mode === "swallowed") {
+		return {
+			key: look.idleClock ? "idle:clock" : "idle",
+			node: <IdleClock showClock={look.idleClock} />,
+		};
 	}
 
 	return { key: "idle", node: null };

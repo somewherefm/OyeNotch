@@ -1,6 +1,5 @@
-import { motion } from "motion/react";
 import { RimRing } from "../../components/island/Rim";
-import { Block, Card, card, Desc, Row } from "../../components/ui/card";
+import { Block, Card, Desc, Row } from "../../components/ui/card";
 import { Segmented } from "../../components/ui/form";
 import {
 	BORDER_PRESETS,
@@ -64,7 +63,7 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 								)}
 								onClick={() => setSetting(appearanceSettings.style, s.id)}
 							>
-								<StylePreview style={s.id} rim={s.id === "windows" ? rim : []} />
+								<StylePreview style={s.id} rim={rim} />
 								<span className="mt-1.5 text-[13.5px] font-[650]">{t(s.name)}</span>
 								<Desc>{t(s.desc)}</Desc>
 							</button>
@@ -73,17 +72,9 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 				</Block>
 			</Card>
 
-			<motion.section
-				className={card()}
-				initial={false}
-				animate={{ opacity: windows ? 1 : 0.4 }}
-				style={{ pointerEvents: windows ? "auto" : "none" }}
-			>
+			<Card>
 				<Block>
-					<Row
-						label={t("appearance.border.label")}
-						desc={windows ? t("appearance.border.desc") : t("appearance.windowsOnly")}
-					>
+					<Row label={t("appearance.border.label")} desc={t("appearance.border.desc")}>
 						<span className="text-[13px] text-text-dim">
 							{border === "custom"
 								? t("appearance.preset.custom")
@@ -156,6 +147,7 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 				<Row
 					label={t("appearance.tabsPosition.label")}
 					desc={windows ? t("appearance.tabsPosition.desc") : t("appearance.windowsOnly")}
+					disabled={!windows}
 				>
 					<Segmented
 						options={[
@@ -167,7 +159,7 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 						onChange={(value) => setSetting(appearanceSettings.tabsPosition, value)}
 					/>
 				</Row>
-			</motion.section>
+			</Card>
 
 			<Card>
 				<Row as="label" label={t("appearance.hide.label")} desc={t("appearance.hide.desc")}>
@@ -182,17 +174,22 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 function StylePreview({ style, rim }: { style: IslandStyle; rim: string[] }) {
 	const background = rimBackground(rim);
 	return (
-		<div className="relative h-18.5 overflow-hidden rounded-lg bg-[radial-gradient(120%_120%_at_80%_100%,#3b3a6b_0%,#16162a_60%,#0d0d17_100%)]">
+		<div className="relative h-18.5 overflow-hidden rounded-lg bg-[radial-gradient(120%_120%_at_80%_100%,#403d52_0%,#1f1d2e_60%,#191724_100%)]">
 			<div
 				className={cn(
-					"absolute left-1/2 grid h-5.5 -translate-x-1/2 place-items-center bg-black",
+					"absolute left-1/2 grid h-6.5 -translate-x-1/2 place-items-center bg-black",
 					style === "dynamic"
-						? "top-0 w-23 rounded-b-xl before:absolute before:top-0 before:right-full before:size-2 before:bg-[radial-gradient(circle_at_0_100%,transparent_70%,#000_71%)] after:absolute after:top-0 after:left-full after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_70%,#000_71%)]"
-						: "top-2 w-20 rounded-[11px]",
+						? "top-0 w-24 rounded-b-xl before:absolute before:top-0 before:right-full before:size-2 before:bg-[radial-gradient(circle_at_0_100%,transparent_70%,#000_71%)] after:absolute after:top-0 after:left-full after:size-2 after:bg-[radial-gradient(circle_at_100%_100%,transparent_70%,#000_71%)]"
+						: "top-2 w-24 rounded-full",
 				)}
 			>
-				{style === "windows" && <RimRing background={background} width={1.5} />}
-				{style === "windows" && <span className="text-[9.5px] font-[650] text-white">9:41</span>}
+				<RimRing
+					background={background}
+					width={1.5}
+					notch={style === "dynamic"}
+					earFade={style === "dynamic" ? 5 : 0}
+				/>
+				<span className="text-[9.5px] font-[650] text-text">9:41</span>
 			</div>
 		</div>
 	);

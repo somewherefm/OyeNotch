@@ -20,4 +20,26 @@ describe("geometry", () => {
 		expect(geometry(v, look, "peek", { width: 560, height: 200 }, undefined).height).toBe(200);
 		expect(geometry(v, look, "peek", { width: 560, height: 900 }, undefined).height).toBe(MAX_HEIGHT);
 	});
+
+	test("idle shapes reserve room for the desktop pet in both styles", () => {
+		const dyn = geometry(v, look, "idle", undefined, undefined);
+		expect(dyn).toEqual({ width: 176, height: 28, radius: 14, ear: 8 });
+
+		const winLook = { style: "windows", tabsPosition: "bottom", idleClock: true } as Appearance;
+		const winV = variantOf(winLook);
+		expect(geometry(winV, winLook, "idle", undefined, undefined)).toEqual({
+			width: 176,
+			height: 36,
+			radius: 18,
+			ear: 0,
+		});
+
+		const winBareLook = { style: "windows", tabsPosition: "bottom", idleClock: false } as Appearance;
+		expect(geometry(winV, winBareLook, "idle", undefined, undefined)).toEqual({
+			width: 148,
+			height: 34,
+			radius: 17,
+			ear: 0,
+		});
+	});
 });

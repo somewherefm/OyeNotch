@@ -2,7 +2,6 @@ import { AnimatePresence, motion, type Transition } from "motion/react";
 import type { ReactNode } from "react";
 import { tv } from "tailwind-variants";
 import type { ModuleEntry } from "../../core/types";
-import { GlassProbes } from "./GlassProbes";
 
 interface BubbleProps {
 	transition: Transition;
@@ -48,7 +47,7 @@ export function SecondaryBubble({ entry, ...bubble }: BubbleProps & { entry: Mod
 }
 
 const bubble = tv({
-	base: "absolute top-0 left-[calc(100%+10px)] grid size-9.5 place-items-center rounded-full bg-island shadow-[0_10px_24px_-12px_rgba(0,0,0,0.7)]",
+	base: "absolute top-0 left-[calc(100%+10px)] grid size-9.5 place-items-center rounded-full bg-island shadow-[0_10px_24px_-12px_rgba(25,23,36,0.55)]",
 	variants: {
 		ambient: { true: "pointer-events-auto relative left-auto flex-none origin-top" },
 	},
@@ -78,7 +77,6 @@ function Bubble({
 		<motion.button
 			className={bubble({ ambient })}
 			data-hit
-			data-glass
 			layout={layout}
 			initial={{ opacity: 0, scale: 0.3, x: from }}
 			animate={{ opacity: 1, scale, x: 0 }}
@@ -91,7 +89,6 @@ function Bubble({
 		>
 			{children}
 			{rim}
-			<GlassProbes />
 		</motion.button>
 	);
 }

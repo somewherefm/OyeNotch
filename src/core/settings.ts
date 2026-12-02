@@ -259,7 +259,7 @@ export const appearanceSettings = {
 		key: "appearance.border",
 		label: "appearance.border.label",
 		description: "appearance.border.desc",
-		default: "none",
+		default: "rosepine",
 	} satisfies SettingDef<string>,
 	customColors: {
 		key: "appearance.customColors",
@@ -269,13 +269,13 @@ export const appearanceSettings = {
 	thickness: {
 		key: "appearance.borderThickness",
 		label: "appearance.thickness.label",
-		default: 2,
+		default: 1,
 	} satisfies SettingDef<number>,
 	animate: {
 		key: "appearance.animateBorder",
 		label: "appearance.animate.label",
 		description: "appearance.animate.desc",
-		default: false,
+		default: true,
 	} satisfies SettingDef,
 	glow: {
 		key: "appearance.glow",
@@ -287,7 +287,7 @@ export const appearanceSettings = {
 		key: "appearance.glass",
 		label: "appearance.glass.label",
 		description: "appearance.glass.desc",
-		default: "off" as GlassLevel,
+		default: "moderate" as GlassLevel,
 	} satisfies SettingDef<GlassLevel>,
 	idleClock: {
 		key: "appearance.idleClock",
