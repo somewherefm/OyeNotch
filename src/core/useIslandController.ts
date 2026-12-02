@@ -21,8 +21,6 @@ export type { ModuleEntry } from "./types";
 
 /** Mouse wheel switches tabs at most this often. */
 const WHEEL_STEP_MS = 260;
-/** Hover delay (ms) while a maximized window is open, preventing accidental opens over app tabs/titlebars. */
-const MAXIMIZED_HOVER_IN_DELAY = 800;
 
 /** Pseudo tab: the grid with every module. */
 export const LAUNCHER = "launcher";
@@ -47,9 +45,9 @@ export function useIslandController(modules: IslandModule[]) {
 	const tabMemory = useTabMemory(attentionId);
 	const { peekId, peek, endPeek } = usePeek(entries);
 	const hover = useIslandHover({
-		expandOnHover: openTrigger(settings) === "hover",
+		// While a maximized window is open, require a click to open (still collapses on mouse-leave).
+		expandOnHover: openTrigger(settings) === "hover" && !maximized,
 		collapseOnLeave: readSetting(settings, behaviorSettings.closeOn) === "leave",
-		hoverInDelay: maximized ? MAXIMIZED_HOVER_IN_DELAY : undefined,
 		onOpen: tabMemory.onIslandOpen,
 		onClose: tabMemory.onIslandClose,
 	});

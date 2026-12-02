@@ -142,7 +142,7 @@ Source: `src/components/island/geometry.ts`, `src/components/island/Surface.tsx`
 | Black Hole Hide (`swallowed`) | `scale: 0`, `rotate: -200`, `0.46s` hide / `0.56s` restore | |
 | Drag Follow Spring | `stiffness: 480, damping: 30, mass: 0.85` (rubber `0.22`, center snap `28px`, fling `0.1s`) | |
 | Drag Squash/Stretch (`wobble`) | `stiffness: 520, damping: 16, mass: 0.6` | |
-| Hover In / Out Delay | `110ms` in (`800ms` while any maximized window is open on the monitor) / `380ms` out (`1200ms` grace after tab resize) | |
+| Hover In / Out Delay | `110ms` in (click-only to open while any maximized window is open; hover-out still closes) / `380ms` out (`1200ms` grace after tab resize) | |
 | Auto-Expand Peek Duration | `3800ms` | |
 | Wheel Tab Switch Throttle | `260ms` | |
 | Rim Spin Animation | `7s linear infinite` (`--animate-rim-spin`) | |
