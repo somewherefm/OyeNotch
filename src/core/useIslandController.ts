@@ -22,7 +22,7 @@ export type { ModuleEntry } from "./types";
 /** Mouse wheel switches tabs at most this often. */
 const WHEEL_STEP_MS = 260;
 /** Hover delay (ms) while a maximized window is open, preventing accidental opens over app tabs/titlebars. */
-const MAXIMIZED_HOVER_IN_DELAY = 1500;
+const MAXIMIZED_HOVER_IN_DELAY = 800;
 
 /** Pseudo tab: the grid with every module. */
 export const LAUNCHER = "launcher";

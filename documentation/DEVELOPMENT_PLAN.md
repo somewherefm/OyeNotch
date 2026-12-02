@@ -27,7 +27,7 @@ This document tracks the roadmap for transforming the upstream `windows-island` 
 - [x] **Rosé Pine Tokens & Settings Theme:** Updated `src/styles.css`, `SettingsApp.tsx`, `TitleBar.tsx`, `form.tsx`, `button.tsx`, `card.tsx`, and `settings.rs` background.
 - [x] **Appearance Presets & Rims:** Added `"rosepine"` border preset (`#c4a7e7`, `#ebbcba`, `#9ccfd8`), defaulted `borderThickness: 1`, `animateBorder: true`, `glass: "moderate"`, and enabled the animated outline on both `dynamic` notch (no top edge line, ear-faded) and `windows` pill.
 - [x] **Idle vs. Opened Glass Split:** Solid `#000` when collapsed/idle (native glass window hidden) and Rosé Pine `rgba(25, 23, 36, 0.65)` acrylic glass + Rosé Pine shadows when opened.
-- [x] **Idle Shape & Reserved Pet Slot:** Thickened idle shapes (`dynamic: 176×28, r: 14, ear: 8`; `windows: 176×36, r: 18`) with a reserved `24×24` left pet container alongside `IdleClock`; auto-minimizes `dynamic` notch to plain `#000` `150×8` (no rim/glow) and applies a `1.5s` hover-open delay whenever any maximized window is open.
+- [x] **Idle Shape & Reserved Pet Slot:** Thickened idle shapes (`dynamic: 176×28, r: 14, ear: 8`; `windows: 176×36, r: 18`) with a reserved `24×24` left pet container alongside `IdleClock`; auto-minimizes `dynamic` notch to plain `#000` `150×8` (no rim/glow) and applies a `0.8s` hover-open delay whenever any maximized window is open.
 - [x] **One-Time Settings Migration:** Added versioned migration (`v1`) with `settings.json.bak` backup preserving user personal keys.
 
 ---
