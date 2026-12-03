@@ -11,6 +11,7 @@ import { ask } from "./ask";
 import { calendarMock } from "./calendar";
 import { clipboard } from "./clipboard";
 import { startDemo } from "./demo";
+import { devCockpit } from "./devCockpit";
 import { github } from "./github";
 import { logCall, type Mock } from "./kit";
 import { monitor } from "./monitor";
@@ -25,6 +26,7 @@ export const mocks: Mock[] = [
 	system,
 	music,
 	antigravity,
+	devCockpit,
 	activities,
 	notifications,
 	clipboard,

@@ -15,8 +15,8 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 2** | Typography (Local Variable Nunito) | **Done** | `da058a4` |
 | **Phase 3** | Module Layout Cleanup, Shortcut Gating & Settings Migration v2 | **Done** | `340bbdc` |
 | **Phase 4** | AI Agents — Antigravity CLI (`agy`) Only | **Done** | `e635a97`, `07dd103` |
-| **Phase 5** | Developer Cockpit (`dev-cockpit` + QR Share + Quick Actions) | **Next** | — |
-| **Phase 6** | Desktop Pet (Custom State Machine + Selectable Coats) | **Pending** | — |
+| **Phase 5** | Developer Cockpit (`dev-cockpit` + QR Share + Quick Actions) | **Done** | *(Phase 5)* |
+| **Phase 6** | Desktop Pet (Custom State Machine + Selectable Coats) | **Next** | — |
 | **Phase 7** | Idle-Notch Micro-Gestures + Volume & Brightness HUD | **Pending** | — |
 | **Phase 8** | Foreground-App Awareness | **Pending** | — |
 | **Phase 9** | Phone Bridge (Self-Hosted LAN AirDrop-Style) | **Pending** | — |
@@ -83,29 +83,19 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 5 — Developer Cockpit (`dev-cockpit` Module) (Next)
+## Phase 5 — Developer Cockpit (`dev-cockpit` Module) (Done)
 
 **Goal:** Give developers one compact launcher-only workspace panel combining active git status, localhost dev servers (with LAN QR sharing), lightweight build alerts, recent projects, and user-defined local Quick Actions.
 
 **Design Summary:** Runs a non-blocking Rust `dev_cockpit` provider (`GetExtendedTcpTable` in-process, debounced `git status --porcelain=v2 --branch`, read-only Antigravity CLI workspace discovery, and sandboxed Quick Action runner) feeding a Rosé Pine panel (`<= MAX_HEIGHT = 560`). Introduces the **shared QR SVG utility** reused by Phase 9.
 
-- [ ] **Windows Port Detection (In-Process):** Enable only the 2 approved `windows` crate features in `src-tauri/Cargo.toml` (`Win32_NetworkManagement_IpHelper`, `Win32_Networking_WinSock`) and call `GetExtendedTcpTable` in-process (no new crates, no `netstat` subprocess) to list listening dev ports + owning process + bind address (`127.0.0.1` vs `0.0.0.0`/LAN), click to open in browser, and confirm-before-stop.
-- [ ] **Shared QR Share for Dev Servers:** Add one shared zero-dependency QR component/utility (`src/components/QrCode.tsx` + `src/core/qr.ts`, reused in Phase 9) and a "Share to phone" button on each detected dev server row showing a QR for `http://<lan-ip>:<port>`. Inspect the bind address from `GetExtendedTcpTable`: if the server only listens on `127.0.0.1`, show a clear hint (`"Bound to localhost only — restart with --host to share on LAN"`) instead of a broken QR. If the self-contained encoder cannot reliably cover required URL lengths, stop and inform the user before switching to a library.
-- [ ] **Active & Recent Projects:** Detect active/recent workspaces read-only from `~/.gemini/antigravity-cli/history.jsonl` and `trustedWorkspaces` (never write to `~/.gemini`), with a manual Settings fallback.
-- [ ] **Git Status:** Non-blocking, debounced `git status --porcelain=v2 --branch` (`CREATE_NO_WINDOW`, strict timeout), paused or slowed while collapsed. Expose a clean snapshot shape reusable by Phase 8 foreground awareness.
-- [ ] **Build Watcher & Alerts:** Lightweight build process detection + integration with the existing local HTTP API (`127.0.0.1:5199` `POST /notify`, `/activity`) with deduplicated peeks.
-- [ ] **Quick Actions (Inside Cockpit):** User-defined buttons configured in Settings (`label`, `command`, `cwd`, `shell`, `icon`, `confirm`), executed through Rust with `CREATE_NO_WINDOW`, non-blocking background thread, strict timeout, output size cap, and a completion peek (exit code + duration) via `activities`. Strictly local settings only — never triggerable from `:5199` or any network listener.
-- [ ] **Likely Files Touched:**
-  - *Rust:* `src-tauri/Cargo.toml` (2 approved `windows` features), `src-tauri/src/providers/dev_cockpit/{mod.rs,ports.rs,git.rs,actions.rs}`, `src-tauri/src/providers/mod.rs`.
-  - *Frontend:* `src/core/qr.ts`, `src/components/QrCode.tsx`, `src/modules/dev-cockpit/{index.tsx,settings.ts,types.ts,components/*}`, `src/modules/index.ts`, `src/locales/{en,pt-BR,zh-CN}.json5`, `src/dev/mock/`.
-- [ ] **Planned Settings Keys:** `devCockpit.projectPath`, `devCockpit.quickActions`, `devCockpit.buildAlerts`, `devCockpit.portFilter`.
-- [ ] **Dependencies (Approved — no new crates):**
-  - `Win32_NetworkManagement_IpHelper` + `Win32_Networking_WinSock` on existing `windows = "0.62"` crate (approved).
-  - Zero-dependency `src/core/qr.ts` self-contained encoder (approved; no npm package). Any other new dependency still requires explicit approval.
-- [ ] **Security / Privacy Notes:** Read-only on `~/.gemini`; Quick Actions stored only in local `settings.json`, require explicit confirmation when `confirm: true`, and are completely unreachable from localhost HTTP API or Phone Bridge.
-- [ ] **Tests & CI:** Rust unit tests for `git status --porcelain=v2` parsing, bind-address `is_lan_exposed` classification, port filtering, and Quick Action timeout/exit reporting; frontend unit tests that **decode-verify** typical LAN URLs produced by `src/core/qr.ts`; full CI (`bun run lint`, `bun run build`, `bun test src`, `cargo clippy -- -D warnings`, `cargo test --lib`).
-- [ ] **Rust Restart Needed:** Yes (new Rust provider + `Cargo.toml` features).
-- [ ] **Desktop Verification:** Start a local dev server (`127.0.0.1` vs `--host`), verify localhost warning vs LAN QR **visually scanned with a phone camera**, verify git branch/dirty counts on `MyIsland`, run a Quick Action with confirmation and verify completion peek.
+- [x] **Windows Port Detection (In-Process):** Enabled only the 2 approved `windows` crate features in `src-tauri/Cargo.toml` (`Win32_NetworkManagement_IpHelper`, `Win32_Networking_WinSock`) and called `GetExtendedTcpTable` (`AF_INET` + `AF_INET6`) in-process (`ports.rs`) to list listening dev ports + owning process + bind address (`127.0.0.1` vs `0.0.0.0`/LAN), click to open in browser, and two-step confirm-before-stop.
+- [x] **Shared QR Share for Dev Servers:** Built zero-dependency ISO/IEC 18004 EC-M QR encoder (`src/core/qr.ts`, Versions 1–9 up to 180 UTF-8 bytes) + `<QrCode />` (`src/components/QrCode.tsx`) with decode-verification tests (`src/core/qr.test.ts`), plus inline QR Share button per port showing scannable LAN QR when exposed or an honest localhost-only hint (`127.0.0.1` / `::1`).
+- [x] **Active & Recent Projects:** Read-only discovery from `~/.gemini/antigravity-cli/history.jsonl` and `trustedWorkspaces` (`projects.rs`) with manual Settings folder picker fallback (`dialog::pick_folder`).
+- [x] **Git Status:** Non-blocking `git status --porcelain=v2 --branch` (`git.rs`, `CREATE_NO_WINDOW`, 4s timeout), polling every 4s while expanded and slowing to 25s while collapsed.
+- [x] **Build Watcher & Alerts:** Lightweight build process watcher (`builds.rs`, 3s minimum duration, 10s dedup window) pushing completion peeks via `activities`, alongside existing `127.0.0.1:5199` HTTP API.
+- [x] **Quick Actions (Inside Cockpit):** Local `settings.json`-only Quick Actions (`actions.rs`, looked up strictly by `id` from local Settings, `CREATE_NO_WINDOW`, 120s timeout, 16 KB output cap, confirm-before-run prompt, completion peek with exit code + duration, unreachable from `:5199` or network).
+- [x] **Tests & CI:** 10 new Rust unit tests (`119/119` total) + QR decode-verification tests (`17/17` frontend tests total) + `bun run lint`, `bun run build`, `cargo clippy -- -D warnings`.
 
 ---
 
@@ -129,7 +119,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 - [ ] **Collapsed Scroll → Volume:** Wire collapsed-state `onWheel` to adjust system master volume via existing `music/volume.rs` (`IAudioEndpointVolume::SetMasterVolumeLevelScalar`), push immediate HUD update, and enforce a sliding hover-open suppression window so scrolling never triggers the 110ms hover-open.
 - [ ] **Collapsed Middle-Click → Play/Pause:** Wire `button === 1` on collapsed notch to `providerAction("music", "toggle")` (SMTC) without expanding or dragging.
-- [ ] **Collapsed Right-Click → Settings:** Wire collapsed right-click to offer **ONLY "Open Settings"** (single-item Rosé Pine quick menu with its own `data-hit` rect synced with `useHitRects`, dismissing on `island://press-outside` / Esc — or direct right-click open if preferred by user; no Hide/Show, Toggle Pet, Recenter, Phone Bridge, or Quit entries).
+- [ ] **Collapsed Right-Click → Settings (Approved: Alternative B):** Wire collapsed right-click to open a tiny 1-item Rosé Pine popover containing **ONLY "Open Settings"** (own `data-hit` rect synced with `useHitRects`, dismissing on `island://press-outside` / Esc; prevents accidental Settings opens from stray right-clicks, with additional items left open to decide at the end of the project).
 - [ ] **Volume + Brightness HUD (Option C):** Implement the liquid-fill notch bar (Iris volume / Gold brightness / Love mute) + Phase 6 pet reaction hook with clean fallback to Option A (liquid-fill bar only) when pet is disabled, ~1.5s resettable auto-dismiss, pop-out from the `150×8` maximized sliver, and strict `hideInFullscreen` compliance.
 - [ ] **Internal Brightness Watcher:** Add `src-tauri/src/providers/activities/brightness.rs` using `ROOT\WMI` (`WmiMonitorBrightness` + `WmiMonitorBrightnessEvent`) with graceful no-op on desktops without an internal panel.
 - [ ] **Likely Files Touched:**

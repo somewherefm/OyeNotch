@@ -19,6 +19,51 @@ pub fn pick_file(name: &str, spec: &str) -> Option<String> {
     }
 }
 
+/// Windows' "Open" dialog for one folder; `None` when cancelled. Blocks until the user picks.
+pub fn pick_folder() -> Option<String> {
+    #[cfg(windows)]
+    {
+        std::thread::spawn(move || unsafe { pick_folder_on_this_thread() })
+            .join()
+            .ok()
+            .flatten()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
+#[cfg(windows)]
+unsafe fn pick_folder_on_this_thread() -> Option<String> {
+    use windows::Win32::System::Com::{
+        CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
+        CoTaskMemFree,
+    };
+    use windows::Win32::UI::Shell::{
+        FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, SIGDN_FILESYSPATH,
+    };
+
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let dialog: IFileOpenDialog =
+            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+        let opts = dialog.GetOptions().ok()?;
+        dialog
+            .SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM)
+            .ok()?;
+        dialog.Show(None).ok()?;
+        let name = dialog
+            .GetResult()
+            .ok()?
+            .GetDisplayName(SIGDN_FILESYSPATH)
+            .ok()?;
+        let path = name.to_string().ok();
+        CoTaskMemFree(Some(name.0 as _));
+        path
+    }
+}
+
 #[cfg(windows)]
 unsafe fn pick_on_this_thread(name: &str, spec: &str) -> Option<String> {
     use windows::Win32::System::Com::{

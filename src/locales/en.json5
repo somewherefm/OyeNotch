@@ -954,4 +954,80 @@
       open: "Plugin settings",
     },
   },
+
+  // Developer Cockpit module
+  devCockpit: {
+    title: "Developer Cockpit",
+    project: "Active project",
+    noProject: "No project selected",
+    openFolder: "Open project folder",
+    openTerminal: "Open terminal in project",
+    refresh: "Refresh",
+    cancel: "Cancel",
+    git: {
+      title: "Git",
+      clean: "Working tree clean",
+      notRepo: "Not a git repository",
+      // {n}: file count
+      staged: "{n} staged",
+      modified: "{n} modified",
+      untracked: "{n} untracked",
+      conflicted: "{n} conflicted",
+    },
+    ports: {
+      title: "Listening ports",
+      empty: "No dev servers detected",
+      // {url}: http://localhost:PORT
+      open: "Open {url}",
+      stop: "Stop process",
+      confirmStop: "Stop?",
+    },
+    qr: {
+      share: "Share to phone (QR)",
+      close: "Back to ports",
+      scanHint: "Scan on your phone (same Wi-Fi)",
+      copyUrl: "Copy LAN URL",
+      copied: "Copied",
+      // {bind}: bound IP address (e.g. 127.0.0.1 or ::1)
+      localhostOnly: "Bound to localhost only ({bind}) — restart your dev server with --host (or 0.0.0.0) to share on LAN.",
+      noLanIp: "No private LAN IPv4 address detected on this machine.",
+    },
+    actions: {
+      title: "Quick Actions",
+      configure: "Configure in Settings",
+      empty: "Add local Quick Actions in Settings → Developer Cockpit.",
+      // {label}: action label
+      confirmRun: "Run {label}?",
+    },
+    settings: {
+      browse: "Browse…",
+      auto: "Auto",
+      remove: "Remove action",
+      buildAlerts: {
+        label: "Build completion alerts",
+        desc: "Peek when a Cargo, Vite, TypeScript or other build running for 3+ seconds finishes.",
+      },
+      projectPath: {
+        label: "Active project override",
+        desc: "Leave empty to follow your most recent Antigravity CLI workspace automatically.",
+        auto: "Auto-detect from Antigravity CLI",
+      },
+      portFilter: {
+        label: "Port list filter",
+        desc: "Show common dev runtimes/ports only, or every user-process listening port.",
+        dev: "Dev servers",
+        all: "All listening",
+      },
+      quickActions: {
+        label: "Quick Actions",
+        desc: "Local-only shell buttons shown inside Developer Cockpit. Never reachable from the network.",
+        namePlaceholder: "Label (e.g. Run tests)",
+        cmdPlaceholder: "Command (e.g. bun test)",
+        cwdPlaceholder: "Working directory (optional — defaults to active project)",
+        confirmLabel: "Ask for confirmation before running",
+        confirmTag: "confirm",
+        add: "Add",
+      },
+    },
+  },
 }

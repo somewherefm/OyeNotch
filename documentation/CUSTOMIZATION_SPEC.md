@@ -166,7 +166,7 @@ Source: `src/core/settings.ts`
 
 ---
 
-## 7. Built-in Modules Inventory (All 12)
+## 7. Built-in Modules Inventory (All 13)
 
 Registry order: `src/modules/index.ts`. Default pinned tab bar (`layoutSettings.pinned` in `src/core/settings.ts`):
 `["ai-agents", "clipboard", "clock", "music", "monitor"]` (`pinnedAlways: ["clipboard"]`)
@@ -178,13 +178,14 @@ Registry order: `src/modules/index.ts`. Default pinned tab bar (`layoutSettings.
 | 3 | `clock` | Yes | Tab bar | `#FF453A` | `55` (due event) | `560 × 214–236` | Clock + month calendar + Google Calendar & iCal feed sync, meeting reminders with optional chime & join links | |
 | 4 | `music` | Yes | Tab bar | Dynamic (artwork) | `50` playing / `10` paused | `560 × 176` | SMTC + Spotify/browsers, artwork, seek bar, visualizer, YouTube mirror & PiP pin, peeks on track change | |
 | 5 | `monitor` | Yes | Tab bar | `#30D158` (net `#0A84FF`, warn `#FF9F0A`, crit `#FF453A`) | `0` | `560 × 132` | Live CPU, RAM, GPU, Network sparklines (1 min), optional left `ambient` CPU/RAM bubble, high-usage alerts | |
-| 6 | `notifications` | Yes | Launcher | `#0A84FF` | `30` (unread `< 5m`) | `560 × dynamic` | Windows notification mirror (sparse package registration), history list, click to open app | |
-| 7 | `find` | Yes | Launcher | `#FFD60A` | `0` | `540 × 108` | Offline Windows OCR screen search across monitors, highlights & moves mouse to matches, global shortcut `Ctrl+Alt+F` | |
-| 8 | `shelf` | Yes | Launcher | `#64D2FF` | `0` | `560 × 154–254` | Drag-and-drop file/folder staging shelf (by reference), drag out via OLE, double-click open | |
-| 9 | `github` | Yes | Launcher | Default (`#fff`) | `0` | `560 × dynamic` | Followed repos (issues, PRs, commits, releases), optional left `ambient` counter bubble, GH CLI or Credential Manager auth | |
-| 10 | `activities` | Yes *(backgroundOnly engine)* | Hidden from tab bar & launcher | Per-activity color | Per-activity (`0–99`) | `560 × 104–272` | Background alert/peek engine for notifications, monitor alerts, and localhost `:5199` HTTP API (`volume`/`battery`/`bluetooth` default `false`) | |
-| 11 | `ask` | **No** (`false`) | Disabled (source preserved) | `#D97757` | `60` while running | `560 × 150–340` | Headless `claude -p` chat; `Ctrl+Alt+Space` registration gated on `module.ask.enabled`; Ask buttons hidden on Shelf/Clipboard | |
-| 12 | `hydration` | **No** (`false`) | Disabled (source preserved) | `#45c4e6` | `65` when due | `560 × 128` | Interval water reminder timer, optional left `ambient` countdown bubble, forces expansion (`forceExpanded`) when due | |
+| 6 | `dev-cockpit` | Yes | Launcher | `#c4a7e7` (Rosé Pine Iris) | `52` action, `42` build | `600 × 270–460` | Active & recent projects (read-only `~/.gemini/antigravity-cli`), `git status --porcelain=v2 --branch`, in-process `GetExtendedTcpTable` dev ports + LAN QR share (`src/core/qr.ts`) + confirm-before-stop, build watcher alerts, local-only Quick Actions | |
+| 7 | `notifications` | Yes | Launcher | `#0A84FF` | `30` (unread `< 5m`) | `560 × dynamic` | Windows notification mirror (sparse package registration), history list, click to open app | |
+| 8 | `find` | Yes | Launcher | `#FFD60A` | `0` | `540 × 108` | Offline Windows OCR screen search across monitors, highlights & moves mouse to matches, global shortcut `Ctrl+Alt+F` | |
+| 9 | `shelf` | Yes | Launcher | `#64D2FF` | `0` | `560 × 154–254` | Drag-and-drop file/folder staging shelf (by reference), drag out via OLE, double-click open | |
+| 10 | `github` | Yes | Launcher | Default (`#fff`) | `0` | `560 × dynamic` | Followed repos (issues, PRs, commits, releases), optional left `ambient` counter bubble, GH CLI or Credential Manager auth | |
+| 11 | `activities` | Yes *(backgroundOnly engine)* | Hidden from tab bar & launcher | Per-activity color | Per-activity (`0–99`) | `560 × 104–272` | Background alert/peek engine for notifications, monitor alerts, and localhost `:5199` HTTP API (`volume`/`battery`/`bluetooth` default `false`) | |
+| 12 | `ask` | **No** (`false`) | Disabled (source preserved) | `#D97757` | `60` while running | `560 × 150–340` | Headless `claude -p` chat; `Ctrl+Alt+Space` registration gated on `module.ask.enabled`; Ask buttons hidden on Shelf/Clipboard | |
+| 13 | `hydration` | **No** (`false`) | Disabled (source preserved) | `#45c4e6` | `65` when due | `560 × 128` | Interval water reminder timer, optional left `ambient` countdown bubble, forces expansion (`forceExpanded`) when due | |
 
 ---
 
@@ -221,7 +222,7 @@ Write your desired changes here and tell the assistant to apply them:
 - [x] Phase 4 complete: AI Agents refactored to Antigravity CLI (`agy`) only (Claude Code & Codex removed across Rust and frontend; `ClaudeIcon` moved into `ask/`; `POST /claude/hook` returns `410 Gone`; `STATUSLINE_BRIDGE_FLAG` removed; `~/.claude/settings.json` confirmed clean; live plan quota read directly from `agy usage --json` on a dedicated background thread with `antigravity-quota.json` persistence and explicit `"as of HH:MM"` stale badge while fetching/offline — no Desktop app needed; live CLI sessions, workspaces, model, and today's token counts read-only from `~/.gemini/antigravity-cli`).
 
 ### New Companion Features / Widgets to Build
-- [ ] Phase 5 pending: `dev-cockpit` module (git status, localhost ports via `GetExtendedTcpTable` + LAN QR share, build watcher + HTTP API alerts, recent projects, local Quick Actions).
+- [x] Phase 5 complete: `dev-cockpit` module (default launcher-only) with read-only Antigravity CLI project discovery + folder picker fallback, non-blocking `git status --porcelain=v2 --branch`, in-process `GetExtendedTcpTable` listening dev ports + confirm-before-stop, zero-dependency ISO/IEC 18004 QR Share (`src/core/qr.ts` + `<QrCode />`) with localhost-only bind detection, lightweight build watcher alerts, and local-only Quick Actions with confirmation & completion peeks.
 - [ ] Phase 6 pending: Pixel-art Desktop Pet cat — purpose-built MyIsland state machine (no `oneko` runtime bloat) with selectable coats in Settings adapting all 24 `oneko` 256×128 sprite sheets + a Rosé Pine default coat (preserving upstream artwork credits), plus optional reaction hook for Phase 7 HUD.
 - [ ] Phase 7 pending: Idle-notch micro-gestures (scroll volume, middle-click play/pause, right-click Open Settings only) + Rosé Pine Volume & Brightness HUD (Option C: liquid-fill bar Iris/Gold/Love + Phase 6 pet reaction with Option A bar-only fallback; internal display WMI brightness via `Win32_System_Wmi`; native flyout untouched).
 - [ ] Phase 8 pending: Foreground-app awareness (process-name-only watcher extending Phase 1 maximized detection; Option 2: plain `150×8` sliver + smart preselected tab on click-open + opt-in per-context `28px` pill toggle default OFF).
@@ -237,10 +238,6 @@ Write your desired changes here and tell the assistant to apply them:
 
 | Phase | Setting Key | Proposed Default | Options / Description | Desired / Notes |
 | --- | --- | --- | --- | --- |
-| Phase 5 | `devCockpit.projectPath` | `null` | Manual fallback workspace folder when no active Antigravity CLI project is detected | |
-| Phase 5 | `devCockpit.quickActions` | `[]` | Local array of `{ id, label, command, cwd, shell, icon, confirm }` buttons (never network-triggerable) | |
-| Phase 5 | `devCockpit.buildAlerts` | `true` | Enable lightweight build process watcher + deduplicated completion peeks | |
-| Phase 5 | `devCockpit.portFilter` | `"dev"` | `"dev"` (common dev ports/runtimes) \| `"all"` (all user-process listening ports) | |
 | Phase 6 | `pet.enabled` | `true` | Show `<DesktopPet />` inside the idle notch pet slot | |
 | Phase 6 | `pet.skin` | `"rosepine"` | `"rosepine"` + 24 adapted `oneko` coats bundled locally | |
 | Phase 6 | `pet.sleepAfterMinutes` | `5` | Idle minutes (`GetLastInputInfo`) before pet curls up to sleep | |
@@ -248,7 +245,7 @@ Write your desired changes here and tell the assistant to apply them:
 | Phase 7 | `gestures.scrollVolume` | `true` | Mouse wheel over collapsed notch adjusts system volume (suppresses hover-open while scrolling) | |
 | Phase 7 | `gestures.scrollVolumeStep` | `4` | Volume change percentage per scroll tick (`2`, `4`, `5`, `10`) | |
 | Phase 7 | `gestures.middleClickMedia` | `true` | Middle-click collapsed notch to play/pause via SMTC | |
-| Phase 7 | `gestures.rightClickSettings` | `true` | Right-click collapsed notch offers **Open Settings** only | |
+| Phase 7 | `gestures.rightClickSettings` | `true` | Right-click collapsed notch opens a tiny 1-item Rosé Pine popover with **Open Settings** only (Alternative B; more items TBD at end of project) | |
 | Phase 7 | `hud.volume` | `true` | Show Option C liquid-fill notch HUD (Iris `#c4a7e7`, Love `#eb6f92` muted + pet reaction / Option A fallback) on volume changes | |
 | Phase 7 | `hud.brightness` | `true` | Show Option C liquid-fill notch HUD (Gold `#f6c177` + pet reaction / Option A fallback) on internal WMI brightness changes | |
 | Phase 7 | `hud.durationMs` | `1500` | HUD auto-dismiss duration in ms (resets on repeated changes) | |
