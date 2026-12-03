@@ -1046,6 +1046,12 @@
       groom: "Groom",
       yawn: "Yawn",
       sleep: "Sleep",
+      walk: "Walk",
+      curious: "Curious",
+      shocked: "Shocked",
+      angry: "Angry",
+      sad: "Sad",
+      happy: "Happy",
       alert: "Alert",
     },
     sleepAfter: {

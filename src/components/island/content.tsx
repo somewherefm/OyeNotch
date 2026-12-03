@@ -63,9 +63,10 @@ export function islandContent(
 
 	if (mode === "idle" || mode === "swallowed") {
 		if (!windows && ctl.maximized) return { key: "idle:min", node: null };
+		const roamRangePx = windows ? 40 : 54;
 		return {
 			key: look.idleClock ? "idle:clock" : "idle",
-			node: <IdleClock showClock={look.idleClock} pet={pet} />,
+			node: <IdleClock showClock={look.idleClock} pet={pet} roamRangePx={roamRangePx} />,
 		};
 	}
 

@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), anc
 
 ### Added
 - Created the `documentation/` folder to track customisation goals, instructions, changelog, and editable design/feature specs.
+- **Phase 6 — Desktop Pet Animations, Expressive Moods & Notch Roaming Refinement:**
+  - Expanded the autonomous pet choreography (`src/core/petState.ts`, `src/core/petConfig.ts`, `src/components/DesktopPet.tsx`) to cycle through all animations with smooth squash-and-stretch settles and `yawn` sleep/wake transitions: `sit` (10s), `curious`, `groom` (5s), `yawn`, 1-minute `sleep`, wake `yawn`, `shocked`, `angry`, `sad`, and `happy`.
+  - Added expressive Rosé Pine micro-emblems (`?`, `!?`, anger mark, teardrop, heart, `♪`) tucked beside the cat's ears inside the 28px notch, plus alert classification (`angry` for failed builds/errors, `shocked` for general notifications).
+  - Enabled horizontal notch roaming (`walk-left`/`walk-right` + playful `scratch-left`/`scratch-right` edge scratches) when the idle clock is OFF (`appearance.idleClock = false`), while keeping the pet anchored in place when the idle clock is ON (`appearance.idleClock = true`).
+  - Upgraded the Settings → Appearance Desktop Pet card into an interactive live animation previewer with clickable mood pills (`Sit`, `Groom`, `Yawn`, `Sleep`, `Walk`, `Curious`, `Shocked`, `Angry`, `Sad`, `Happy`).
 - **Phase 6 Part B — Desktop Pet State Machine, Sleep, Reactions & Speech Bubbles:**
   - Added zero-dependency `get_idle_ms` Rust command in `src-tauri/src/window.rs` (`GetLastInputInfo` + wraparound-safe `GetTickCount`, backed by unit test) with zero `Cargo.toml` changes.
   - Built lightweight stepped-frame pet state machine (`src/core/petState.ts`, `src/core/petState.test.ts`) supporting awake idle (sit, groom, yawn), idle sleep (`pet.sleepAfterMinutes`), music dance/bob, Antigravity working pose, notification/build alert bursts, automatic pause on fullscreen/hidden/swallowed/minimized, and `triggerPetHudReaction()` hook for Phase 7 Option C HUD.

@@ -1,4 +1,5 @@
-import { PetSprite } from "../../components/DesktopPet";
+import { useState } from "react";
+import { PetLivePreview, PetSprite, type PreviewMoodId } from "../../components/DesktopPet";
 import { RimRing } from "../../components/island/Rim";
 import { Block, Card, Desc, Row } from "../../components/ui/card";
 import { NumberField, Segmented } from "../../components/ui/form";
@@ -174,15 +175,23 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 	);
 }
 
-const PREVIEW_POSES = [
-	{ key: "sit", frame: PET_POSES.sit[0], label: "pet.pose.sit" },
-	{ key: "groom", frame: PET_POSES.groom[1], label: "pet.pose.groom" },
-	{ key: "yawn", frame: PET_POSES.yawn[0], label: "pet.pose.yawn" },
-	{ key: "sleep", frame: PET_POSES.sleep[0], label: "pet.pose.sleep" },
-	{ key: "alert", frame: PET_POSES.alert[0], label: "pet.pose.alert" },
-] as const;
+const PREVIEW_MOODS: {
+	id: PreviewMoodId;
+	label: `pet.pose.${"sit" | "groom" | "yawn" | "sleep" | "walk" | "curious" | "shocked" | "angry" | "sad" | "happy"}`;
+}[] = [
+	{ id: "idle", label: "pet.pose.sit" },
+	{ id: "groom", label: "pet.pose.groom" },
+	{ id: "yawn", label: "pet.pose.yawn" },
+	{ id: "sleep", label: "pet.pose.sleep" },
+	{ id: "walk", label: "pet.pose.walk" },
+	{ id: "curious", label: "pet.pose.curious" },
+	{ id: "shocked", label: "pet.pose.shocked" },
+	{ id: "angry", label: "pet.pose.angry" },
+	{ id: "sad", label: "pet.pose.sad" },
+	{ id: "happy", label: "pet.pose.happy" },
+];
 
-/** Desktop Pet toggle, 5-pose preview on solid #000 notch background, 25-coat picker, sleep & bubbles. */
+/** Desktop Pet toggle, interactive animation preview on #000 notch bar, 25-coat picker, sleep & bubbles. */
 function PetCard({ values }: { values: Record<string, unknown> }) {
 	const t = useT();
 	const enabled = readSetting(values, petSettings.enabled);
@@ -191,6 +200,7 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 	const bubbles = readSetting(values, petSettings.bubbles);
 	const customMessages = readSetting(values, petSettings.customMessages);
 	const active = PET_SKINS.find((s) => s.id === skin) ?? PET_SKINS[0];
+	const [previewMood, setPreviewMood] = useState<PreviewMoodId>("walk");
 
 	return (
 		<Card>
@@ -200,19 +210,28 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 					<span className="text-[13px] font-semibold text-accent">{active.name}</span>
 				</Row>
 
-				{/* Live pose strip on pure #000 so you can inspect contrast against the idle notch */}
-				<div
-					className={cn(
-						"flex items-center justify-around rounded-xl bg-black px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--hairline)]",
-						!enabled && "opacity-40",
-					)}
-				>
-					{PREVIEW_POSES.map((p) => (
-						<div key={p.key} className="flex flex-col items-center gap-1">
-							<PetSprite skin={active.id} frame={p.frame} size={32} />
-							<span className="text-[10.5px] font-semibold text-text-faint">{t(p.label)}</span>
-						</div>
-					))}
+				{/* Interactive live animation preview on pure #000 so you can test every mood & walk */}
+				<div className={cn("flex flex-col gap-2", !enabled && "pointer-events-none opacity-40")}>
+					<PetLivePreview skin={active.id} previewMood={previewMood} />
+					<div className="flex flex-wrap gap-1">
+						{PREVIEW_MOODS.map((m) => {
+							const activeMood = previewMood === m.id;
+							return (
+								<button
+									type="button"
+									key={m.id}
+									aria-pressed={activeMood}
+									className={cn(
+										"cursor-pointer rounded-lg bg-white/4 px-2 py-1 text-[11px] font-semibold text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,color,box-shadow] duration-150 hover:bg-white/8 hover:text-text",
+										activeMood && "bg-accent/15 text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]",
+									)}
+									onClick={() => setPreviewMood(m.id)}
+								>
+									{t(m.label)}
+								</button>
+							);
+						})}
+					</div>
 				</div>
 
 				{/* 25 selectable coats: Rosé Pine default + 24 adapted oneko coats */}

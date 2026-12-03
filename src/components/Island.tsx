@@ -70,7 +70,9 @@ export function Island() {
 	}, [ctl.expand, ctl.collapse]);
 
 	const petPaused = hidden || swallowed || mode !== "idle" || minimized;
-	const pet = usePetState(petPaused);
+	const petCanRoam = !look.idleClock;
+	const petRoamRangePx = windows ? 40 : 54;
+	const pet = usePetState(petPaused, petCanRoam);
 	const content = islandContent(ctl, look, v, pet);
 	const openedGlass = big && glassEnabled;
 	const earStyle = { "--ear-fill": openedGlass ? OPENED_GLASS_TINT : "var(--island)" } as CSSProperties;
@@ -159,7 +161,10 @@ export function Island() {
 
 						<AmbientBubbles entries={ctl.entries} visible={resting} shrunk={mode === "idle" && !windows} {...bubble} />
 						<SecondaryBubble entry={showSecondary ? secondary : undefined} {...bubble} />
-						<PetBubble text={petPaused ? null : pet.bubble} />
+						<PetBubble
+							text={petPaused ? null : pet.bubble}
+							offsetX={petCanRoam ? pet.posX * petRoamRangePx * 0.55 : 0}
+						/>
 					</motion.div>
 				</motion.div>
 			</div>

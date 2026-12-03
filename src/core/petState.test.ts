@@ -1,48 +1,160 @@
 import { describe, expect, it } from "bun:test";
-import { parseCustomLines, pickPetLine, poseForMood, resolvePetMood, timeBucketForHour } from "./petState";
+import { PET_POSES } from "./petConfig";
+import {
+	buildIdleChoreography,
+	classifyAlertActivity,
+	type PetMood,
+	pickPetLine,
+	poseForMood,
+	resolvePetMood,
+	timeBucketForHour,
+	walkDurationForDistance,
+} from "./petState";
+
+const BASE = {
+	paused: false,
+	hudReaction: null,
+	alertKind: null,
+	sleepTransition: null,
+	osSleeping: false,
+	musicPlaying: false,
+	agentWorking: false,
+	choreoMood: "idle" as PetMood,
+};
 
 describe("petState", () => {
-	it("resolves mood priority cleanly (paused > HUD > alert > sleep > music > working > idle)", () => {
-		const base = {
-			paused: false,
-			hudReaction: null as "volume" | "mute" | "brightness" | null,
-			alerting: false,
-			sleeping: false,
-			musicPlaying: false,
-			agentWorking: false,
-			idleAction: "sit" as const,
+	it("resolves mood priority cleanly (paused > HUD > alert > yawn bridge > osSleep > music > working > choreo)", () => {
+		expect(resolvePetMood({ ...BASE, paused: true, hudReaction: "volume", osSleeping: true })).toBe("idle");
+		expect(resolvePetMood({ ...BASE, hudReaction: "mute", alertKind: "shocked", osSleeping: true })).toBe("hud-mute");
+		expect(resolvePetMood({ ...BASE, hudReaction: "volume", musicPlaying: true })).toBe("hud-volume");
+		expect(resolvePetMood({ ...BASE, hudReaction: "brightness", agentWorking: true })).toBe("hud-brightness");
+		expect(resolvePetMood({ ...BASE, alertKind: "angry", osSleeping: true })).toBe("angry");
+		expect(resolvePetMood({ ...BASE, alertKind: "shocked", osSleeping: true })).toBe("shocked");
+		expect(resolvePetMood({ ...BASE, sleepTransition: "entering", osSleeping: true })).toBe("yawn");
+		expect(resolvePetMood({ ...BASE, sleepTransition: "waking", musicPlaying: true })).toBe("yawn");
+		expect(resolvePetMood({ ...BASE, osSleeping: true, musicPlaying: true })).toBe("sleep");
+		expect(resolvePetMood({ ...BASE, musicPlaying: true, agentWorking: true })).toBe("music");
+		expect(resolvePetMood({ ...BASE, agentWorking: true, choreoMood: "curious" })).toBe("working");
+		expect(resolvePetMood({ ...BASE, choreoMood: "curious" })).toBe("curious");
+		expect(resolvePetMood({ ...BASE, choreoMood: "sad" })).toBe("sad");
+		expect(resolvePetMood({ ...BASE, choreoMood: "walk-left" })).toBe("walk-left");
+		expect(resolvePetMood(BASE)).toBe("idle");
+	});
+
+	it("cycles all animations with smooth yawn bridges and roams only when idleClock is off", () => {
+		const roaming = buildIdleChoreography(true);
+		const kinds = roaming.map((s) => s.kind);
+		expect(kinds).toContain("idle");
+		expect(kinds).toContain("groom");
+		expect(kinds).toContain("yawn");
+		expect(kinds).toContain("sleep");
+		expect(kinds).toContain("walk");
+		expect(kinds).toContain("scratch-left");
+		expect(kinds).toContain("scratch-right");
+		expect(kinds).toContain("curious");
+		expect(kinds).toContain("shocked");
+		expect(kinds).toContain("angry");
+		expect(kinds).toContain("sad");
+		expect(kinds).toContain("happy");
+
+		// Verify canonical durations & yawn transitions bracketing the 1-minute sleep
+		expect(roaming.find((s) => s.kind === "idle")?.durationMs).toBe(10_000);
+		expect(roaming.find((s) => s.kind === "groom")?.durationMs).toBe(5_000);
+		const sleepIdx = roaming.findIndex((s) => s.kind === "sleep");
+		expect(roaming[sleepIdx]?.durationMs).toBe(60_000);
+		expect(roaming[sleepIdx - 1]?.kind).toBe("yawn");
+		expect(roaming[sleepIdx + 1]?.kind).toBe("yawn");
+
+		// Stationary mode (`idleClock` ON): zero walk or wall-scratch steps, all other moods preserved
+		const stationary = buildIdleChoreography(false);
+		const stationaryKinds = stationary.map((s) => s.kind);
+		expect(stationaryKinds).not.toContain("walk");
+		expect(stationaryKinds).not.toContain("scratch-left");
+		expect(stationaryKinds).not.toContain("scratch-right");
+		expect(stationaryKinds).toContain("curious");
+		expect(stationaryKinds).toContain("shocked");
+		expect(stationaryKinds).toContain("angry");
+		expect(stationaryKinds).toContain("sad");
+		expect(stationaryKinds).toContain("happy");
+		expect(stationaryKinds).toContain("sleep");
+	});
+
+	it("maps every mood to valid poses inside the 8x4 sprite sheet", () => {
+		const allMoods: PetMood[] = [
+			"idle",
+			"groom",
+			"yawn",
+			"sleep",
+			"walk-left",
+			"walk-right",
+			"scratch-left",
+			"scratch-right",
+			"curious",
+			"shocked",
+			"angry",
+			"sad",
+			"happy",
+			"music",
+			"working",
+			"alert",
+			"hud-volume",
+			"hud-mute",
+			"hud-brightness",
+		];
+		for (const m of allMoods) {
+			const { pose } = poseForMood(m);
+			const frames = PET_POSES[pose];
+			expect(frames.length).toBeGreaterThan(0);
+			for (const [col, row] of frames) {
+				expect(col).toBeGreaterThanOrEqual(0);
+				expect(col).toBeLessThan(8);
+				expect(row).toBeGreaterThanOrEqual(0);
+				expect(row).toBeLessThan(4);
+			}
+		}
+		expect(poseForMood("music").bob).toBe(true);
+		expect(poseForMood("happy").bob).toBe(true);
+		expect(poseForMood("sleep").intervalMs).toBeGreaterThan(0);
+	});
+
+	it("classifies error alerts as angry and clamps walk duration cleanly", () => {
+		const baseActivity = {
+			id: "a1",
+			title: "Cargo build",
+			subtitle: "failed with exit code 1",
+			caption: null,
+			icon: null,
+			image: null,
+			color: null,
+			progress: null,
+			expiresAt: null,
+			priority: 1,
+			action: null,
+			style: "standard" as const,
+			expand: false,
+			source: "dev",
+			updatedAt: 1,
 		};
+		expect(classifyAlertActivity(baseActivity)).toBe("angry");
+		expect(classifyAlertActivity({ ...baseActivity, subtitle: "succeeded" })).toBe("shocked");
+		expect(classifyAlertActivity({ ...baseActivity, subtitle: null, color: "#eb6f92" })).toBe("angry");
 
-		expect(resolvePetMood({ ...base, paused: true, alerting: true, sleeping: true })).toBe("idle");
-		expect(resolvePetMood({ ...base, hudReaction: "mute", alerting: true })).toBe("hud-mute");
-		expect(resolvePetMood({ ...base, hudReaction: "volume", sleeping: true })).toBe("hud-volume");
-		expect(resolvePetMood({ ...base, hudReaction: "brightness", musicPlaying: true })).toBe("hud-brightness");
-		expect(resolvePetMood({ ...base, alerting: true, sleeping: true })).toBe("alert");
-		expect(resolvePetMood({ ...base, sleeping: true, musicPlaying: true })).toBe("sleep");
-		expect(resolvePetMood({ ...base, musicPlaying: true, agentWorking: true })).toBe("music");
-		expect(resolvePetMood({ ...base, agentWorking: true, idleAction: "groom" })).toBe("working");
-		expect(resolvePetMood({ ...base, idleAction: "groom" })).toBe("groom");
-		expect(resolvePetMood({ ...base, idleAction: "yawn" })).toBe("yawn");
-		expect(resolvePetMood(base)).toBe("idle");
+		expect(walkDurationForDistance(0, 0)).toBe(900);
+		expect(walkDurationForDistance(-0.8, 0.8)).toBe(3_800);
+		expect(walkDurationForDistance(0, 0.5)).toBeGreaterThanOrEqual(900);
 	});
 
-	it("maps moods to valid poses and animation flags", () => {
-		expect(poseForMood("music")).toEqual({ pose: "happy", intervalMs: 340, bob: true });
-		expect(poseForMood("sleep").pose).toBe("sleep");
-		expect(poseForMood("working").pose).toBe("working");
-		expect(poseForMood("hud-mute").pose).toBe("groom");
-		expect(poseForMood("hud-volume").pose).toBe("alert");
-		expect(poseForMood("hud-brightness").pose).toBe("yawn");
-	});
-
-	it("selects time-of-day buckets and mixes in custom lines", () => {
+	it("selects time-of-day buckets, expressive mood quips, and mixes in custom lines", () => {
 		expect(timeBucketForHour(8)).toBe("morning");
 		expect(timeBucketForHour(14)).toBe("afternoon");
 		expect(timeBucketForHour(20)).toBe("evening");
 		expect(timeBucketForHour(2)).toBe("night");
 
-		expect(parseCustomLines(" hello \n\n  stay cozy  \r\n")).toEqual(["hello", "stay cozy"]);
-		expect(pickPetLine("idle", 9, "custom meow", 0)).toBe("custom meow");
-		expect(pickPetLine("sleep", 9, "custom meow", 0)).toBe("zzz...");
+		expect(pickPetLine("idle", 9, "stay hydrated ~\n\nship it!", 0)).toBe("stay hydrated ~");
+		expect(pickPetLine("idle", 9, "stay hydrated ~\nship it!", 1)).toBe("ship it!");
+		expect(pickPetLine("sleep", 9, "custom line", 0)).toBe("zzz...");
+		expect(pickPetLine("curious", 9, "custom line", 0)).toBe("hmm?");
+		expect(pickPetLine("angry", 9, "custom line", 0)).toBe("hmph!");
+		expect(pickPetLine("sad", 9, "custom line", 0)).toBe("sigh...");
 	});
 });

@@ -1024,6 +1024,12 @@
       groom: "理毛",
       yawn: "打哈欠",
       sleep: "睡觉",
+      walk: "散步",
+      curious: "好奇",
+      shocked: "震惊",
+      angry: "生气",
+      sad: "难过",
+      happy: "开心",
       alert: "警觉",
     },
     sleepAfter: {
