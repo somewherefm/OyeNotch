@@ -23,11 +23,12 @@ Source: `src/styles.css`, `src/components/ui/card.tsx`, `src/components/IdleCloc
 
 | Role | Current Value | Desired / Notes |
 | --- | --- | --- |
-| Primary UI Font Stack | `"Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif` | |
-| OpenType Font Features | `"tnum" 1, "cv11" 1` (tabular numbers, single-story `a`) | |
+| Primary UI Font Stack | `"Nunito", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif` (locally bundled variable `woff2` weights `400..800` in `src/assets/fonts/nunito-{latin,latin-ext}.woff2`, SIL OFL 1.1, offline) | |
+| OpenType Font Features | `"tnum" 1` (Nunito digits `0–9` are natively fixed-width tabular at `600` units with `[0, 0]` `HVAR` deltas across all weights `400..800`; `"tnum" 1` retained for fallback fonts) | |
 | Glyph / System Icon Font (`--font-glyph`) | `"Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif` | |
 | Inline Code / Mono Font | `Cascadia Code, Consolas, monospace` | |
-| Idle Clock Typography | `14px`, weight `650`, tracking `0.01em`, `tabular-nums`, `HH:MM` (locale formatted) | |
+| Idle Clock Typography | `15px`, weight `600` (`font-semibold`), tracking `0.01em`, `tabular-nums`, `HH:MM` (locale formatted) | |
+| Clock Panel Hero Time | Inherits `"Nunito"` (`44px`/`36px`, weight `650`, `tabular-nums`) | |
 | Tab Label Typography | `13px`, `font-semibold`, `max-w-32 truncate` | |
 | Launcher Tile Label | `11.5px`, `font-semibold` | |
 
@@ -210,7 +211,7 @@ Write your desired changes here and tell the assistant to apply them:
 - [x] Phase 1 complete: Rosé Pine token palette across island & settings, `rosepine` animated 1px rim default on both styles (notch top-open contour with ear fade), solid `#000` idle vs Rosé Pine `rgba(25, 23, 36, 0.65)` opened acrylic glass split, thicker idle shapes (`176×28` notch / `176×36` pill) with reserved 24×24 pet slot, and one-time `settings.json` v1 migration with `settings.json.bak` backup.
 
 ### Font & Typography Changes
-- [ ] Phase 2 pending: Bundle local Nunito (`woff2`) with tabular numeral verification (fallback to Quicksand if needed).
+- [x] Phase 2 complete: Bundled local Nunito variable `woff2` (`400..800`, `latin` + `latin-ext`) in `src/assets/fonts/`, replaced `"Inter"` with `"Nunito"` in `src/styles.css`, verified naturally tabular digits (`600` units, `0` HVAR delta across weights), updated `IdleClock` to `15px` / weight `600`, and aligned `ClockPanel` hero time to Nunito.
 
 ### Idle / Compact / Expanded Layout & Animation Changes
 - [x] Phase 1 idle geometry updated; springs preserved and verified smooth.

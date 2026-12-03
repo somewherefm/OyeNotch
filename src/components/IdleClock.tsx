@@ -13,7 +13,7 @@ export function IdleClock({ showClock }: { showClock: boolean }) {
 				className="pointer-events-none grid size-6 flex-none place-items-center"
 				aria-hidden="true"
 			/>
-			{time && <span className="text-[14px] font-[650] tracking-[0.01em] text-text tabular-nums">{time}</span>}
+			{time && <span className="text-[15px] font-semibold tracking-[0.01em] text-text tabular-nums">{time}</span>}
 		</div>
 	);
 }

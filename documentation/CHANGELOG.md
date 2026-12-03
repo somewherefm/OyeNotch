@@ -10,12 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), anc
 
 ### Added
 - Created the `documentation/` folder to track customisation goals, instructions, changelog, and editable design/feature specs.
+- **Phase 2 — Typography (Local Nunito):**
+  - Bundled variable **Nunito** (`wght 400..800`, SIL OFL 1.1) locally as `woff2` (`src/assets/fonts/nunito-latin.woff2` and `src/assets/fonts/nunito-latin-ext.woff2`, ~75 KB total, fully offline with no CDN).
+  - Verified Nunito's OpenType `hmtx` & `HVAR` tables: all digits `0–9` share an identical `600`-unit advance width with zero variation delta across weights `400..800` (naturally tabular; no Quicksand fallback needed).
 - **Phase 1 — Rosé Pine Theme, Glass Split, Outline & Shell Rework:**
   - Added the `"rosepine"` border preset (`#c4a7e7`, `#ebbcba`, `#9ccfd8`) in `src/core/appearance.ts` and localized it across `src/locales/{en,pt-BR,zh-CN}.json5`.
   - Added a one-time, versioned settings migration (`rosepine.migrationVersion = 1`) in `src-tauri/src/settings.rs` that backs up `settings.json` to `settings.json.bak` before updating the 5 Phase 1 appearance keys while preserving personal settings (`shortcut.module.clipboard`, `appearance.tabsPosition`, `appearance.idleClock`, etc.), backed by unit tests.
   - Added a reserved `24×24` idle pet slot (`data-pet-slot="idle"`) inside `src/components/IdleClock.tsx` alongside optional clock display for both styles.
 
 ### Changed
+- **Typography Stack & Clock Sizing (Phase 2):** Replaced `"Inter"` with `"Nunito"` in `src/styles.css` (keeping `Segoe Fluent Icons` for glyphs and `Cascadia Code, Consolas, monospace` for code; simplified `font-feature-settings` to `"tnum" 1`), adjusted `IdleClock` to `15px` / weight `600` (`font-semibold`), and removed the hardcoded `Segoe UI Variable Display` override on `ClockPanel`'s hero time so it renders in Nunito.
 - **Rosé Pine Color System:** Updated semantic CSS tokens in `src/styles.css` (`--text #e0def4`, `--text-dim #908caa`, `--text-faint #6e6a86`, `--card #1f1d2e`, `--hairline #26233a`, `--accent #c4a7e7`, `--color-danger #eb6f92`, `--color-warn #f6c177`, `--color-ok #9ccfd8`) and themed the Settings window (`#191724` sidebar/titlebar/window background, `#1f1d2e` main content, `#c4a7e7` focus rings and primary buttons).
 - **Idle vs. Opened Glass Split:** Removed the global `--island` override in `src/core/useGlass.ts`. Idle/collapsed states stay solid `#000` with `data-glass` omitted (hiding the native Windows 11 backdrop window completely); opened states (`expanded`/`peek`) apply `rgba(25, 23, 36, 0.65)` acrylic tint, `moderate` blur, and Rosé Pine base shadows (`rgba(25, 23, 36, ...)`) in `Surface.tsx` and concave ears.
 - **Animated Gradient Outline for Both Styles:** Extended `Rim.tsx` to render on both `dynamic` notch (top edge excluded via `pt-0` and top ear fade mask) and `windows` pill, and unlocked border, glow, glass, and idle-clock controls for both styles in `AppearancePage.tsx`.

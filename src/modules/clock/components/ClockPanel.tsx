@@ -143,7 +143,7 @@ export function ClockPanel({ calendar, highlight }: { calendar?: CalendarState; 
 			>
 				<span
 					className={cn(
-						"font-[Segoe_UI_Variable_Display,Segoe_UI,sans-serif] text-[44px]/none font-[650] tracking-[-0.02em] tabular-nums",
+						"text-[44px]/none font-[650] tracking-[-0.02em] tabular-nums",
 						hasSources && "text-[36px]/none",
 					)}
 				>

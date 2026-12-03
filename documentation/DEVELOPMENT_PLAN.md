@@ -34,7 +34,7 @@ This document tracks the roadmap for transforming the upstream `windows-island` 
 
 ## Next Session Handoff Notes
 
-- **Phase 2 (Typography):** Local `woff2` Nunito bundle (with `tnum` check; Quicksand fallback) + `IdleClock` tuning.
+- **Phase 2 (Typography — Completed):** Bundled local Nunito variable `woff2` (`latin` + `latin-ext`, `400..800`), verified naturally tabular numerals (`600` units across `0–9` with zero HVAR delta), replaced `"Inter"` in `src/styles.css`, tuned `IdleClock` to `15px` / `600`, and updated `ClockPanel` hero time to Nunito.
 - **Phase 3 (Module Layout Cleanup):** Pinned/launcher/disabled defaults, `activities` Option A (keep alert pipeline for notifications/monitor/HTTP API), `shortcuts.rs` gating for `ask`, and Settings Migration v2.
 - **Phase 4 (AI Agents — Antigravity Only):** Remove Claude Code & Codex (after checking `~/.claude/settings.json` read-only), persist stale Desktop quota with timestamp, add live CLI (`agy`) session/workspace/token state.
 - **Phase 5 (Developer Cockpit):** New `dev-cockpit` module using `GetExtendedTcpTable` (`Win32_NetworkManagement_IpHelper` + `Win32_Networking_WinSock`), `git status --porcelain=v2 --branch`, build watcher + HTTP API, and recent projects from `~/.gemini/antigravity-cli/history.jsonl` + `trustedWorkspaces`.
