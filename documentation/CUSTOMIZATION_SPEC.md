@@ -223,10 +223,10 @@ Write your desired changes here and tell the assistant to apply them:
 ### New Companion Features / Widgets to Build
 - [ ] Phase 5 pending: `dev-cockpit` module (git status, localhost ports via `GetExtendedTcpTable` + LAN QR share, build watcher + HTTP API alerts, recent projects, local Quick Actions).
 - [ ] Phase 6 pending: Pixel-art Desktop Pet cat — purpose-built MyIsland state machine (no `oneko` runtime bloat) with selectable coats in Settings adapting all 24 `oneko` 256×128 sprite sheets + a Rosé Pine default coat (preserving upstream artwork credits), plus optional reaction hook for Phase 7 HUD.
-- [ ] Phase 7 pending: Idle-notch micro-gestures (scroll volume, middle-click play/pause, right-click quick menu) + Rosé Pine Volume & Brightness HUD (internal display WMI brightness v1).
-- [ ] Phase 8 pending: Foreground-app awareness (process-name-only watcher extending Phase 1 maximized detection).
-- [ ] Phase 9 pending: Self-hosted LAN Phone Bridge (opt-in separate `tiny_http` listener, QR + PIN pairing, strict security checklist).
-- [ ] Phase 10 pending: Drag-to-notch action zones extending Shelf (image convert via `<canvas>`, zip via existing `zip` crate, copy path, open with, conditional send to phone).
+- [ ] Phase 7 pending: Idle-notch micro-gestures (scroll volume, middle-click play/pause, right-click Open Settings only) + Rosé Pine Volume & Brightness HUD (Option C: liquid-fill bar Iris/Gold/Love + Phase 6 pet reaction with Option A bar-only fallback; internal display WMI brightness via `Win32_System_Wmi`; native flyout untouched).
+- [ ] Phase 8 pending: Foreground-app awareness (process-name-only watcher extending Phase 1 maximized detection; Option 2: plain `150×8` sliver + smart preselected tab on click-open + opt-in per-context `28px` pill toggle default OFF).
+- [ ] Phase 9 pending: Self-hosted LAN Phone Bridge (opt-in separate `tiny_http` listener, QR + PIN pairing only with no advertised manual-IP path, full security checklist + pre-enable security self-review).
+- [ ] Phase 10 pending: Drag-to-notch action zones extending Shelf (image convert via frontend `<canvas>`, zip via existing `zip = "9"`, copy path, open with, conditional send to phone; explicit drag-cancel focus/click-through verification).
 - [ ] Phase 11 pending: Wallpaper changer (local folder grid, per-monitor `IDesktopWallpaper`, contrast-safe palette extraction driving rim gradient only).
 
 ---
@@ -248,13 +248,13 @@ Write your desired changes here and tell the assistant to apply them:
 | Phase 7 | `gestures.scrollVolume` | `true` | Mouse wheel over collapsed notch adjusts system volume (suppresses hover-open while scrolling) | |
 | Phase 7 | `gestures.scrollVolumeStep` | `4` | Volume change percentage per scroll tick (`2`, `4`, `5`, `10`) | |
 | Phase 7 | `gestures.middleClickMedia` | `true` | Middle-click collapsed notch to play/pause via SMTC | |
-| Phase 7 | `gestures.rightClickMenu` | `true` | Right-click collapsed notch to open Rosé Pine quick menu | |
-| Phase 7 | `hud.volume` | `true` | Show Rosé Pine notch HUD on system volume/mute changes | |
-| Phase 7 | `hud.brightness` | `true` | Show Rosé Pine notch HUD on internal display brightness changes (WMI) | |
+| Phase 7 | `gestures.rightClickSettings` | `true` | Right-click collapsed notch offers **Open Settings** only | |
+| Phase 7 | `hud.volume` | `true` | Show Option C liquid-fill notch HUD (Iris `#c4a7e7`, Love `#eb6f92` muted + pet reaction / Option A fallback) on volume changes | |
+| Phase 7 | `hud.brightness` | `true` | Show Option C liquid-fill notch HUD (Gold `#f6c177` + pet reaction / Option A fallback) on internal WMI brightness changes | |
 | Phase 7 | `hud.durationMs` | `1500` | HUD auto-dismiss duration in ms (resets on repeated changes) | |
 | Phase 8 | `context.enabled` | `true` | Enable privacy-safe foreground process watcher (process stem only, no window titles) | |
 | Phase 8 | `context.rules` | Built-in defaults | Editable map of lowercase exe stems → `"dev"` \| `"media"` \| `"quiet"` | |
-| Phase 8 | `context.maximizedBehavior` | `"smart-tab"` *(TBD)* | `"smart-tab"` \| `"sliver-accent"` \| `"keep-pill-selected"` (pending design decision) | |
+| Phase 8 | `context.keepPillWhenMaximized` | `{}` *(all OFF)* | Opt-in per-context toggles to keep the `28px` mini-view pill visible over maximized apps (default keeps plain `#000` `150×8` sliver + smart preselected tab) | |
 | Phase 9 | `bridge.enabled` | `false` | Opt-in LAN Phone Bridge listener (separate from `127.0.0.1:5199`, off by default) | |
 | Phase 9 | `bridge.port` | `5201` | Local TCP port for LAN Phone Bridge when enabled | |
 | Phase 9 | `bridge.autoStopMinutes` | `15` | Auto-stop bridge listener after inactivity (`5`–`60` min) | |
@@ -267,3 +267,5 @@ Write your desired changes here and tell the assistant to apply them:
 | Phase 11 | `wallpaper.extractedColors` | `null` | Cached `[hex1, hex2, hex3]` rim gradient stops from active wallpaper | |
 | Phase 11 | `wallpaper.targetMonitor` | `"all"` | `"all"` or specific Windows monitor device path (`IDesktopWallpaper`) | |
 | Backlog | `privacy.mediaIndicator` | *(Unscheduled)* | Low-priority mic/camera in-use dot via Windows `ConsentStore` registry | |
+| Backlog | `hud.externalBrightnessDdc` | *(Unscheduled)* | Optional external monitor DDC/CI brightness polling/control (`Win32_Devices_Display`) | |
+| Backlog | `hud.suppressNativeFlyout` | *(Unscheduled)* | Recorded idea only: experimental native Windows volume/brightness flyout suppression (not scheduled; Phase 7 leaves native flyout untouched) | |
