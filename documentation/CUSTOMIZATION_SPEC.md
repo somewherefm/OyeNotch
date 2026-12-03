@@ -221,5 +221,49 @@ Write your desired changes here and tell the assistant to apply them:
 - [x] Phase 4 complete: AI Agents refactored to Antigravity CLI (`agy`) only (Claude Code & Codex removed across Rust and frontend; `ClaudeIcon` moved into `ask/`; `POST /claude/hook` returns `410 Gone`; `STATUSLINE_BRIDGE_FLAG` removed; `~/.claude/settings.json` confirmed clean; live plan quota read directly from `agy usage --json` on a dedicated background thread with `antigravity-quota.json` persistence and explicit `"as of HH:MM"` stale badge while fetching/offline — no Desktop app needed; live CLI sessions, workspaces, model, and today's token counts read-only from `~/.gemini/antigravity-cli`).
 
 ### New Companion Features / Widgets to Build
-- [ ] Phase 5 pending: `dev-cockpit` module (git status, localhost ports via `GetExtendedTcpTable`, build watcher + HTTP API alerts, recent projects).
-- [ ] Phase 6 pending: Pixel-art Desktop Pet cat — purpose-built MyIsland state machine (no `oneko` runtime bloat) with selectable coats in Settings adapting all 24 `oneko` 256×128 sprite sheets + a Rosé Pine default coat (preserving upstream artwork credits).
+- [ ] Phase 5 pending: `dev-cockpit` module (git status, localhost ports via `GetExtendedTcpTable` + LAN QR share, build watcher + HTTP API alerts, recent projects, local Quick Actions).
+- [ ] Phase 6 pending: Pixel-art Desktop Pet cat — purpose-built MyIsland state machine (no `oneko` runtime bloat) with selectable coats in Settings adapting all 24 `oneko` 256×128 sprite sheets + a Rosé Pine default coat (preserving upstream artwork credits), plus optional reaction hook for Phase 7 HUD.
+- [ ] Phase 7 pending: Idle-notch micro-gestures (scroll volume, middle-click play/pause, right-click quick menu) + Rosé Pine Volume & Brightness HUD (internal display WMI brightness v1).
+- [ ] Phase 8 pending: Foreground-app awareness (process-name-only watcher extending Phase 1 maximized detection).
+- [ ] Phase 9 pending: Self-hosted LAN Phone Bridge (opt-in separate `tiny_http` listener, QR + PIN pairing, strict security checklist).
+- [ ] Phase 10 pending: Drag-to-notch action zones extending Shelf (image convert via `<canvas>`, zip via existing `zip` crate, copy path, open with, conditional send to phone).
+- [ ] Phase 11 pending: Wallpaper changer (local folder grid, per-monitor `IDesktopWallpaper`, contrast-safe palette extraction driving rim gradient only).
+
+---
+
+## 10. Planned (Not Yet Built) — Proposed Settings & Defaults
+
+> Everything in this section is **planned** for Phases 5–11 and is **not yet implemented**. Current-state tables in Sections 1–8 above reflect only what exists in the codebase today.
+
+| Phase | Setting Key | Proposed Default | Options / Description | Desired / Notes |
+| --- | --- | --- | --- | --- |
+| Phase 5 | `devCockpit.projectPath` | `null` | Manual fallback workspace folder when no active Antigravity CLI project is detected | |
+| Phase 5 | `devCockpit.quickActions` | `[]` | Local array of `{ id, label, command, cwd, shell, icon, confirm }` buttons (never network-triggerable) | |
+| Phase 5 | `devCockpit.buildAlerts` | `true` | Enable lightweight build process watcher + deduplicated completion peeks | |
+| Phase 5 | `devCockpit.portFilter` | `"dev"` | `"dev"` (common dev ports/runtimes) \| `"all"` (all user-process listening ports) | |
+| Phase 6 | `pet.enabled` | `true` | Show `<DesktopPet />` inside the idle notch pet slot | |
+| Phase 6 | `pet.skin` | `"rosepine"` | `"rosepine"` + 24 adapted `oneko` coats bundled locally | |
+| Phase 6 | `pet.sleepAfterMinutes` | `5` | Idle minutes (`GetLastInputInfo`) before pet curls up to sleep | |
+| Phase 6 | `pet.bubbles` | `true` | Show editable time-aware speech bubbles | |
+| Phase 7 | `gestures.scrollVolume` | `true` | Mouse wheel over collapsed notch adjusts system volume (suppresses hover-open while scrolling) | |
+| Phase 7 | `gestures.scrollVolumeStep` | `4` | Volume change percentage per scroll tick (`2`, `4`, `5`, `10`) | |
+| Phase 7 | `gestures.middleClickMedia` | `true` | Middle-click collapsed notch to play/pause via SMTC | |
+| Phase 7 | `gestures.rightClickMenu` | `true` | Right-click collapsed notch to open Rosé Pine quick menu | |
+| Phase 7 | `hud.volume` | `true` | Show Rosé Pine notch HUD on system volume/mute changes | |
+| Phase 7 | `hud.brightness` | `true` | Show Rosé Pine notch HUD on internal display brightness changes (WMI) | |
+| Phase 7 | `hud.durationMs` | `1500` | HUD auto-dismiss duration in ms (resets on repeated changes) | |
+| Phase 8 | `context.enabled` | `true` | Enable privacy-safe foreground process watcher (process stem only, no window titles) | |
+| Phase 8 | `context.rules` | Built-in defaults | Editable map of lowercase exe stems → `"dev"` \| `"media"` \| `"quiet"` | |
+| Phase 8 | `context.maximizedBehavior` | `"smart-tab"` *(TBD)* | `"smart-tab"` \| `"sliver-accent"` \| `"keep-pill-selected"` (pending design decision) | |
+| Phase 9 | `bridge.enabled` | `false` | Opt-in LAN Phone Bridge listener (separate from `127.0.0.1:5199`, off by default) | |
+| Phase 9 | `bridge.port` | `5201` | Local TCP port for LAN Phone Bridge when enabled | |
+| Phase 9 | `bridge.autoStopMinutes` | `15` | Auto-stop bridge listener after inactivity (`5`–`60` min) | |
+| Phase 9 | `bridge.downloadDir` | `Downloads\MyIsland Bridge` | Dedicated incoming folder (files are never auto-opened or auto-executed) | |
+| Phase 9 | `bridge.maxFileMb` | `50` | Maximum single upload size in MB | |
+| Phase 10 | `shelf.actionZones` | `true` | Expand dragged files into action zones (Shelf, Convert, Zip, Copy Path, Open With, Send to Phone) | |
+| Phase 10 | `shelf.imageConvertQuality` | `92` | Output quality (`1`–`100`) for WebP / JPG conversions | |
+| Phase 11 | `wallpaper.folder` | `null` | Local image folder browsed in the Wallpaper Changer grid | |
+| Phase 11 | `wallpaper.syncRim` | `false` | Extract contrast-safe palette from chosen wallpaper to drive animated rim gradient only | |
+| Phase 11 | `wallpaper.extractedColors` | `null` | Cached `[hex1, hex2, hex3]` rim gradient stops from active wallpaper | |
+| Phase 11 | `wallpaper.targetMonitor` | `"all"` | `"all"` or specific Windows monitor device path (`IDesktopWallpaper`) | |
+| Backlog | `privacy.mediaIndicator` | *(Unscheduled)* | Low-priority mic/camera in-use dot via Windows `ConsentStore` registry | |
