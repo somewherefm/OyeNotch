@@ -733,6 +733,9 @@
       title: "Volume",
       muted: "Mudo",
     },
+    brightness: {
+      title: "Brilho",
+    },
     battery: {
       charging: "Carregando",
       onBattery: "Usando bateria",
@@ -979,6 +982,44 @@
       label: "Frases personalizadas",
       desc: "Linhas opcionais misturadas nos balões (uma por linha).",
       placeholder: "beba água ~\nbora codar!",
+    },
+  },
+
+  // Gestos no notch e HUD de Volume/Brilho (Fase 7)
+  gestures: {
+    scrollVolume: {
+      label: "Rolar no notch para mudar o volume",
+      desc: "Role sobre o notch recolhido para ajustar o volume do sistema sem abrir a ilha.",
+    },
+    scrollVolumeStep: {
+      label: "Passo do volume na rolagem",
+      desc: "Quanto cada passo da rodinha altera o volume do sistema.",
+    },
+    middleClickMedia: {
+      label: "Clique do meio para tocar / pausar",
+      desc: "Clique com o botão do meio no notch recolhido para pausar ou retomar a mídia.",
+    },
+    rightClickSettings: {
+      label: "Menu rápido com botão direito",
+      desc: "Clique com o botão direito no notch recolhido para mostrar um atalho rápido de Configurações.",
+    },
+    quickMenu: {
+      openSettings: "Abrir configurações",
+    },
+  },
+
+  hud: {
+    volume: {
+      label: "HUD de volume",
+      desc: "Mostra a barra Rosé Pine no notch quando o volume ou mudo muda.",
+    },
+    brightness: {
+      label: "HUD de brilho",
+      desc: "Mostra a barra dourada quando o brilho da tela interna muda.",
+    },
+    durationMs: {
+      label: "Duração do HUD",
+      desc: "Tempo em que o HUD de volume ou brilho permanece visível após a última alteração.",
     },
   },
 }

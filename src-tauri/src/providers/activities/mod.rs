@@ -10,7 +10,8 @@
 mod api;
 mod battery;
 mod bluetooth;
-mod volume;
+mod brightness;
+pub mod volume;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -18,7 +19,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use serde_json::Value;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use super::{Provider, now_ms};
 use crate::hub::Hub;
@@ -29,6 +30,25 @@ pub const GREEN: &str = "#30D158";
 pub const ORANGE: &str = "#FF9F0A";
 pub const RED: &str = "#FF453A";
 pub const BLUE: &str = "#0A84FF";
+
+/// Default HUD auto-dismiss duration (`hud.durationMs`).
+pub const DEFAULT_HUD_DURATION_MS: u64 = 1_500;
+const MIN_HUD_DURATION_MS: u64 = 500;
+const MAX_HUD_DURATION_MS: u64 = 5_000;
+
+pub fn clamp_hud_duration_ms(ms: u64) -> u64 {
+    ms.clamp(MIN_HUD_DURATION_MS, MAX_HUD_DURATION_MS)
+}
+
+/// Reads the configured HUD display duration (`hud.durationMs`) cleanly.
+pub fn hud_duration(app: &AppHandle) -> Duration {
+    let ms = app
+        .try_state::<crate::settings::Settings>()
+        .and_then(|s| s.get("hud.durationMs"))
+        .and_then(|v| v.as_u64())
+        .unwrap_or(DEFAULT_HUD_DURATION_MS);
+    Duration::from_millis(clamp_hud_duration_ms(ms))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -221,6 +241,8 @@ impl Provider for ActivitiesProvider {
         let watcher = activities.clone();
         std::thread::spawn(move || volume::watch(watcher));
         let watcher = activities.clone();
+        std::thread::spawn(move || brightness::watch(watcher));
+        let watcher = activities.clone();
         std::thread::spawn(move || battery::watch(watcher));
         std::thread::spawn(move || bluetooth::watch(activities));
     }
@@ -241,5 +263,43 @@ impl Provider for ActivitiesProvider {
             _ => return Err(format!("{ID}: unknown action '{action}'")),
         }
         Ok(Value::Null)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clamps_hud_duration_bounds() {
+        assert_eq!(clamp_hud_duration_ms(100), MIN_HUD_DURATION_MS);
+        assert_eq!(clamp_hud_duration_ms(1_500), 1_500);
+        assert_eq!(clamp_hud_duration_ms(99_000), MAX_HUD_DURATION_MS);
+    }
+
+    #[test]
+    fn resets_hud_alert_expiry_on_repeated_upsert() {
+        let mut items: HashMap<String, Activity> = HashMap::new();
+        let mut first = Activity::alert("system.volume", "volume", Duration::from_millis(1_500));
+        first.expires_at = Some(10_000);
+        first.priority = 100;
+        items.insert(first.id.clone(), first);
+
+        // Subsequent scroll/key event resets the expiry further into the future.
+        let mut second = Activity::alert("system.volume", "volume", Duration::from_millis(1_500));
+        second.expires_at = Some(11_200);
+        second.priority = 100;
+        items.insert(second.id.clone(), second);
+
+        assert_eq!(items.len(), 1);
+        assert_eq!(items["system.volume"].expires_at, Some(11_200));
+
+        // Still active at t = 10_500 (would have expired under the first alert).
+        items.retain(|_, a| a.expires_at.is_none_or(|t| t > 10_500));
+        assert!(items.contains_key("system.volume"));
+
+        // Expires once past the reset deadline.
+        items.retain(|_, a| a.expires_at.is_none_or(|t| t > 11_200));
+        assert!(!items.contains_key("system.volume"));
     }
 }

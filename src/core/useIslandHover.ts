@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createHoverOpenSuppressor, SCROLL_SUPPRESS_MS } from "./gestures";
 
 const HOVER_IN_DELAY = 110;
 const HOVER_OUT_DELAY = 380;
@@ -42,6 +43,7 @@ export function useIslandHover({ expandOnHover, collapseOnLeave, onOpen, onClose
 	const locked = useRef(false);
 	const holds = useRef(new Set<string>());
 	const resizedAt = useRef(0);
+	const suppressor = useRef(createHoverOpenSuppressor());
 
 	useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -66,11 +68,26 @@ export function useIslandHover({ expandOnHover, collapseOnLeave, onOpen, onClose
 			pointerInside.current = inside;
 			if (locked.current || holds.current.size > 0) return;
 			const { expandOnHover, collapseOnLeave } = latest.current;
-			if (inside ? expandOnHover : collapseOnLeave) transition(inside);
-			else window.clearTimeout(timer.current);
+			if (inside) {
+				if (expandOnHover && !suppressor.current.isSuppressed(Date.now())) transition(true);
+				else window.clearTimeout(timer.current);
+			} else if (collapseOnLeave) {
+				transition(false);
+			} else {
+				window.clearTimeout(timer.current);
+			}
 		},
 		[transition],
 	);
+
+	/**
+	 * Cancels any pending 110ms hover-open timer and keeps hover-open suppressed
+	 * for a sliding window (used by collapsed wheel-volume & micro-gestures).
+	 */
+	const suppressHoverOpen = useCallback((durationMs = SCROLL_SUPPRESS_MS) => {
+		suppressor.current.suppress(Date.now(), durationMs);
+		if (!openRef.current) window.clearTimeout(timer.current);
+	}, []);
 
 	const lockHover = useCallback((on: boolean) => {
 		locked.current = on;
@@ -86,7 +103,8 @@ export function useIslandHover({ expandOnHover, collapseOnLeave, onOpen, onClose
 				if (latest.current.collapseOnLeave) transition(false);
 			}
 			// Once the icon's double-click hold ends, resume hover where the pointer is.
-			else if (!openRef.current && latest.current.expandOnHover) transition(true);
+			else if (!openRef.current && latest.current.expandOnHover && !suppressor.current.isSuppressed(Date.now()))
+				transition(true);
 		},
 		[transition],
 	);
@@ -118,5 +136,17 @@ export function useIslandHover({ expandOnHover, collapseOnLeave, onOpen, onClose
 		[keepOpen],
 	);
 
-	return { open, pinned, setPin, expand, collapse, onPointer, onPressOutside, keepOpen, lockHover, expectResize };
+	return {
+		open,
+		pinned,
+		setPin,
+		expand,
+		collapse,
+		onPointer,
+		onPressOutside,
+		keepOpen,
+		lockHover,
+		expectResize,
+		suppressHoverOpen,
+	};
 }

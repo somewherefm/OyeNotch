@@ -25,9 +25,10 @@ export function islandContent(
 		return {
 			key: `compact:${primary.module.id}`,
 			node: (
-				<div className="flex h-full items-center justify-between pr-3 pl-2">
-					<div className="flex min-w-0 items-center gap-2">{primary.view.compact.left}</div>
-					<div className="flex min-w-0 items-center justify-end gap-2">{primary.view.compact.right}</div>
+				<div className="relative flex h-full items-center justify-between overflow-hidden rounded-[inherit] pr-3 pl-2">
+					{primary.view.compact.background}
+					<div className="relative z-10 flex min-w-0 items-center gap-2">{primary.view.compact.left}</div>
+					<div className="relative z-10 flex min-w-0 items-center justify-end gap-2">{primary.view.compact.right}</div>
 				</div>
 			),
 		};

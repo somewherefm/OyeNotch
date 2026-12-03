@@ -112,6 +112,11 @@ export const music = defineMock({
 					[key]: { level: level ?? s[key].level, muted: muted ?? s[key].muted },
 				}));
 			},
+			volume_step: (change) => {
+				const delta = Number((change as { delta?: number })?.delta ?? 0);
+				const next = Math.max(0, Math.min(1, state.get().volume.level + delta));
+				setSystemVolume(next);
+			},
 		},
 	},
 });

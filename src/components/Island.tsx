@@ -1,12 +1,14 @@
 import { motion } from "motion/react";
-import { type CSSProperties, useEffect, useMemo } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useState } from "react";
 import { OPENED_GLASS_TINT, useAppearance } from "../core/appearance";
-import { useTauriEvent } from "../core/bridge";
+import { providerAction, useTauriEvent } from "../core/bridge";
 import { cn } from "../core/cn";
+import { gestureSettings } from "../core/gestures";
 import { useSyncLocale } from "../core/i18n";
 import { type IslandApi, IslandContext } from "../core/island";
 import { usePetState } from "../core/petState";
 import { setIslandControls } from "../core/plugins/host";
+import { useSetting } from "../core/settings";
 import { useGlass } from "../core/useGlass";
 import { useHitRects } from "../core/useHitRects";
 import { useIslandController } from "../core/useIslandController";
@@ -20,6 +22,7 @@ import { islandContent } from "./island/content";
 import { GlassProbes } from "./island/GlassProbes";
 import { ambientWidth, BUBBLE, BUBBLE_GAP, geometry, variantOf } from "./island/geometry";
 import { launcherSize } from "./island/Launcher";
+import { QuickMenu } from "./island/QuickMenu";
 import { Rim } from "./island/Rim";
 import { Surface } from "./island/Surface";
 import { useIslandFileDrop } from "./island/useIslandFileDrop";
@@ -69,6 +72,22 @@ export function Island() {
 		return () => setIslandControls(null);
 	}, [ctl.expand, ctl.collapse]);
 
+	const middleClickMedia = useSetting(gestureSettings.middleClickMedia);
+	const rightClickSettings = useSetting(gestureSettings.rightClickSettings);
+	const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+	const closeQuickMenu = useCallback(() => setQuickMenuOpen(false), []);
+
+	// Dismiss the collapsed right-click popover on press-outside or leaving resting state.
+	useTauriEvent("island://press-outside", closeQuickMenu);
+	useEffect(() => {
+		if (!resting && quickMenuOpen) setQuickMenuOpen(false);
+	}, [resting, quickMenuOpen]);
+	useEffect(() => {
+		if (!quickMenuOpen) return;
+		ctl.lockHover(true);
+		return () => ctl.lockHover(false);
+	}, [quickMenuOpen, ctl.lockHover]);
+
 	const petPaused = hidden || swallowed || mode !== "idle" || minimized;
 	const petCanRoam = !look.idleClock;
 	const petRoamRangePx = windows ? 40 : 54;
@@ -111,6 +130,26 @@ export function Island() {
 						onClickCapture={drag.onClickCapture}
 						onUpdate={drag.onShellUpdate}
 						onWheel={ctl.onWheel}
+						onMouseDown={(e) => {
+							// Prevent WebView2's default middle-click autoscroll icon on the collapsed notch.
+							if (resting && e.button === 1 && middleClickMedia) {
+								e.preventDefault();
+							}
+						}}
+						onAuxClick={(e) => {
+							if (!resting || e.button !== 1 || !middleClickMedia) return;
+							e.preventDefault();
+							e.stopPropagation();
+							ctl.suppressHoverOpen(400);
+							void providerAction("music", "toggle");
+						}}
+						onContextMenu={(e) => {
+							if (!resting || !rightClickSettings) return;
+							e.preventDefault();
+							e.stopPropagation();
+							ctl.suppressHoverOpen(800);
+							setQuickMenuOpen((open) => !open);
+						}}
 						initial={false}
 						animate={{
 							width: g.width,
@@ -119,7 +158,13 @@ export function Island() {
 							y: hidden ? -g.height - 12 - v.top : 0,
 						}}
 						transition={transition}
-						onClick={() => resting && ctl.expand()}
+						onClick={() => {
+							if (quickMenuOpen) {
+								setQuickMenuOpen(false);
+								return;
+							}
+							if (resting) ctl.expand();
+						}}
 					>
 						{/* Concave "ears" that blend the notch into the top edge of the screen. */}
 						{!windows && (
@@ -162,9 +207,10 @@ export function Island() {
 						<AmbientBubbles entries={ctl.entries} visible={resting} shrunk={mode === "idle" && !windows} {...bubble} />
 						<SecondaryBubble entry={showSecondary ? secondary : undefined} {...bubble} />
 						<PetBubble
-							text={petPaused ? null : pet.bubble}
+							text={petPaused || quickMenuOpen ? null : pet.bubble}
 							offsetX={petCanRoam ? pet.posX * petRoamRangePx * 0.55 : 0}
 						/>
+						<QuickMenu open={resting && quickMenuOpen} onClose={closeQuickMenu} />
 					</motion.div>
 				</motion.div>
 			</div>

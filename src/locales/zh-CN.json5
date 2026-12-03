@@ -792,6 +792,9 @@
       title: "音量",
       muted: "已静音",
     },
+    brightness: {
+      title: "亮度",
+    },
     battery: {
       charging: "充电中",
       onBattery: "使用电池中",
@@ -1046,6 +1049,44 @@
       label: "自定义气泡文案",
       desc: "可选的自定义文案，将与默认文案混合显示（每行一条）。",
       placeholder: "记得喝水 ~\n继续加油！",
+    },
+  },
+
+  // 刘海微手势与音量/亮度 HUD（第 7 阶段）
+  gestures: {
+    scrollVolume: {
+      label: "滚动刘海调节音量",
+      desc: "在收起的刘海上滚动鼠标滚轮即可调节系统音量，不会误触展开灵动岛。",
+    },
+    scrollVolumeStep: {
+      label: "滚轮音量步进",
+      desc: "每次滚动改变的系统音量百分比。",
+    },
+    middleClickMedia: {
+      label: "中键点击播放 / 暂停",
+      desc: "中键点击收起的刘海即可切换媒体播放状态。",
+    },
+    rightClickSettings: {
+      label: "右键快捷菜单",
+      desc: "右键点击收起的刘海弹出简洁的“打开设置”小菜单。",
+    },
+    quickMenu: {
+      openSettings: "打开设置",
+    },
+  },
+
+  hud: {
+    volume: {
+      label: "音量 HUD",
+      desc: "音量或静音状态变化时在刘海显示 Rosé Pine 液态填充进度条。",
+    },
+    brightness: {
+      label: "亮度 HUD",
+      desc: "内置屏幕亮度变化时在刘海显示 Rosé Pine 金色液态进度条。",
+    },
+    durationMs: {
+      label: "HUD 显示时长",
+      desc: "最后一次调节后，音量或亮度 HUD 保持显示的毫秒数。",
     },
   },
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card, Row } from "../../components/ui/card";
 import { NumberField, Select } from "../../components/ui/form";
+import { gestureSettings, hudSettings } from "../../core/gestures";
 import { useT } from "../../core/i18n";
 import {
 	behaviorSettings,
@@ -10,15 +11,20 @@ import {
 	openTrigger,
 	positionSettings,
 	readSetting,
+	type SettingDef,
 	setSetting,
 } from "../../core/settings";
 import { Title } from "../components/Heading";
 import { ToggleRow } from "../components/Toggle";
 
-/** How the island opens, closes, hides and moves. */
+/** How the island opens, closes, hides, responds to gestures, and shows HUDs. */
 export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 	const t = useT();
 	const { openOn, closeOn, hideInFullscreen } = behaviorSettings;
+	const scrollVolume = readSetting(values, gestureSettings.scrollVolume);
+	const hudVolume = readSetting(values, hudSettings.volume);
+	const hudBrightness = readSetting(values, hudSettings.brightness);
+
 	return (
 		<>
 			<Title>{t("behavior.title")}</Title>
@@ -39,14 +45,56 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 					</Select>
 				</Row>
 			</Card>
+
+			<Card>
+				<ToggleRow def={gestureSettings.scrollVolume} value={scrollVolume} />
+				<ClampedNumberRow
+					def={gestureSettings.scrollVolumeStep}
+					value={readSetting(values, gestureSettings.scrollVolumeStep)}
+					unit="%"
+					min={1}
+					max={20}
+					step={1}
+					disabled={!scrollVolume}
+				/>
+				<ToggleRow
+					def={gestureSettings.middleClickMedia}
+					value={readSetting(values, gestureSettings.middleClickMedia)}
+				/>
+				<ToggleRow
+					def={gestureSettings.rightClickSettings}
+					value={readSetting(values, gestureSettings.rightClickSettings)}
+				/>
+			</Card>
+
+			<Card>
+				<ToggleRow def={hudSettings.volume} value={hudVolume} />
+				<ToggleRow def={hudSettings.brightness} value={hudBrightness} />
+				<ClampedNumberRow
+					def={hudSettings.durationMs}
+					value={readSetting(values, hudSettings.durationMs)}
+					unit="ms"
+					min={500}
+					max={5000}
+					step={100}
+					disabled={!hudVolume && !hudBrightness}
+				/>
+			</Card>
+
 			<Card>
 				<ToggleRow def={hideInFullscreen} value={readSetting(values, hideInFullscreen)} />
 				<ToggleRow def={monitorSettings.avoidMaximized} value={readSetting(values, monitorSettings.avoidMaximized)} />
 			</Card>
+
 			<Card>
 				<ToggleRow def={positionSettings.returnToCenter} value={readSetting(values, positionSettings.returnToCenter)} />
-				<SecondsRow
+				<ClampedNumberRow
+					def={positionSettings.returnDelay}
 					value={readSetting(values, positionSettings.returnDelay)}
+					unit="s"
+					min={1}
+					max={3600}
+					step={1}
 					disabled={!readSetting(values, positionSettings.returnToCenter)}
 				/>
 			</Card>
@@ -54,24 +102,39 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 	);
 }
 
-function SecondsRow({ value, disabled }: { value: number; disabled: boolean }) {
+function ClampedNumberRow({
+	def,
+	value,
+	unit,
+	min,
+	max,
+	step,
+	disabled,
+}: {
+	def: SettingDef<number>;
+	value: number;
+	unit: string;
+	min: number;
+	max: number;
+	step: number;
+	disabled: boolean;
+}) {
 	const t = useT();
-	const def = positionSettings.returnDelay;
 	const [draft, setDraft] = useState(String(value));
 	useEffect(() => setDraft(String(value)), [value]);
 	const commit = () => {
 		const n = Math.round(Number(draft));
-		if (Number.isFinite(n) && n >= 1 && n <= 3600) setSetting(def, n);
+		if (Number.isFinite(n) && n >= min && n <= max) setSetting(def, n);
 		else setDraft(String(value));
 	};
 
 	return (
-		<Row as="label" label={t(def.label)} desc={t(def.description)} disabled={disabled}>
+		<Row as="label" label={t(def.label)} desc={def.description ? t(def.description) : undefined} disabled={disabled}>
 			<NumberField
-				unit="s"
-				min={1}
-				max={3600}
-				step={1}
+				unit={unit}
+				min={min}
+				max={max}
+				step={step}
 				value={draft}
 				disabled={disabled}
 				onChange={(e) => setDraft(e.target.value)}

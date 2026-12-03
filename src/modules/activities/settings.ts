@@ -1,3 +1,4 @@
+import { hudSettings } from "../../core/gestures";
 import type { SettingDef } from "../../core/settings";
 
 /** Which kinds of alerts show up; the backend always produces them. */
@@ -30,7 +31,8 @@ export const activitySettings = {
 
 /** Activity `source` → the setting that shows it (other sources belong to their own modules). */
 export const SOURCE_SETTING: Record<string, SettingDef> = {
-	volume: activitySettings.volume,
+	volume: hudSettings.volume,
+	brightness: hudSettings.brightness,
 	battery: activitySettings.battery,
 	bluetooth: activitySettings.bluetooth,
 };

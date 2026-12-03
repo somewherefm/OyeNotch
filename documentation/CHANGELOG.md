@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), anc
 
 ### Added
 - Created the `documentation/` folder to track customisation goals, instructions, changelog, and editable design/feature specs.
+- **Phase 7 — Idle-Notch Micro-Gestures + Rosé Pine Volume & Brightness HUD (Option C):**
+  - Enabled approved `Win32_System_Wmi` feature on existing `windows = "0.62"` crate and added `src-tauri/src/providers/activities/brightness.rs` (`ROOT\WMI` `WmiMonitorBrightness` + `WmiMonitorBrightnessEvent`, graceful no-op on desktops without internal panels).
+  - Added master volume stepping (`step_system` in `src-tauri/src/providers/music/volume.rs`, `volume_step` action in `music/mod.rs`) with immediate zero-latency Rosé Pine HUD push (`activities::volume::push_level`), resettable `hud.durationMs` expiry, and Rosé Pine accents (Iris `#c4a7e7` volume, Gold `#f6c177` brightness, Love `#eb6f92` mute).
+  - Wired collapsed-notch micro-gestures (`src/core/gestures.ts`, `useIslandHover.ts`, `useIslandController.ts`, `Island.tsx`): scroll-to-volume with 700ms sliding hover-open suppression (never triggers the 110ms hover-open), middle-click SMTC play/pause, and right-click Alternative B 1-item Rosé Pine `<QuickMenu />` ("Open Settings" only, synced `data-hit` + `lockHover`).
+  - Built Option C Rosé Pine liquid-fill HUD (`src/modules/activities/components/LevelHud.tsx`, `hudModel.ts`) with full-bleed animated liquid fill + reacting Phase 6 pet (cleanly falling back to Option A bar-only when `pet.enabled` is false), Settings → Behavior cards (`BehaviorPage.tsx`), `en`/`pt-BR`/`zh-CN` locales, and frontend + Rust unit tests.
 - **Phase 6 — Desktop Pet Animations, Expressive Moods & Notch Roaming Refinement:**
   - Expanded the autonomous pet choreography (`src/core/petState.ts`, `src/core/petConfig.ts`, `src/components/DesktopPet.tsx`) to cycle through all animations with smooth squash-and-stretch settles and `yawn` sleep/wake transitions: `sit` (10s), `curious`, `groom` (5s), `yawn`, 1-minute `sleep`, wake `yawn`, `shocked`, `angry`, `sad`, and `happy`.
   - Added expressive Rosé Pine micro-emblems (`?`, `!?`, anger mark, teardrop, heart, `♪`) tucked beside the cat's ears inside the 28px notch, plus alert classification (`angry` for failed builds/errors, `shocked` for general notifications).

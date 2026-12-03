@@ -1,5 +1,6 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState, type WheelEvent } from "react";
-import { command, isTauri, useTauriEvent } from "./bridge";
+import { command, isTauri, providerAction, useTauriEvent } from "./bridge";
+import { computeVolumeWheelDelta, gestureSettings, SCROLL_SUPPRESS_MS } from "./gestures";
 import { usePluginEntries, usePluginModules } from "./plugins/modules";
 import {
 	behaviorSettings,
@@ -112,11 +113,34 @@ export function useIslandController(modules: IslandModule[]) {
 	useTauriEvent("island://press-outside", hover.onPressOutside);
 	usePressOutsideInBrowser(hover.onPressOutside);
 
-	const onWheel = useWheelTabs(
+	const onTabWheel = useWheelTabs(
 		mode === "expanded",
 		tabs.map((e) => e.module.id),
 		focusedId,
 		selectTab,
+	);
+	const scrollVolumeEnabled = readSetting(settings, gestureSettings.scrollVolume);
+	const scrollVolumeStep = readSetting(settings, gestureSettings.scrollVolumeStep);
+	const lastVolWheel = useRef(0);
+	const onWheel = useCallback(
+		(e: WheelEvent) => {
+			if (mode === "expanded") {
+				onTabWheel(e);
+				return;
+			}
+			if ((mode === "idle" || mode === "compact") && scrollVolumeEnabled) {
+				const delta = computeVolumeWheelDelta(e.deltaY, scrollVolumeStep);
+				if (delta === 0) return;
+				e.preventDefault();
+				// Suppress hover-open FIRST with a sliding window so scrolling never fires the 110ms timer.
+				hover.suppressHoverOpen(SCROLL_SUPPRESS_MS);
+				const now = performance.now();
+				if (now - lastVolWheel.current < 45) return;
+				lastVolWheel.current = now;
+				void providerAction("music", "volume_step", { delta });
+			}
+		},
+		[mode, onTabWheel, scrollVolumeEnabled, scrollVolumeStep, hover.suppressHoverOpen],
 	);
 
 	return {
@@ -138,6 +162,7 @@ export function useIslandController(modules: IslandModule[]) {
 		pinned: hover.pinned,
 		setPinned: hover.setPin,
 		lockHover: hover.lockHover,
+		suppressHoverOpen: hover.suppressHoverOpen,
 		onWheel,
 		/** Browser-only hover handlers (Tauri uses the backend hit-test). */
 		domHover: isTauri

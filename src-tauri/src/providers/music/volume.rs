@@ -99,6 +99,45 @@ pub fn set(payload: &Value) -> Result<()> {
     Ok(())
 }
 
+/// Computes the next `(level, muted)` pair when stepping master volume by `delta` (`-1.0..=1.0`).
+/// Raising volume while muted automatically unmutes so scrolling up always produces sound.
+pub fn clamp_step_volume(current: f32, muted: bool, delta: f32) -> (f32, bool) {
+    let base = if muted && delta > 0.0 { 0.0 } else { current };
+    let next = (base + delta).clamp(0.0, 1.0);
+    // Snap very near 0/1 to exact bounds so 0% and 100% are cleanly reachable.
+    let snapped = if next <= 0.005 {
+        0.0
+    } else if next >= 0.995 {
+        1.0
+    } else {
+        next
+    };
+    let next_muted = if delta > 0.0 && snapped > 0.0 {
+        false
+    } else {
+        muted
+    };
+    (snapped, next_muted)
+}
+
+/// Nudges the system master volume by `delta` (`-1.0..=1.0`) and returns the new level.
+pub fn step_system(delta: f32) -> Result<Volume> {
+    let endpoint = endpoint()?;
+    unsafe {
+        let current = endpoint.GetMasterVolumeLevelScalar()?;
+        let muted = endpoint.GetMute()?.as_bool();
+        let (next_level, next_muted) = clamp_step_volume(current, muted, delta);
+        endpoint.SetMasterVolumeLevelScalar(next_level, std::ptr::null())?;
+        if next_muted != muted {
+            endpoint.SetMute(next_muted, std::ptr::null())?;
+        }
+        Ok(Volume {
+            level: next_level,
+            muted: next_muted,
+        })
+    }
+}
+
 /// The player's audio sessions on every active output device: those whose
 /// exe is named in its SMTC id (`Spotify.exe`, `Chrome`, or a packaged
 /// `SpotifyAB.SpotifyMusic_…!Spotify`).
@@ -149,4 +188,29 @@ fn app_sessions(app_id: &str) -> Vec<(ISimpleAudioVolume, PathBuf)> {
         }
     }
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clamps_volume_steps_and_unmutes_when_raising() {
+        let (lvl, muted) = clamp_step_volume(0.5, false, 0.04);
+        assert!((lvl - 0.54).abs() < 1e-5);
+        assert!(!muted);
+
+        // Clamps to 0 and 1 cleanly.
+        assert_eq!(clamp_step_volume(0.02, false, -0.05), (0.0, false));
+        assert_eq!(clamp_step_volume(0.98, false, 0.05), (1.0, false));
+
+        // Raising volume while muted unmutes smoothly from 0.
+        let (lvl, muted) = clamp_step_volume(0.4, true, 0.04);
+        assert!((lvl - 0.04).abs() < 1e-5);
+        assert!(!muted);
+
+        // Lowering while muted stays muted.
+        let (_, muted) = clamp_step_volume(0.4, true, -0.04);
+        assert!(muted);
+    }
 }

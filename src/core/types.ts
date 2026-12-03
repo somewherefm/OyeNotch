@@ -16,6 +16,8 @@ export interface ModuleView {
 	compact?: {
 		left: ReactNode;
 		right: ReactNode;
+		/** Optional full-bleed background layer inside the compact pill (e.g. liquid-fill HUD). */
+		background?: ReactNode;
 		/** Pill width in px (default 300). */
 		width?: number;
 	};

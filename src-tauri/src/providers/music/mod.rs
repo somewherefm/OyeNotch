@@ -87,6 +87,15 @@ impl Provider for MusicProvider {
     }
 
     fn action(&self, action: &str, payload: Value) -> Result<Value, String> {
+        if action == "volume_step" {
+            let delta = payload["delta"].as_f64().unwrap_or(0.0).clamp(-0.25, 0.25) as f32;
+            if delta.abs() > 1e-4 {
+                let vol = volume::step_system(delta).map_err(|e| e.to_string())?;
+                super::activities::volume::push_level(vol.level, vol.muted);
+                return Ok(serde_json::json!(vol));
+            }
+            return Ok(Value::Null);
+        }
         if action == "volume" {
             let app_id = payload["appId"].as_str().unwrap_or_default();
             // Spotify with no mixer entry here plays on another device.

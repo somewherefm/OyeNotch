@@ -797,6 +797,9 @@
       title: "Volume",
       muted: "Muted",
     },
+    brightness: {
+      title: "Brightness",
+    },
     battery: {
       charging: "Charging",
       onBattery: "On battery",
@@ -1068,6 +1071,44 @@
       label: "Custom speech lines",
       desc: "Optional lines mixed into the cat's speech bubbles (one per line).",
       placeholder: "stay hydrated ~\nship it!",
+    },
+  },
+
+  // Idle-notch micro-gestures & Volume/Brightness HUD (Phase 7)
+  gestures: {
+    scrollVolume: {
+      label: "Scroll notch to adjust volume",
+      desc: "Scroll over the collapsed notch to change system master volume without opening the island.",
+    },
+    scrollVolumeStep: {
+      label: "Scroll volume step",
+      desc: "How much each wheel notch changes system volume.",
+    },
+    middleClickMedia: {
+      label: "Middle-click to play / pause",
+      desc: "Middle-click the collapsed notch to toggle media playback.",
+    },
+    rightClickSettings: {
+      label: "Right-click quick menu",
+      desc: "Right-click the collapsed notch for a quick Open Settings popover.",
+    },
+    quickMenu: {
+      openSettings: "Open Settings",
+    },
+  },
+
+  hud: {
+    volume: {
+      label: "Volume HUD",
+      desc: "Show the Rosé Pine liquid-fill volume bar in the notch when volume or mute changes.",
+    },
+    brightness: {
+      label: "Brightness HUD",
+      desc: "Show the Rosé Pine gold brightness bar when internal display brightness changes.",
+    },
+    durationMs: {
+      label: "HUD display duration",
+      desc: "How long the volume or brightness HUD stays visible after the last change.",
     },
   },
 }
