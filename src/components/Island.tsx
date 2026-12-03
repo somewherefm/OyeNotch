@@ -39,8 +39,12 @@ export function Island() {
 	useSyncLocale();
 	useIslandFileDrop(ctl);
 
-	const bigSize = ctl.launcher ? launcherSize(ctl.launcherEntries.length) : focused?.view.expandedSize;
-	const minimized = !windows && ctl.maximized;
+	const bigSize = ctl.launcher
+		? launcherSize(ctl.launcherEntries.length)
+		: mode === "peek"
+			? (focused?.view.peekSize ?? focused?.view.expandedSize)
+			: focused?.view.expandedSize;
+	const minimized = !windows && ctl.maximized && !ctl.foreground.keepPillWhenMaximized;
 	const g = geometry(v, look, mode, bigSize, primary, minimized);
 	const big = mode === "expanded" || mode === "peek";
 	const hidden = mode === "hidden";
@@ -89,8 +93,10 @@ export function Island() {
 	}, [quickMenuOpen, ctl.lockHover]);
 
 	const petPaused = hidden || swallowed || mode !== "idle" || minimized;
-	const petCanRoam = !look.idleClock;
-	const petRoamRangePx = windows ? 40 : 54;
+	const quietContext = ctl.foreground.context === "quiet";
+	const hasContextMiniView = ctl.foreground.context === "dev" || ctl.foreground.context === "media";
+	const petCanRoam = !look.idleClock && !hasContextMiniView;
+	const petRoamRangePx = windows ? 56 : 70;
 	const pet = usePetState(petPaused, petCanRoam);
 	const content = islandContent(ctl, look, v, pet);
 	const openedGlass = big && glassEnabled;
@@ -207,7 +213,7 @@ export function Island() {
 						<AmbientBubbles entries={ctl.entries} visible={resting} shrunk={mode === "idle" && !windows} {...bubble} />
 						<SecondaryBubble entry={showSecondary ? secondary : undefined} {...bubble} />
 						<PetBubble
-							text={petPaused || quickMenuOpen ? null : pet.bubble}
+							text={petPaused || quickMenuOpen || quietContext ? null : pet.bubble}
 							offsetX={petCanRoam ? pet.posX * petRoamRangePx * 0.55 : 0}
 						/>
 						<QuickMenu open={resting && quickMenuOpen} onClose={closeQuickMenu} />

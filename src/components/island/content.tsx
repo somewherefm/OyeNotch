@@ -48,14 +48,21 @@ export function islandContent(
 				onPin={ctl.setPinned}
 			/>
 		);
+		const body = ctl.launcher ? (
+			<Launcher entries={ctl.launcherEntries} onSelect={ctl.setTab} />
+		) : mode === "peek" && focused?.view.peek ? (
+			focused.view.peek
+		) : (
+			focused?.view.expanded
+		);
 		return {
-			key: ctl.launcher ? `big:${LAUNCHER}` : `big:${focused?.module.id}`,
+			key: ctl.launcher
+				? `big:${LAUNCHER}`
+				: `${mode === "peek" && focused?.view.peek ? "peek" : "big"}:${focused?.module.id}`,
 			node: (
 				<div className={cn("flex h-full flex-col px-5 pt-3.5 pb-4.5", v.tabsAtBottom && "pb-2")}>
 					{!v.tabsAtBottom && tabs}
-					<div className="min-h-0 flex-1">
-						{ctl.launcher ? <Launcher entries={ctl.launcherEntries} onSelect={ctl.setTab} /> : focused?.view.expanded}
-					</div>
+					<div className="min-h-0 flex-1">{body}</div>
 					{v.tabsAtBottom && tabs}
 				</div>
 			),
@@ -63,11 +70,13 @@ export function islandContent(
 	}
 
 	if (mode === "idle" || mode === "swallowed") {
-		if (!windows && ctl.maximized) return { key: "idle:min", node: null };
-		const roamRangePx = windows ? 40 : 54;
+		const minimized = !windows && ctl.maximized && !ctl.foreground.keepPillWhenMaximized;
+		if (minimized) return { key: "idle:min", node: null };
+		const roamRangePx = windows ? 56 : 70;
+		const ctx = ctl.foreground.context;
 		return {
-			key: look.idleClock ? "idle:clock" : "idle",
-			node: <IdleClock showClock={look.idleClock} pet={pet} roamRangePx={roamRangePx} />,
+			key: look.idleClock ? `idle:clock:${ctx}` : `idle:${ctx}`,
+			node: <IdleClock showClock={look.idleClock} pet={pet} roamRangePx={roamRangePx} context={ctx} />,
 		};
 	}
 

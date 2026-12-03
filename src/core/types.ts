@@ -27,10 +27,14 @@ export interface ModuleView {
 	 * module's tab.
 	 */
 	ambient?: ReactNode;
-	/** Full panel shown on hover / peek. */
+	/** Full panel shown on hover / click. */
 	expanded: ReactNode;
 	/** Panel size in px (default 560×190). */
 	expandedSize?: { width: number; height: number };
+	/** Optional compact banner shown during brief auto-expand (`peek`) instead of the full dashboard. */
+	peek?: ReactNode;
+	/** Size in px for `peek` (defaults to `expandedSize`). */
+	peekSize?: { width: number; height: number };
 	/** Small controls in the tab bar, next to the gear, while this tab is open (e.g. volume). */
 	tabBarExtra?: ReactNode;
 	/**

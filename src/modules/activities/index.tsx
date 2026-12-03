@@ -102,7 +102,7 @@ export const activitiesModule: IslandModule = {
 				</div>
 			),
 			expandedSize: alert
-				? { width: 560, height: alert.progress != null || alert.subtitle ? 128 : 104 }
+				? { width: 400, height: alert.progress != null ? 98 : alert.subtitle ? 86 : 74 }
 				: { width: 560, height: 40 + Math.min(Math.max(ongoing.length, 1), MAX_ROWS) * ROW },
 			// Alerts that ask for it (notifications, low battery, etc.) open the island.
 			activityKey: alert?.expand ? `${alert.id}:${alert.updatedAt}` : undefined,

@@ -109,6 +109,7 @@ pub fn run() {
             window::set_dragging,
             window::is_fullscreen_active,
             window::is_maximized_active,
+            window::get_foreground_process,
             window::get_idle_ms,
             window::focus_island,
             window::restore_focus,

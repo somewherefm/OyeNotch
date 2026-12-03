@@ -1111,4 +1111,40 @@
       desc: "How long the volume or brightness HUD stays visible after the last change.",
     },
   },
+
+  // Foreground-app awareness (Phase 8 — process name only, zero window titles)
+  context: {
+    enabled: {
+      label: "Foreground-app awareness",
+      desc: "Adapt the idle notch and click-open tab to the active app (executable name only — never reads window titles).",
+    },
+    rules: {
+      label: "App context rules",
+      desc: "Comma-separated executable names (without .exe) for each context.",
+      dev: {
+        label: "Coding / Dev apps",
+        desc: "Shows active git branch + dirty badge in the idle notch and preselects Developer Cockpit on click.",
+      },
+      media: {
+        label: "Media apps",
+        desc: "Shows compact track info in the idle notch and preselects Music on click.",
+      },
+      quiet: {
+        label: "Quiet / Focus apps",
+        desc: "Keeps the idle notch silent (suppresses pet bubbles and context mini-views).",
+      },
+    },
+    keepPill: {
+      label: "Keep pill over maximized apps",
+      desc: "Opt-in per context to keep the 28px mini-view pill visible instead of shrinking to the 150×8 sliver.",
+      dev: {
+        label: "Keep 28px Dev pill over maximized apps",
+        desc: "Off by default: maximized coding apps stay as the plain 150×8 sliver and preselect Dev Cockpit on click.",
+      },
+      media: {
+        label: "Keep 28px Media pill over maximized apps",
+        desc: "Off by default: maximized media apps stay as the plain 150×8 sliver and preselect Music on click.",
+      },
+    },
+  },
 }

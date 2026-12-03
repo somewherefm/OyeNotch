@@ -132,23 +132,18 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 8 — Foreground-App Awareness (Pending)
+## Phase 8 — Foreground-App Awareness (Done)
 
 **Goal:** Extend Phase 1's maximized-window detection with a lightweight, privacy-safe foreground process watcher that adapts the idle notch / default panel to what you're doing (coding, media, or quiet focus).
 
 **Design Summary:** Extends the existing `fg_changed` check in `src-tauri/src/window.rs` (zero duplicate polling loops) using `providers/process.rs` (`window_pid` → `exe_path` → `exe_stem`) to emit `island://foreground` (`{ process }`) debounced by ~200ms. Maps process stems to editable contexts (`dev`, `media`, `quiet`, `default`) in Settings: `dev` surfaces Phase 5's active git branch + dirty count, `media` surfaces compact playback controls, and `quiet` (lectures, video players, presentations, fullscreen) stays silent. **Maximized-window resolution (Approved: Option 2):** keep the `150×8` sliver plain `#000` by default, preselect the matching tab (`dev-cockpit` / `music`) on click-open, show the full mini-view when unmaximized, and include an opt-in per-context toggle to keep the `28px` mini-view pill visible over maximized apps (default OFF).
 
-- [ ] **Foreground Watcher (Extend `window.rs`):** On `fg_changed` (debounced ~200ms, ignoring our own windows), resolve lowercase process stem via `providers/process.rs` and emit `island://foreground` (plus `get_foreground_process` command for initial state). Never read, store, or log window titles.
-- [ ] **Context Mapping & Editable Rules:** Add default ruleset (e.g. `dev`: `code`, `agy`, `windowsterminal`, `wt`, `cursor`, `idea64`, `pwsh`; `media`: `spotify`, `vlc`, `mpv`; `quiet`: `powerpnt`, `obs64`, `zoom`, `teams`) editable in Settings → Behavior / Contexts.
-- [ ] **Idle Mini-View & Maximized Behavior (Option 2):** Render the full context mini-view in the unmaximized idle notch (reusing Phase 5 git state and existing music state). When maximized: keep the `150×8` sliver pure plain `#000` by default and preselect the matching tab (`dev-cockpit` / `music`) on click-open; add opt-in per-context toggles (`context.keepPillWhenMaximized`, default OFF) to show the `28px` mini-view pill over maximized apps for user-selected contexts only.
-- [ ] **Likely Files Touched:**
-  - *Rust:* `src-tauri/src/window.rs`, `src-tauri/src/lib.rs`.
-  - *Frontend:* `src/core/useForegroundContext.ts`, `src/core/useIslandController.ts`, `src/components/IdleClock.tsx`, `src/components/Island.tsx`, `src/settings/pages/BehaviorPage.tsx`, `src/locales/{en,pt-BR,zh-CN}.json5`.
-- [ ] **Planned Settings Keys:** `context.enabled`, `context.rules`, `context.keepPillWhenMaximized`.
-- [ ] **Dependencies:** None (reuses existing `window.rs` + `providers/process.rs`).
-- [ ] **Security / Privacy Notes:** Process exe stem ONLY — no `GetWindowTextW` calls, no titles stored or logged, no screenshots, 100% local in memory.
-- [ ] **Tests & CI:** Frontend unit tests for process-to-context resolution, custom rule overrides, and `quiet`/fullscreen precedence; full CI (`bun run lint`, `bun run build`, `bun test src`, `cargo clippy -- -D warnings`, `cargo test --lib`).
-- [ ] **Rust Restart Needed:** Yes.
+- [x] **Snug Completion Peeks & Wider Idle Notch:** Widened resting idle notch to `208×28` (`dynamic`) / `208×36` (`windows`, bare `180×34`) for roaming pet + context mini-view room; added optional `peek` / `peekSize` on `ModuleView` so `ai-agents` and `activities` completion alerts peek snugly (`400×74–98`) instead of opening oversized empty boxes, and tightened `ai-agents` expanded height.
+- [x] **Foreground Watcher (Extended `window.rs`):** Reused `fg_changed` in `spawn_hit_test` with a 200ms `ForegroundTracker` debounce (ignoring our own windows), resolving lowercase executable stem only via `providers/process.rs` (zero `GetWindowTextW` calls), emitting `island://foreground`, and registering `get_foreground_process` in `lib.rs`.
+- [x] **Context Mapping & Editable Rules:** Built `src/core/foregroundContext.ts` & `src/core/useForegroundContext.ts` with default rules (`dev`, `media`, `quiet`) editable in `BehaviorPage.tsx` and localized across `en`, `pt-BR`, and `zh-CN`.
+- [x] **Idle Mini-View & Maximized Behavior (Option 2):** Added `dev` (git branch + dirty count) and `media` (compact track + playback dot) mini-views in `IdleClock.tsx`, suppressed pet bubbles in `quiet`, preselected `dev-cockpit` / `music` on click-open in `useIslandController.ts`, kept maximized `150×8` plain `#000` by default, and added opt-in per-context `context.keepPillWhenMaximized` toggles (default OFF).
+- [x] **Tests & CI:** Added `src/core/foregroundContext.test.ts` + Rust `window::tests::foreground_tracker_debounces_rapid_switches` + updated `geometry.test.ts`; full CI passed.
+- [x] **Rust Restart Needed:** Yes.
 - [ ] **Desktop Verification:** Switch between Windows Terminal / VS Code (`dev`), Spotify (`media`), and PowerPoint / fullscreen video (`quiet`), verifying expected mini-view/default tab behavior and confirming maximized sliver behaves per chosen option.
 
 ---

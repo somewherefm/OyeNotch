@@ -30,5 +30,6 @@ export const system = defineMock({
 	],
 	commands: {
 		get_idle_ms: () => 0,
+		get_foreground_process: () => "",
 	},
 });

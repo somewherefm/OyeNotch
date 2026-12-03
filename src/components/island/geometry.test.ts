@@ -23,7 +23,7 @@ describe("geometry", () => {
 
 	test("idle shapes reserve room for the desktop pet in both styles", () => {
 		const dyn = geometry(v, look, "idle", undefined, undefined);
-		expect(dyn).toEqual({ width: 176, height: 28, radius: 14, ear: 8 });
+		expect(dyn).toEqual({ width: 208, height: 28, radius: 14, ear: 8 });
 
 		const dynMin = geometry(v, look, "idle", undefined, undefined, true);
 		expect(dynMin).toEqual({ width: 150, height: 8, radius: 8, ear: 6 });
@@ -31,7 +31,7 @@ describe("geometry", () => {
 		const winLook = { style: "windows", tabsPosition: "bottom", idleClock: true } as Appearance;
 		const winV = variantOf(winLook);
 		expect(geometry(winV, winLook, "idle", undefined, undefined)).toEqual({
-			width: 176,
+			width: 208,
 			height: 36,
 			radius: 18,
 			ear: 0,
@@ -39,7 +39,7 @@ describe("geometry", () => {
 
 		const winBareLook = { style: "windows", tabsPosition: "bottom", idleClock: false } as Appearance;
 		expect(geometry(winV, winBareLook, "idle", undefined, undefined)).toEqual({
-			width: 148,
+			width: 180,
 			height: 34,
 			radius: 17,
 			ear: 0,

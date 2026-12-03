@@ -4,6 +4,7 @@
  * (`agy`) sessions, workspace, model, and today's token totals.
  */
 import { SparklesIcon } from "lucide-react";
+import { useT } from "../../core/i18n";
 import { useSetting } from "../../core/settings";
 import type { IslandModule, ModuleView } from "../../core/types";
 import { antigravityAgent } from "./antigravity";
@@ -29,6 +30,7 @@ export const aiAgentsModule: IslandModule = {
 	settings: Object.values(agentSettings),
 	SettingsSection: AntigravitySettings,
 	useView(): ModuleView {
+		const t = useT();
 		const peekOnDone = useSetting(agentSettings.peekOnDone);
 		const peekOnLimitsReset = useSetting(agentSettings.peekOnLimitsReset);
 		const peekOn: Partial<Record<AgentStatus, boolean>> = {
@@ -59,7 +61,14 @@ export const aiAgentsModule: IslandModule = {
 			.slice(0, 4);
 
 		// Extra height when multiple quota bars sit in the left card.
-		const extraLimits = Math.max(0, snapshot.limits.length - 2) * 34;
+		const extraLimits = Math.max(0, snapshot.limits.length - 2) * 24;
+		const peekTitle =
+			hot?.session.status === "limitsReset"
+				? t("agents.status.limitsReset")
+				: hot?.session.status === "done"
+					? t("agents.status.done")
+					: t("agents.status.working");
+		const peekSub = hot?.session.summary || hot?.session.title || snapshot.model || undefined;
 
 		return {
 			active: !!hot,
@@ -70,10 +79,27 @@ export const aiAgentsModule: IslandModule = {
 				right: <AgentCompactRight hot={hot} />,
 				width: 340,
 			},
+			peek: hot ? (
+				<div className="flex h-full items-center gap-3 px-1">
+					<span className="grid size-10 flex-none place-items-center rounded-full bg-accent/18 text-accent">
+						<StatusGlyph agent={antigravityAgent} status={hot.session.status} size={20} />
+					</span>
+					<div className="flex min-w-0 flex-1 flex-col">
+						<div className="flex items-center gap-2">
+							<span className="truncate text-[14px] font-bold text-text">{antigravityAgent.name}</span>
+							<span className="rounded-full bg-accent/18 px-2 py-0.5 text-[11px] font-semibold text-accent">
+								{peekTitle}
+							</span>
+						</div>
+						{peekSub && <span className="truncate text-[12px] text-text-dim">{peekSub}</span>}
+					</div>
+				</div>
+			) : undefined,
+			peekSize: hot ? { width: 400, height: 84 } : undefined,
 			expanded: <AgentsPanel agent={antigravityAgent} snapshot={snapshot} sessions={recent} />,
 			expandedSize: {
 				width: 600,
-				height: Math.min(520, 248 + Math.max(1, recent.length) * 30 + extraLimits),
+				height: Math.min(480, 192 + Math.max(1, recent.length) * 28 + extraLimits),
 			},
 			// Peek when a turn just finished or plan limits reset (each is a setting).
 			activityKey:

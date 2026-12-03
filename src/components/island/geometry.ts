@@ -22,9 +22,9 @@ export interface Variant {
 	expandSpring: Transition;
 }
 
-/** Hangs from the top edge, notch-like, with concave ears and room for the idle pet. */
+/** Hangs from the top edge, notch-like, with concave ears and room for the idle pet / context. */
 const DYNAMIC: Variant = {
-	idle: { width: 176, height: 28, radius: 14, ear: 8 },
+	idle: { width: 208, height: 28, radius: 14, ear: 8 },
 	compact: { width: 265, height: 38, radius: 19, ear: 10 },
 	expanded: { width: 560, height: 190, radius: 32, ear: 14 },
 	tabBar: 46,
@@ -37,9 +37,9 @@ const DYNAMIC: Variant = {
 /** Original thin notch idle sliver, used when a maximized window is open on the monitor. */
 const DYNAMIC_MINIMIZED_IDLE: Geo = { width: 150, height: 8, radius: 8, ear: 6 };
 
-/** Windows Island: a floating pill with a livelier bounce, tabs at the bottom, and room for the idle pet. */
+/** Windows Island: a floating pill with a livelier bounce, tabs at the bottom, and room for the idle pet / context. */
 const WINDOWS: Variant = {
-	idle: { width: 176, height: 36, radius: 18, ear: 0 },
+	idle: { width: 208, height: 36, radius: 18, ear: 0 },
 	compact: { width: 265, height: 38, radius: 19, ear: 0 },
 	expanded: { width: 560, height: 190, radius: 34, ear: 0 },
 	tabBar: 44,
@@ -49,7 +49,7 @@ const WINDOWS: Variant = {
 	expandSpring: { type: "spring", stiffness: 300, damping: 20, mass: 0.9 },
 };
 /** Windows Island at rest without the clock: compact pill with space reserved for the idle pet. */
-const WINDOWS_BARE_IDLE: Geo = { width: 148, height: 34, radius: 17, ear: 0 };
+const WINDOWS_BARE_IDLE: Geo = { width: 180, height: 34, radius: 17, ear: 0 };
 
 /**
  * Tallest the island may grow (px). The window is `STRIP_HEIGHT` (640, see

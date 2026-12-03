@@ -14,6 +14,7 @@ import {
 	useSettings,
 } from "./settings";
 import type { IslandMode, IslandModule, ModuleEntry } from "./types";
+import { useForegroundContext } from "./useForegroundContext";
 import { useIslandHover } from "./useIslandHover";
 import { usePeek } from "./usePeek";
 import { useTabMemory } from "./useTabMemory";
@@ -38,6 +39,7 @@ export function useIslandController(modules: IslandModule[]) {
 	const entries = useModuleEntries(modules, pluginModules, settings);
 	const fullscreen = useFullscreen();
 	const maximized = useMaximized();
+	const foreground = useForegroundContext(fullscreen);
 
 	// Required actions (such as a hydration reminder at zero) take precedence
 	// over ordinary attention requests when deciding which tab opens.
@@ -90,11 +92,19 @@ export function useIslandController(modules: IslandModule[]) {
 
 	const expand = useCallback(
 		(moduleId?: string) => {
-			if (moduleId) tabMemory.openOn(moduleId);
+			const preferred =
+				!moduleId &&
+				!attentionId &&
+				foreground.preferredTab &&
+				entries.some((e) => e.module.id === foreground.preferredTab)
+					? foreground.preferredTab
+					: undefined;
+			const target = moduleId ?? preferred;
+			if (target) tabMemory.openOn(target);
 			endPeek();
 			hover.expand();
 		},
-		[tabMemory.openOn, endPeek, hover.expand],
+		[attentionId, entries, foreground.preferredTab, tabMemory.openOn, endPeek, hover.expand],
 	);
 
 	const collapse = useCallback(() => {
@@ -150,6 +160,7 @@ export function useIslandController(modules: IslandModule[]) {
 		launcher: mode === "expanded" && focusedId === LAUNCHER,
 		mode,
 		maximized,
+		foreground,
 		primary,
 		secondary,
 		focused,

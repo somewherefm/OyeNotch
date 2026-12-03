@@ -1022,4 +1022,40 @@
       desc: "Tempo em que o HUD de volume ou brilho permanece visível após a última alteração.",
     },
   },
+
+  // Consciência do app em primeiro plano (Fase 8 — apenas nome do executável)
+  context: {
+    enabled: {
+      label: "Detectar app em primeiro plano",
+      desc: "Adapta o notch em repouso e a aba aberta ao app ativo (apenas nome do executável — nunca lê títulos de janela).",
+    },
+    rules: {
+      label: "Regras de contexto",
+      desc: "Nomes de executáveis separados por vírgula (sem .exe) para cada contexto.",
+      dev: {
+        label: "Apps de desenvolvimento",
+        desc: "Mostra branch git e pendências no notch em repouso e abre no Developer Cockpit.",
+      },
+      media: {
+        label: "Apps de mídia",
+        desc: "Mostra faixa compacta no notch em repouso e abre na aba Música.",
+      },
+      quiet: {
+        label: "Apps silenciosos / foco",
+        desc: "Mantém o notch silencioso (oculta balões do mascote e mini-visões).",
+      },
+    },
+    keepPill: {
+      label: "Manter pílula sobre apps maximizados",
+      desc: "Opcional por contexto para manter a pílula de 28px em vez do filete 150×8.",
+      dev: {
+        label: "Manter pílula Dev de 28px ao maximizar",
+        desc: "Desligado por padrão: apps maximizados ficam no filete simples 150×8 e abrem no Dev Cockpit.",
+      },
+      media: {
+        label: "Manter pílula Mídia de 28px ao maximizar",
+        desc: "Desligado por padrão: apps maximizados ficam no filete simples 150×8 e abrem em Música.",
+      },
+    },
+  },
 }

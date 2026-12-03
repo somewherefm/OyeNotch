@@ -7,7 +7,7 @@
 //! default and a background thread turns them back on only while the cursor
 //! is inside one of the rects reported by the frontend.
 
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -25,6 +25,10 @@ pub const PRESS_OUTSIDE_EVENT: &str = "island://press-outside";
 pub const RECENTER_EVENT: &str = "island://recenter";
 /// Boolean edge-triggered typing activity for the desktop pet (never inspects or logs key contents).
 pub const TYPING_EVENT: &str = "island://typing";
+/// Debounced foreground executable stem (`{ process }`, never window titles).
+pub const FOREGROUND_EVENT: &str = "island://foreground";
+
+static FOREGROUND_PROCESS: LazyLock<Mutex<String>> = LazyLock::new(Mutex::default);
 
 /// Strip height in logical pixels: the tallest island (`MAX_HEIGHT` in the
 /// frontend's `geometry.ts`) plus its shadow and spring overshoot. Outside the
@@ -156,6 +160,12 @@ pub fn is_maximized_active(app: AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+/// Latest observed foreground executable stem (lowercase, no `.exe`, never window titles).
+#[tauri::command]
+pub fn get_foreground_process() -> String {
+    FOREGROUND_PROCESS.lock().unwrap().clone()
+}
+
 /// Milliseconds since the last keyboard or mouse input (`GetLastInputInfo`).
 #[tauri::command]
 pub fn get_idle_ms() -> u64 {
@@ -229,6 +239,8 @@ pub fn spawn_hit_test(app: AppHandle) {
         let mut hide_in_fullscreen = true;
         let mut pet_enabled = true;
         let mut typing = TypingTracker::default();
+        let mut fg_tracker = ForegroundTracker::default();
+        let mut latest_fg_stem = String::new();
         let mut was_interactive = true;
         let mut tick = 0u32;
         let mut last_fg = 0isize;
@@ -280,6 +292,16 @@ pub fn spawn_hit_test(app: AppHandle) {
             let fg = foreground_window();
             let fg_changed = fg != last_fg;
             last_fg = fg;
+            if fg_changed && let Some(stem) = foreground_process_stem(&app, fg) {
+                latest_fg_stem = stem;
+            }
+            if let Some(settled) = fg_tracker.update(&latest_fg_stem, tick_ms()) {
+                *FOREGROUND_PROCESS.lock().unwrap() = settled.clone();
+                let _ = app.emit(
+                    FOREGROUND_EVENT,
+                    serde_json::json!({ "process": settled }),
+                );
+            }
             let island_interactive = !fullscreen || !hide_in_fullscreen;
             let interaction_changed = island_interactive != was_interactive;
             was_interactive = island_interactive;
@@ -698,6 +720,66 @@ fn maximized_window_open(_: &AppHandle, _: &WebviewWindow) -> bool {
     false
 }
 
+/// Debounce window (ms) before emitting a foreground process change so rapid Alt+Tab flips settle first.
+const FOREGROUND_DEBOUNCE_MS: u64 = 200;
+
+/// Debounces foreground executable stems (process name only, never window titles).
+#[derive(Default)]
+struct ForegroundTracker {
+    committed: String,
+    pending: Option<(String, u64)>,
+}
+
+impl ForegroundTracker {
+    fn update(&mut self, stem: &str, now_ms: u64) -> Option<String> {
+        if stem == self.committed {
+            self.pending = None;
+            return None;
+        }
+        match &self.pending {
+            Some((pending_stem, since)) if pending_stem == stem => {
+                if now_ms.saturating_sub(*since) >= FOREGROUND_DEBOUNCE_MS {
+                    let next = pending_stem.clone();
+                    self.committed = next.clone();
+                    self.pending = None;
+                    return Some(next);
+                }
+            }
+            _ => {
+                self.pending = Some((stem.to_string(), now_ms));
+            }
+        }
+        None
+    }
+}
+
+/// Resolves the lowercase executable stem for `fg` (ignoring our own app windows).
+/// Privacy: uses PID → exe path stem only; never reads window titles.
+#[cfg(windows)]
+fn foreground_process_stem(app: &AppHandle, fg: isize) -> Option<String> {
+    use windows::Win32::Foundation::HWND;
+
+    if fg == 0 {
+        return None;
+    }
+    let ours = app
+        .webview_windows()
+        .values()
+        .any(|w| w.hwnd().is_ok_and(|h| h.0 as isize == fg));
+    if ours {
+        return None;
+    }
+    let pid = crate::providers::process::window_pid(HWND(fg as *mut _))?;
+    let path = crate::providers::process::exe_path(pid)?;
+    let stem = crate::providers::process::exe_stem(&path);
+    (!stem.is_empty()).then_some(stem)
+}
+
+#[cfg(not(windows))]
+fn foreground_process_stem(_: &AppHandle, _: isize) -> Option<String> {
+    None
+}
+
 /// How long the pet keeps its typing pose after the last observed key press.
 const TYPING_HOLD_MS: u64 = 900;
 
@@ -803,5 +885,22 @@ mod tests {
         // After TYPING_HOLD_MS of quiet, emits false once.
         assert_eq!(tracker.update(false, 2_600), Some(false));
         assert_eq!(tracker.update(false, 3_000), None);
+    }
+
+    #[test]
+    fn foreground_tracker_debounces_rapid_switches() {
+        let mut tracker = ForegroundTracker::default();
+        assert_eq!(tracker.update("", 100), None);
+        // Rapid Alt+Tab through Chrome to VS Code within 200ms shouldn't emit Chrome.
+        assert_eq!(tracker.update("chrome", 1_000), None);
+        assert_eq!(tracker.update("chrome", 1_100), None);
+        assert_eq!(tracker.update("code", 1_150), None);
+        assert_eq!(tracker.update("code", 1_300), None);
+        assert_eq!(tracker.update("code", 1_350), Some("code".to_string()));
+        // Repeating the same process emits nothing.
+        assert_eq!(tracker.update("code", 2_000), None);
+        // Settling on Spotify emits once after 200ms.
+        assert_eq!(tracker.update("spotify", 2_100), None);
+        assert_eq!(tracker.update("spotify", 2_300), Some("spotify".to_string()));
     }
 }

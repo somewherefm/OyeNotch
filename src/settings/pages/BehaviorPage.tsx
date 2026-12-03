@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
-import { Card, Row } from "../../components/ui/card";
+import { Block, Card, Row } from "../../components/ui/card";
 import { NumberField, Select } from "../../components/ui/form";
+import {
+	type ContextRules,
+	contextSettings,
+	DEFAULT_CONTEXT_RULES,
+	DEFAULT_KEEP_PILL_MAXIMIZED,
+	formatProcessList,
+	parseProcessList,
+} from "../../core/foregroundContext";
 import { gestureSettings, hudSettings } from "../../core/gestures";
 import { useT } from "../../core/i18n";
 import {
@@ -15,15 +23,34 @@ import {
 	setSetting,
 } from "../../core/settings";
 import { Title } from "../components/Heading";
-import { ToggleRow } from "../components/Toggle";
+import { Toggle, ToggleRow } from "../components/Toggle";
 
-/** How the island opens, closes, hides, responds to gestures, and shows HUDs. */
+/** How the island opens, closes, hides, responds to gestures, HUDs, and foreground apps. */
 export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 	const t = useT();
 	const { openOn, closeOn, hideInFullscreen } = behaviorSettings;
 	const scrollVolume = readSetting(values, gestureSettings.scrollVolume);
 	const hudVolume = readSetting(values, hudSettings.volume);
 	const hudBrightness = readSetting(values, hudSettings.brightness);
+	const contextEnabled = readSetting(values, contextSettings.enabled);
+	const rules = readSetting(values, contextSettings.rules) ?? DEFAULT_CONTEXT_RULES;
+	const keepPill = readSetting(values, contextSettings.keepPillWhenMaximized) ?? DEFAULT_KEEP_PILL_MAXIMIZED;
+
+	const updateRules = (key: keyof ContextRules, raw: string) => {
+		setSetting(contextSettings.rules, {
+			...DEFAULT_CONTEXT_RULES,
+			...rules,
+			[key]: parseProcessList(raw),
+		});
+	};
+
+	const updateKeepPill = (key: "dev" | "media", checked: boolean) => {
+		setSetting(contextSettings.keepPillWhenMaximized, {
+			...DEFAULT_KEEP_PILL_MAXIMIZED,
+			...keepPill,
+			[key]: checked,
+		});
+	};
 
 	return (
 		<>
@@ -82,6 +109,38 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 			</Card>
 
 			<Card>
+				<ToggleRow def={contextSettings.enabled} value={contextEnabled} />
+				{contextEnabled && (
+					<>
+						<ProcessListBlock
+							label={t("context.rules.dev.label")}
+							desc={t("context.rules.dev.desc")}
+							list={rules.dev ?? DEFAULT_CONTEXT_RULES.dev}
+							onCommit={(raw) => updateRules("dev", raw)}
+						/>
+						<ProcessListBlock
+							label={t("context.rules.media.label")}
+							desc={t("context.rules.media.desc")}
+							list={rules.media ?? DEFAULT_CONTEXT_RULES.media}
+							onCommit={(raw) => updateRules("media", raw)}
+						/>
+						<ProcessListBlock
+							label={t("context.rules.quiet.label")}
+							desc={t("context.rules.quiet.desc")}
+							list={rules.quiet ?? DEFAULT_CONTEXT_RULES.quiet}
+							onCommit={(raw) => updateRules("quiet", raw)}
+						/>
+						<Row as="label" label={t("context.keepPill.dev.label")} desc={t("context.keepPill.dev.desc")}>
+							<Toggle checked={keepPill.dev === true} onChange={(v) => updateKeepPill("dev", v)} />
+						</Row>
+						<Row as="label" label={t("context.keepPill.media.label")} desc={t("context.keepPill.media.desc")}>
+							<Toggle checked={keepPill.media === true} onChange={(v) => updateKeepPill("media", v)} />
+						</Row>
+					</>
+				)}
+			</Card>
+
+			<Card>
 				<ToggleRow def={hideInFullscreen} value={readSetting(values, hideInFullscreen)} />
 				<ToggleRow def={monitorSettings.avoidMaximized} value={readSetting(values, monitorSettings.avoidMaximized)} />
 			</Card>
@@ -99,6 +158,36 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 				/>
 			</Card>
 		</>
+	);
+}
+
+function ProcessListBlock({
+	label,
+	desc,
+	list,
+	onCommit,
+}: {
+	label: string;
+	desc: string;
+	list: readonly string[];
+	onCommit: (raw: string) => void;
+}) {
+	const formatted = formatProcessList(list);
+	const [draft, setDraft] = useState(formatted);
+	useEffect(() => setDraft(formatted), [formatted]);
+
+	return (
+		<Block>
+			<Row label={label} desc={desc} />
+			<input
+				type="text"
+				className="w-full rounded-[10px] bg-white/8 px-3 py-1.5 font-mono text-[12px] text-text shadow-[inset_0_0_0_1px_var(--hairline)] outline-none select-text placeholder:text-text-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+				value={draft}
+				onChange={(e) => setDraft(e.target.value)}
+				onBlur={() => onCommit(draft)}
+				onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+			/>
+		</Block>
 	);
 }
 
