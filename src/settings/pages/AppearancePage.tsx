@@ -1,3 +1,4 @@
+import { PetSprite } from "../../components/DesktopPet";
 import { RimRing } from "../../components/island/Rim";
 import { Block, Card, Desc, Row } from "../../components/ui/card";
 import { Segmented } from "../../components/ui/form";
@@ -12,6 +13,7 @@ import {
 } from "../../core/appearance";
 import { cn } from "../../core/cn";
 import { useT } from "../../core/i18n";
+import { PET_POSES, PET_SKINS, petSettings } from "../../core/petSkins";
 import {
 	appearanceSettings,
 	GLASS_LEVELS,
@@ -161,12 +163,81 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 				</Row>
 			</Card>
 
+			<PetCard values={values} />
+
 			<Card>
 				<Row as="label" label={t("appearance.hide.label")} desc={t("appearance.hide.desc")}>
 					<Toggle checked={hidden} onChange={(v) => setSetting(ISLAND_HIDDEN_KEY, v)} />
 				</Row>
 			</Card>
 		</>
+	);
+}
+
+const PREVIEW_POSES = [
+	{ key: "sit", frame: PET_POSES.sit[0], label: "pet.pose.sit" },
+	{ key: "groom", frame: PET_POSES.groom[1], label: "pet.pose.groom" },
+	{ key: "yawn", frame: PET_POSES.yawn[0], label: "pet.pose.yawn" },
+	{ key: "sleep", frame: PET_POSES.sleep[0], label: "pet.pose.sleep" },
+	{ key: "alert", frame: PET_POSES.alert[0], label: "pet.pose.alert" },
+] as const;
+
+/** Desktop Pet toggle, 5-pose preview on solid #000 notch background, and 25-coat picker. */
+function PetCard({ values }: { values: Record<string, unknown> }) {
+	const t = useT();
+	const enabled = readSetting(values, petSettings.enabled);
+	const skin = readSetting(values, petSettings.skin);
+	const active = PET_SKINS.find((s) => s.id === skin) ?? PET_SKINS[0];
+
+	return (
+		<Card>
+			<ToggleRow def={petSettings.enabled} value={enabled} />
+			<Block>
+				<Row label={t("pet.skin.label")} desc={active.description}>
+					<span className="text-[13px] font-semibold text-accent">{active.name}</span>
+				</Row>
+
+				{/* Live pose strip on pure #000 so you can inspect contrast against the idle notch */}
+				<div
+					className={cn(
+						"flex items-center justify-around rounded-xl bg-black px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--hairline)]",
+						!enabled && "opacity-40",
+					)}
+				>
+					{PREVIEW_POSES.map((p) => (
+						<div key={p.key} className="flex flex-col items-center gap-1">
+							<PetSprite skin={active.id} frame={p.frame} size={32} />
+							<span className="text-[10.5px] font-semibold text-text-faint">{t(p.label)}</span>
+						</div>
+					))}
+				</div>
+
+				{/* 25 selectable coats: Rosé Pine default + 24 adapted oneko coats */}
+				<div className={cn("grid grid-cols-5 gap-1.5 pt-1", !enabled && "pointer-events-none opacity-40")}>
+					{PET_SKINS.map((s) => {
+						const selected = s.id === active.id;
+						return (
+							<button
+								type="button"
+								key={s.id}
+								title={`${s.name} — ${s.description}`}
+								aria-pressed={selected}
+								className={cn(
+									"flex cursor-pointer flex-col items-center gap-1 rounded-xl bg-white/3 px-1.5 py-2 text-center shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,box-shadow] duration-150 hover:bg-white/6",
+									selected && "bg-accent/12 shadow-[inset_0_0_0_2px_var(--accent)] hover:bg-accent/14",
+								)}
+								onClick={() => setSetting(petSettings.skin, s.id)}
+							>
+								<span className="grid size-9 place-items-center rounded-lg bg-black/80">
+									<PetSprite skin={s.id} frame={PET_POSES.sit[0]} size={28} />
+								</span>
+								<span className="w-full truncate text-[11px] font-semibold text-text-dim">{s.name}</span>
+							</button>
+						);
+					})}
+				</div>
+			</Block>
+		</Card>
 	);
 }
 

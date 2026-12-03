@@ -641,4 +641,13 @@ export type MessageKey =
 	| "devCockpit.settings.quickActions.cwdPlaceholder"
 	| "devCockpit.settings.quickActions.confirmLabel"
 	| "devCockpit.settings.quickActions.confirmTag"
-	| "devCockpit.settings.quickActions.add";
+	| "devCockpit.settings.quickActions.add"
+	| "pet.enabled.label"
+	| "pet.enabled.desc"
+	| "pet.skin.label"
+	| "pet.skin.desc"
+	| "pet.pose.sit"
+	| "pet.pose.groom"
+	| "pet.pose.yawn"
+	| "pet.pose.sleep"
+	| "pet.pose.alert";

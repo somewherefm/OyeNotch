@@ -21,6 +21,20 @@ This project is built directly on top of **Dynamic Island for Windows** created 
 
 This project retains the upstream license: **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**. See [LICENSE](../LICENSE) in the repository root for full terms.
 
+## Desktop Pet Sprite Credits (`src/assets/pet-skins/`)
+
+MyIsland bundles 25 pixel-art cat sprite sheets (`256 × 128`, 8×4 grid of 32×32 frames): our custom **Rosé Pine** default coat (palette-remapped on the classic `oneko` layout) plus 24 coats adapted from [`0xdhrv/oneko`](https://github.com/0xdhrv/oneko) using the animation layout of [`adryd325/oneko.js`](https://github.com/adryd325/oneko.js) and original sheets sourced from [`oneko-swift`](https://github.com/oneko-swift/oneko-swift/tree/8cc42f0689c009ec53561d5022597fccd7469337/Resources). Artwork belongs to its original creators:
+
+| Skin ID(s) | Original Credit / Source |
+| --- | --- |
+| `classic` | Masayuki Koba's original X11 `oneko`, via [`adryd325/oneko.js`](https://github.com/adryd325/oneko.js) |
+| `tora` | Original X11 bitmaps from [`tie/oneko`](https://github.com/tie/oneko), assembled with transparency masks by `oneko-swift` |
+| `catppuccin` | [`k01e-01/catppuccineko`](https://github.com/k01e-01/catppuccineko) (MIT, Catppuccin colors) |
+| `maia`, `vaporwave` | [`kyrie25/spicetify-oneko`](https://github.com/kyrie25/spicetify-oneko) |
+| `black`, `gray`, `calico`, `ghost`, `silver`, `spirit`, `valentine` | Community art from the [Oneko Source Database](https://github.com/tallypaws/oneko_db), as credited by `oneko-swift` |
+| `ginger`, `sage`, `siamese`, `strawberry-milk`, `blue-frost`, `lavender`, `tuxedo`, `peach`, `honey`, `mocha`, `mint`, `midnight-blue` | Generated coat variants from `0xdhrv/oneko` preserving Classic silhouettes and frame layout (original artwork credits still apply) |
+| `rosepine` | Custom Rosé Pine palette adaptation (`#c4a7e7` Iris, `#ebbcba` Rose, `#eb6f92` Love, `#9ccfd8` Foam, `#f6c177` Gold) preserving the Classic/Lavender frame layout |
+
 ## Core Working Principles for This Custom Version
 
 - **Work directly in the existing codebase** without rebuilding from scratch.

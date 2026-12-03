@@ -16,7 +16,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 3** | Module Layout Cleanup, Shortcut Gating & Settings Migration v2 | **Done** | `340bbdc` |
 | **Phase 4** | AI Agents — Antigravity CLI (`agy`) Only | **Done** | `e635a97`, `07dd103` |
 | **Phase 5** | Developer Cockpit (`dev-cockpit` + QR Share + Quick Actions) | **Done** | *(Phase 5)* |
-| **Phase 6** | Desktop Pet (Custom State Machine + Selectable Coats) | **Next** | — |
+| **Phase 6** | Desktop Pet (Custom State Machine + Selectable Coats) | **In Progress (Part A Done — Awaiting Sprite Approval)** | — |
 | **Phase 7** | Idle-Notch Micro-Gestures + Volume & Brightness HUD | **Pending** | — |
 | **Phase 8** | Foreground-App Awareness | **Pending** | — |
 | **Phase 9** | Phone Bridge (Self-Hosted LAN AirDrop-Style) | **Pending** | — |
@@ -101,8 +101,8 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ## Phase 6 — Desktop Pet (Pending)
 
-- [ ] **Sprite Extraction & Rosé Pine Coat:** Copy all 24 `documentation/oneko/public/skins/*.png` (256×128, 8×4 grid of 32×32 frames) into `src/assets/pet-skins/` (~180 KB total), create a custom **Rosé Pine** default coat, preserve upstream skin artwork credits in `documentation/ABOUT.md` (per `oneko/docs/skins.md`), and remove temporary `documentation/oneko/`.
-- [ ] **Design Approval Gate:** Show the pixel-art sprite & coat picker in the app for user approval before wiring full behaviors.
+- [x] **Sprite Extraction & Rosé Pine Coat (Part A):** Copied all 24 `oneko` 256×128 sprite sheets into `src/assets/pet-skins/` (~210 KB total), generated our custom **Rosé Pine** default coat (`rosepine.png`: `#c4a7e7` Iris coat, `#ebbcba` Rose belly/paws, `#eb6f92` Love accents, `#9ccfd8` Foam sleeping `Zz`, `#f6c177` Gold alert sparks), preserved all upstream skin credits in `documentation/ABOUT.md`, and removed temporary `documentation/oneko/`.
+- [ ] **Design Approval Gate (Waiting for User):** Static `<DesktopPet />` rendered in the idle notch (`data-pet-slot="idle"`, `pointer-events: none`) + 5-pose preview & 25-coat live picker in Settings → Appearance; waiting for user approval before building Part B behaviors.
 - [ ] **Lightweight `<DesktopPet />` State Machine:** Purpose-built stepped-frame component sitting inside `data-pet-slot="idle"` (`pointer-events: none`, zero layout shift or click stealing; no `oneko` runtime or extra dependencies) with a live coat picker in Settings → Desktop Pet.
 - [ ] **Idle Sleep & Reactions:** Add `get_idle_ms` Rust command using already-enabled `GetLastInputInfo` + `GetTickCount` (zero `Cargo.toml` changes). Wire awake idle (sit, groom, yawn), sleep after N idle minutes, music dance/bob, Antigravity working pose, notification/build alert reaction, editable time-aware speech bubbles, and pause when fullscreen/hidden.
 - [ ] **HUD Reaction Hook (for Phase 7 Option C):** Expose a lightweight event/state hook on the pet state machine so the Phase 7 Volume/Brightness liquid-fill HUD drives pet reactions (perked ears on volume up, covered ears on mute, squint/blink on brightness) and falls back cleanly to bar-only when the pet is disabled.

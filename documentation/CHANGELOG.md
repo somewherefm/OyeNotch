@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), anc
 
 ### Added
 - Created the `documentation/` folder to track customisation goals, instructions, changelog, and editable design/feature specs.
+- **Phase 6 Part A — Desktop Pet Sprites & Coat Picker (Design Approval Gate):**
+  - Bundled all 24 `oneko` 256×128 pixel-art sprite sheets plus a custom **Rosé Pine** default coat (`src/assets/pet-skins/rosepine.png`, Iris `#c4a7e7` coat, Rose `#ebbcba` paws/chest, Love `#eb6f92` accents, Foam `#9ccfd8` sleeping `Zz`, Gold `#f6c177` alert sparks), documented full upstream artwork credits in `documentation/ABOUT.md`, and removed the temporary `documentation/oneko/` clone.
+  - Added `<PetSprite />` / `<DesktopPet />` (`src/components/DesktopPet.tsx`, `src/core/petSkins.ts`) inside `IdleClock.tsx`'s `data-pet-slot="idle"` (`pointer-events: none`, centered when idle clock is off) and added a **Desktop Pet** card in `AppearancePage.tsx` with toggle, 5-pose preview on `#000`, and 25-coat live picker.
 - **Phase 5 — Developer Cockpit (`dev-cockpit` Module, Shared Zero-Dep QR & Local Quick Actions):**
   - Enabled the 2 approved `windows = "0.62"` features (`Win32_NetworkManagement_IpHelper`, `Win32_Networking_WinSock`) in `src-tauri/Cargo.toml` and built `src-tauri/src/providers/dev_cockpit/` (`ports.rs`, `git.rs`, `projects.rs`, `builds.rs`, `actions.rs`, `mod.rs`) plus `dialog::pick_folder()`.
   - Added in-process `GetExtendedTcpTable` (`AF_INET` + `AF_INET6`) listening dev port detection with LAN vs localhost bind classification, click-to-open in browser, and two-step confirm-before-stop.

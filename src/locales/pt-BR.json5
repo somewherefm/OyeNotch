@@ -941,4 +941,23 @@
       },
     },
   },
+
+  // Mascote da área de trabalho (Fase 6)
+  pet: {
+    enabled: {
+      label: "Mascote no notch",
+      desc: "Mostra um gatinho em pixel art no notch em repouso.",
+    },
+    skin: {
+      label: "Pelagem do mascote",
+      desc: "Escolha entre Rosé Pine ou 24 pelagens clássicas em pixel art.",
+    },
+    pose: {
+      sit: "Sentado",
+      groom: "Limpando",
+      yawn: "Bocejo",
+      sleep: "Dormindo",
+      alert: "Alerta",
+    },
+  },
 }

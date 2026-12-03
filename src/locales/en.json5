@@ -1030,4 +1030,23 @@
       },
     },
   },
+
+  // Desktop Pet (Phase 6)
+  pet: {
+    enabled: {
+      label: "Desktop pet",
+      desc: "Show a tiny pixel-art cat in the resting notch.",
+    },
+    skin: {
+      label: "Pet coat",
+      desc: "Choose from Rosé Pine or 24 adapted classic pixel-art coats.",
+    },
+    pose: {
+      sit: "Sit",
+      groom: "Groom",
+      yawn: "Yawn",
+      sleep: "Sleep",
+      alert: "Alert",
+    },
+  },
 }
