@@ -651,6 +651,7 @@ export type MessageKey =
 	| "pet.pose.yawn"
 	| "pet.pose.sleep"
 	| "pet.pose.walk"
+	| "pet.pose.typing"
 	| "pet.pose.curious"
 	| "pet.pose.shocked"
 	| "pet.pose.angry"

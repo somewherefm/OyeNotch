@@ -23,6 +23,8 @@ pub const MAXIMIZED_EVENT: &str = "island://maximized";
 pub const PRESS_OUTSIDE_EVENT: &str = "island://press-outside";
 /// Tray "Recenter": the frontend snaps the island back to the middle.
 pub const RECENTER_EVENT: &str = "island://recenter";
+/// Boolean edge-triggered typing activity for the desktop pet (never inspects or logs key contents).
+pub const TYPING_EVENT: &str = "island://typing";
 
 /// Strip height in logical pixels: the tallest island (`MAX_HEIGHT` in the
 /// frontend's `geometry.ts`) plus its shadow and spring overshoot. Outside the
@@ -225,6 +227,8 @@ pub fn spawn_hit_test(app: AppHandle) {
         let mut fullscreen = false;
         let mut maximized = false;
         let mut hide_in_fullscreen = true;
+        let mut pet_enabled = true;
+        let mut typing = TypingTracker::default();
         let mut was_interactive = true;
         let mut tick = 0u32;
         let mut last_fg = 0isize;
@@ -245,6 +249,11 @@ pub fn spawn_hit_test(app: AppHandle) {
                     .get("island.hideInFullscreen")
                     .and_then(|value| value.as_bool())
                     .unwrap_or(true);
+                pet_enabled = app
+                    .state::<crate::settings::Settings>()
+                    .get("pet.enabled")
+                    .and_then(|value| value.as_bool())
+                    .unwrap_or(true);
                 let fs = fullscreen_app_active(&win);
                 if fs != fullscreen {
                     fullscreen = fs;
@@ -260,6 +269,12 @@ pub fn spawn_hit_test(app: AppHandle) {
             tick = tick.wrapping_add(1);
             if tick.is_multiple_of(4) {
                 track_foreground(&app);
+            }
+            if tick.is_multiple_of(2) {
+                let active_typing = pet_enabled && (!fullscreen || !hide_in_fullscreen) && any_typing_key_down();
+                if let Some(state) = typing.update(active_typing, tick_ms()) {
+                    let _ = app.emit(TYPING_EVENT, state);
+                }
             }
 
             let fg = foreground_window();
@@ -683,6 +698,86 @@ fn maximized_window_open(_: &AppHandle, _: &WebviewWindow) -> bool {
     false
 }
 
+/// How long the pet keeps its typing pose after the last observed key press.
+const TYPING_HOLD_MS: u64 = 900;
+
+/// Edge-triggered debouncer for keyboard typing activity (boolean only).
+#[derive(Default)]
+struct TypingTracker {
+    active: bool,
+    last_seen_ms: u64,
+}
+
+impl TypingTracker {
+    /// Returns `Some(true/false)` only when the debounced typing state flips.
+    fn update(&mut self, key_down: bool, now_ms: u64) -> Option<bool> {
+        if key_down {
+            self.last_seen_ms = now_ms;
+            if !self.active {
+                self.active = true;
+                return Some(true);
+            }
+            return None;
+        }
+        if self.active && now_ms.saturating_sub(self.last_seen_ms) >= TYPING_HOLD_MS {
+            self.active = false;
+            return Some(false);
+        }
+        None
+    }
+}
+
+/// Checks only whether *any* regular typing key is currently held down while
+/// Ctrl/Alt/Win shortcut modifiers are not held. Never records or emits which
+/// key was pressed.
+#[cfg(windows)]
+fn any_typing_key_down() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, VK_BACK, VK_CONTROL, VK_LWIN, VK_MENU, VK_RETURN, VK_RWIN, VK_SPACE,
+        VK_TAB,
+    };
+
+    let is_down = |vk: i32| unsafe { GetAsyncKeyState(vk) as u16 & 0x8000 != 0 };
+
+    // Ignore chorded OS/app shortcuts (Ctrl+C, Alt+Tab, Win+...).
+    if is_down(VK_CONTROL.0 as i32)
+        || is_down(VK_MENU.0 as i32)
+        || is_down(VK_LWIN.0 as i32)
+        || is_down(VK_RWIN.0 as i32)
+    {
+        return false;
+    }
+
+    if is_down(VK_SPACE.0 as i32)
+        || is_down(VK_BACK.0 as i32)
+        || is_down(VK_RETURN.0 as i32)
+        || is_down(VK_TAB.0 as i32)
+    {
+        return true;
+    }
+    for vk in 0x30..=0x39 {
+        if is_down(vk) {
+            return true;
+        }
+    }
+    for vk in 0x41..=0x5A {
+        if is_down(vk) {
+            return true;
+        }
+    }
+    for vk in (0xBA..=0xC0).chain(0xDB..=0xDF) {
+        if is_down(vk) {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(not(windows))]
+fn any_typing_key_down() -> bool {
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -692,5 +787,21 @@ mod tests {
         assert_eq!(idle_elapsed_ms(5_000, 1_500), 3_500);
         // 32-bit GetTickCount wraps every ~49.7 days.
         assert_eq!(idle_elapsed_ms(100, u32::MAX - 99), 200);
+    }
+
+    #[test]
+    fn typing_tracker_debounces_bursts_without_flicker() {
+        let mut tracker = TypingTracker::default();
+        assert_eq!(tracker.update(false, 100), None);
+        assert_eq!(tracker.update(true, 1_000), Some(true));
+        // Repeated key presses stay active with no extra events.
+        assert_eq!(tracker.update(true, 1_100), None);
+        // Brief pauses between words stay active.
+        assert_eq!(tracker.update(false, 1_500), None);
+        assert_eq!(tracker.update(true, 1_700), None);
+        assert_eq!(tracker.update(false, 2_599), None);
+        // After TYPING_HOLD_MS of quiet, emits false once.
+        assert_eq!(tracker.update(false, 2_600), Some(false));
+        assert_eq!(tracker.update(false, 3_000), None);
     }
 }

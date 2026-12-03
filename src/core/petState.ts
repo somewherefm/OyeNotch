@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActivitiesState, Activity } from "../modules/activities/types";
 import type { AntigravityState } from "../modules/ai-agents/antigravity/useAntigravity";
-import { command, isTauri, useProvider } from "./bridge";
+import { command, isTauri, useProvider, useTauriEvent } from "./bridge";
 import { createStore } from "./island";
 import { PET_POSES, type PetPose, petSettings, type SpriteFrame } from "./petConfig";
 import { useSetting } from "./settings";
@@ -25,6 +25,7 @@ export type PetMood =
 	| "angry"
 	| "sad"
 	| "happy"
+	| "typing"
 	| "music"
 	| "working"
 	| "alert"
@@ -127,6 +128,7 @@ interface MoodInputs {
 	paused: boolean;
 	hudReaction: PetHudReactionKind | null;
 	alertKind: PetAlertKind | null;
+	typing: boolean;
 	sleepTransition: "entering" | "waking" | null;
 	osSleeping: boolean;
 	musicPlaying: boolean;
@@ -142,6 +144,7 @@ export function resolvePetMood(input: MoodInputs): PetMood {
 	if (input.hudReaction === "brightness") return "hud-brightness";
 	if (input.alertKind === "angry") return "angry";
 	if (input.alertKind === "shocked") return "shocked";
+	if (input.typing) return "typing";
 	if (input.sleepTransition !== null) return "yawn";
 	if (input.osSleeping) return "sleep";
 	if (input.musicPlaying) return "music";
@@ -165,7 +168,9 @@ export function poseForMood(mood: PetMood): { pose: PetPose; intervalMs: number;
 			return { pose: "sleep", intervalMs: 780, bob: false };
 		case "music":
 		case "happy":
-			return { pose: "happy", intervalMs: 320, bob: true };
+			return { pose: "happy", intervalMs: 0, bob: false };
+		case "typing":
+			return { pose: "typing", intervalMs: 130, bob: false };
 		case "working":
 			return { pose: "working", intervalMs: 360, bob: false };
 		case "groom":
@@ -179,11 +184,11 @@ export function poseForMood(mood: PetMood): { pose: PetPose; intervalMs: number;
 		case "scratch-right":
 			return { pose: "scratchRight", intervalMs: 240, bob: false };
 		case "curious":
-			return { pose: "curious", intervalMs: 640, bob: false };
+			return { pose: "curious", intervalMs: 0, bob: false };
 		case "angry":
-			return { pose: "angry", intervalMs: 220, bob: false };
+			return { pose: "angry", intervalMs: 180, bob: false };
 		case "sad":
-			return { pose: "sad", intervalMs: 820, bob: false };
+			return { pose: "sad", intervalMs: 0, bob: false };
 		default:
 			return { pose: "sit", intervalMs: 0, bob: false };
 	}
@@ -207,6 +212,7 @@ const TIME_LINES: Record<TimeBucket, readonly string[]> = {
 
 const MOOD_LINES: Partial<Record<PetMood, readonly string[]>> = {
 	sleep: ["zzz...", "dreaming of tuna", "nap mode"],
+	typing: ["tippy tappy ~", "coding together!", "*clack clack*"],
 	music: ["vibing ♪", "good track ~", "paw tap ♪"],
 	happy: ["purr ~", "happy paws!", "yay ~"],
 	working: ["shipping code...", "watching agy", "compiling vibes"],
@@ -285,6 +291,7 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 	const hud = petHudReaction.use();
 
 	const [idleMs, setIdleMs] = useState(0);
+	const [typing, setTyping] = useState(false);
 	const [alertKind, setAlertKind] = useState<PetAlertKind | null>(null);
 	const [sleepTransition, setSleepTransition] = useState<"entering" | "waking" | null>(null);
 	const [choreoMood, setChoreoMood] = useState<PetMood>("idle");
@@ -312,6 +319,14 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 		const timer = window.setTimeout(() => setHudKind(null), remain);
 		return () => window.clearTimeout(timer);
 	}, [active, hud]);
+
+	// 1b. Listen to edge-triggered keyboard typing activity (`island://typing`, boolean only).
+	useTauriEvent<boolean>("island://typing", (isTyping) => {
+		setTyping(Boolean(isTyping));
+	});
+	useEffect(() => {
+		if (!active) setTyping(false);
+	}, [active]);
 
 	// 2. Poll Windows OS idle time (`get_idle_ms`) for OS-idle sleep state.
 	useEffect(() => {
@@ -374,6 +389,7 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 	const agentWorking = !!ag?.sessions.some((s) => s.status === "working");
 	const choreoPaused =
 		!active ||
+		typing ||
 		osSleeping ||
 		sleepTransition !== null ||
 		musicPlaying ||
@@ -427,6 +443,7 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 		paused: !active,
 		hudReaction: hudKind,
 		alertKind,
+		typing,
 		sleepTransition,
 		osSleeping,
 		musicPlaying,

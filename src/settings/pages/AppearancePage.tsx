@@ -177,13 +177,14 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 
 const PREVIEW_MOODS: {
 	id: PreviewMoodId;
-	label: `pet.pose.${"sit" | "groom" | "yawn" | "sleep" | "walk" | "curious" | "shocked" | "angry" | "sad" | "happy"}`;
+	label: `pet.pose.${"sit" | "groom" | "yawn" | "sleep" | "walk" | "typing" | "curious" | "shocked" | "angry" | "sad" | "happy"}`;
 }[] = [
 	{ id: "idle", label: "pet.pose.sit" },
 	{ id: "groom", label: "pet.pose.groom" },
 	{ id: "yawn", label: "pet.pose.yawn" },
 	{ id: "sleep", label: "pet.pose.sleep" },
 	{ id: "walk", label: "pet.pose.walk" },
+	{ id: "typing", label: "pet.pose.typing" },
 	{ id: "curious", label: "pet.pose.curious" },
 	{ id: "shocked", label: "pet.pose.shocked" },
 	{ id: "angry", label: "pet.pose.angry" },

@@ -42,13 +42,16 @@ export function PetSprite({
 	);
 }
 
-/** Mood-specific body physics so transitions and emotions feel smooth and expressive. */
+/**
+ * Mood-specific body physics — strictly horizontal / seated motion (`y: 0`, no
+ * up/down running or jumping) so the cat only looks and moves left or right.
+ */
 function moodMotion(mood: PetMood): { animate: TargetAndTransition; transition: Transition } {
 	switch (mood) {
 		case "groom":
 		case "hud-mute":
 			return {
-				animate: { scaleX: 1, scaleY: 1, x: 0, y: [0, -0.5, 0], rotate: [0, -4, 2, 0], opacity: 1 },
+				animate: { scaleX: 1, scaleY: 1, x: 0, y: 0, rotate: [0, -3.5, 2, 0], opacity: 1 },
 				transition: { duration: 0.78, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "yawn":
@@ -56,9 +59,9 @@ function moodMotion(mood: PetMood): { animate: TargetAndTransition; transition: 
 			return {
 				animate: {
 					scaleX: [1, 0.96, 1.04, 1],
-					scaleY: [1, 1.08, 0.96, 1],
+					scaleY: [1, 1.05, 0.98, 1],
 					x: 0,
-					y: [0, -1, 0.5, 0],
+					y: 0,
 					rotate: 0,
 					opacity: 1,
 				},
@@ -66,106 +69,122 @@ function moodMotion(mood: PetMood): { animate: TargetAndTransition; transition: 
 			};
 		case "sleep":
 			return {
-				animate: { scaleX: [1, 1.04, 1], scaleY: [1, 0.96, 1], x: 0, y: [0.5, 1, 0.5], rotate: 0, opacity: 1 },
+				animate: { scaleX: [1, 1.03, 1], scaleY: [1, 0.97, 1], x: 0, y: 0, rotate: 0, opacity: 1 },
 				transition: { duration: 2.6, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "walk-left":
 		case "walk-right":
 			return {
-				animate: { scaleX: 1, scaleY: 1, x: 0, y: [0, -1.5, 0], rotate: 0, opacity: 1 },
-				transition: { duration: 0.37, repeat: Infinity, ease: "easeInOut" },
+				animate: { scaleX: 1, scaleY: 1, x: 0, y: 0, rotate: 0, opacity: 1 },
+				transition: { duration: 0.25, ease: "easeOut" },
 			};
 		case "scratch-left":
 			return {
-				animate: { scaleX: 1, scaleY: 1, x: [0, -1.5, 0], y: 0, rotate: [0, -3, 0], opacity: 1 },
+				animate: { scaleX: 1, scaleY: 1, x: [0, -1.5, 0], y: 0, rotate: [0, -2.5, 0], opacity: 1 },
 				transition: { duration: 0.48, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "scratch-right":
 			return {
-				animate: { scaleX: 1, scaleY: 1, x: [0, 1.5, 0], y: 0, rotate: [0, 3, 0], opacity: 1 },
+				animate: { scaleX: 1, scaleY: 1, x: [0, 1.5, 0], y: 0, rotate: [0, 2.5, 0], opacity: 1 },
 				transition: { duration: 0.48, repeat: Infinity, ease: "easeInOut" },
+			};
+		case "typing":
+			return {
+				animate: { scaleX: 1, scaleY: 1, x: [0, 0.9, 0], y: 0, rotate: [0, 1.5, 0], opacity: 1 },
+				transition: { duration: 0.26, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "curious":
 			return {
-				animate: { scaleX: 1, scaleY: 1, x: 0, y: [0, -1, -1, -0.5, 0], rotate: [0, -11, -9, 7, 0], opacity: 1 },
-				transition: { duration: 2.2, repeat: Infinity, ease: "easeInOut" },
+				animate: {
+					scaleX: [1, 1, -1, -1, 1],
+					scaleY: 1,
+					x: [-1, -1, 1, 1, -1],
+					y: 0,
+					rotate: [-6, -5, 6, 5, -6],
+					opacity: 1,
+				},
+				transition: { duration: 2.6, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "shocked":
 		case "alert":
 		case "hud-volume":
 			return {
 				animate: {
-					scaleX: [1, 0.92, 1.08, 1],
-					scaleY: [1, 1.12, 0.94, 1],
-					x: 0,
-					y: [0, -3.5, 0.5, 0],
+					scaleX: [1, 1.09, 0.96, 1],
+					scaleY: [1, 1.04, 0.98, 1],
+					x: [0, -2, 2, -1, 1, 0],
+					y: 0,
 					rotate: 0,
 					opacity: 1,
 				},
-				transition: { duration: 0.55, ease: "easeOut" },
+				transition: { duration: 0.5, ease: "easeOut" },
 			};
 		case "angry":
 			return {
 				animate: {
 					scaleX: [1, 1.06, 1],
-					scaleY: [1, 0.95, 1],
-					x: [0, -1.5, 1.5, -1.2, 1.2, 0],
+					scaleY: [1, 0.96, 1],
+					x: [0, -1.8, 1.8, -1.4, 1.4, 0],
 					y: 0,
 					rotate: [0, -3, 3, -2, 2, 0],
 					opacity: 1,
 				},
-				transition: { duration: 0.44, repeat: Infinity, ease: "easeInOut" },
+				transition: { duration: 0.42, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "sad":
 			return {
 				animate: {
-					scaleX: [1, 1.03, 1],
-					scaleY: [1, 0.94, 1],
-					x: 0,
-					y: [0.5, 1.8, 0.5],
-					rotate: [0, -5, 0],
-					opacity: [0.96, 0.86, 0.96],
+					scaleX: [1.05, 1.07, 1.05],
+					scaleY: [0.91, 0.89, 0.91],
+					x: [-0.8, 0.8, -0.8],
+					y: 0,
+					rotate: [-4, 4, -4],
+					opacity: [0.92, 0.84, 0.92],
 				},
-				transition: { duration: 2.4, repeat: Infinity, ease: "easeInOut" },
+				transition: { duration: 2.6, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "happy":
 		case "music":
 			return {
 				animate: {
-					scaleX: 1,
-					scaleY: [1, 1.06, 0.96, 1],
-					x: 0,
-					y: [0, -2.2, 0],
-					rotate: [-4, 4, -4],
+					scaleX: [1, 1, -1, -1, 1],
+					scaleY: 1,
+					x: [-1.5, -1.5, 1.5, 1.5, -1.5],
+					y: 0,
+					rotate: [-6, -4, 6, 4, -6],
 					opacity: 1,
 				},
-				transition: { duration: 0.64, repeat: Infinity, ease: "easeInOut" },
+				transition: { duration: 1.3, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "working":
 			return {
-				animate: { scaleX: 1, scaleY: 1, x: 0, y: [0, -1, 0], rotate: 0, opacity: 1 },
+				animate: { scaleX: 1, scaleY: 1, x: [0, 1, 0], y: 0, rotate: 0, opacity: 1 },
 				transition: { duration: 0.72, repeat: Infinity, ease: "easeInOut" },
 			};
 		default:
 			return {
-				animate: { scaleX: 1, scaleY: [1, 1.03, 1], x: 0, y: 0, rotate: 0, opacity: 1 },
+				animate: { scaleX: 1, scaleY: [1, 1.02, 1], x: 0, y: 0, rotate: 0, opacity: 1 },
 				transition: { duration: 2.8, repeat: Infinity, ease: "easeInOut" },
 			};
 	}
 }
 
-/** Tiny Rosé Pine emotion emblem tucked beside the cat's ear (fits cleanly inside the 28px notch). */
+/**
+ * Tiny Rosé Pine emotion emblem & typing keyboard tucked beside the cat (fits
+ * cleanly inside the 28px notch, never mirrored when the cat looks left/right).
+ */
 function PetEmblem({ mood, size }: { mood: PetMood; size: number }) {
-	const left = size - 2;
+	const left = size - 1;
 	let node: React.ReactNode = null;
+	let positionClass = "top-0";
 
 	if (mood === "curious") {
 		node = (
 			<motion.span
 				key="curious"
 				className="font-extrabold text-[11px] leading-none text-[#f6c177] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-				initial={{ opacity: 0, scale: 0.5, y: 2 }}
-				animate={{ opacity: 1, scale: [1, 1.12, 1], y: [0, -1.5, 0] }}
+				initial={{ opacity: 0, scale: 0.5 }}
+				animate={{ opacity: 1, scale: [1, 1.12, 1], rotate: [-6, 6, -6] }}
 				exit={{ opacity: 0, scale: 0.6 }}
 				transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
 			>
@@ -177,8 +196,8 @@ function PetEmblem({ mood, size }: { mood: PetMood; size: number }) {
 			<motion.span
 				key="shocked"
 				className="font-extrabold text-[10px] leading-none tracking-tight text-[#eb6f92] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-				initial={{ opacity: 0, scale: 0.4, y: 3 }}
-				animate={{ opacity: 1, scale: [1.15, 1, 1.1], y: [0, -1.5, 0] }}
+				initial={{ opacity: 0, scale: 0.4 }}
+				animate={{ opacity: 1, scale: [1.15, 1, 1.1] }}
 				exit={{ opacity: 0, scale: 0.5 }}
 				transition={{ duration: 0.6, repeat: Infinity, ease: "easeInOut" }}
 			>
@@ -195,9 +214,9 @@ function PetEmblem({ mood, size }: { mood: PetMood; size: number }) {
 				fill="none"
 				className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
 				initial={{ opacity: 0, scale: 0.5 }}
-				animate={{ opacity: 1, scale: [0.95, 1.15, 0.95] }}
+				animate={{ opacity: 1, scale: [0.95, 1.16, 0.95] }}
 				exit={{ opacity: 0, scale: 0.5 }}
-				transition={{ duration: 0.45, repeat: Infinity, ease: "easeInOut" }}
+				transition={{ duration: 0.42, repeat: Infinity, ease: "easeInOut" }}
 			>
 				<path
 					d="M2 4.5H4.5V2M10 4.5H7.5V2M2 7.5H4.5V10M10 7.5H7.5V10"
@@ -209,33 +228,36 @@ function PetEmblem({ mood, size }: { mood: PetMood; size: number }) {
 			</motion.svg>
 		);
 	} else if (mood === "sad") {
+		// Gloomy mini raincloud + Foam teardrop so the sad mood is unmistakable.
 		node = (
 			<motion.svg
 				key="sad"
-				width="9"
-				height="11"
-				viewBox="0 0 10 12"
+				width="14"
+				height="14"
+				viewBox="0 0 16 16"
 				fill="none"
 				className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-				initial={{ opacity: 0, y: -2 }}
-				animate={{ opacity: [0.6, 1, 0.5], y: [-1, 3.5, 4.5] }}
-				exit={{ opacity: 0 }}
-				transition={{ duration: 1.6, repeat: Infinity, ease: "easeIn" }}
+				initial={{ opacity: 0, scale: 0.7 }}
+				animate={{ opacity: [0.75, 1, 0.75] }}
+				exit={{ opacity: 0, scale: 0.6 }}
+				transition={{ duration: 2.0, repeat: Infinity, ease: "easeInOut" }}
 			>
-				<path d="M5 1C5 1 1.5 5.2 1.5 7.5a3.5 3.5 0 0 0 7 0C8.5 5.2 5 1 5 1Z" fill="#9ccfd8" />
+				<path d="M4.5 8.5h7a2.2 2.2 0 0 0 .3-4.38A3.2 3.2 0 0 0 5.6 3.5a2.5 2.5 0 0 0-1.1 5Z" fill="#6e6a86" />
+				<path d="M5.5 10.2c0 0-1.2 1.5-1.2 2.4a1.2 1.2 0 0 0 2.4 0c0-.9-1.2-2.4-1.2-2.4Z" fill="#9ccfd8" />
+				<path d="M10.2 10.8c0 0-1 1.3-1 2a1 1 0 0 0 2 0c0-.7-1-2-1-2Z" fill="#9ccfd8" opacity="0.85" />
 			</motion.svg>
 		);
 	} else if (mood === "happy") {
 		node = (
 			<motion.svg
 				key="happy"
-				width="10"
-				height="10"
+				width="11"
+				height="11"
 				viewBox="0 0 12 12"
 				fill="none"
 				className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-				initial={{ opacity: 0, scale: 0.5, y: 2 }}
-				animate={{ opacity: [0.8, 1, 0.8], scale: [0.92, 1.12, 0.92], y: [0.5, -2, 0.5] }}
+				initial={{ opacity: 0, scale: 0.5 }}
+				animate={{ opacity: [0.82, 1, 0.82], scale: [0.92, 1.14, 0.92], rotate: [-8, 8, -8] }}
 				exit={{ opacity: 0, scale: 0.5 }}
 				transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
 			>
@@ -248,19 +270,70 @@ function PetEmblem({ mood, size }: { mood: PetMood; size: number }) {
 				key="music"
 				className="font-bold text-[10.5px] leading-none text-[#c4a7e7] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
 				initial={{ opacity: 0, scale: 0.5 }}
-				animate={{ opacity: [0.75, 1, 0.75], y: [1, -2, 1], rotate: [-8, 8, -8] }}
+				animate={{ opacity: [0.75, 1, 0.75], rotate: [-10, 10, -10] }}
 				exit={{ opacity: 0, scale: 0.5 }}
 				transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut" }}
 			>
 				♪
 			</motion.span>
 		);
+	} else if (mood === "typing") {
+		// Tiny Rosé Pine keyboard right in front of the cat's tapping paws.
+		positionClass = "bottom-0.5";
+		node = (
+			<motion.svg
+				key="typing"
+				width="15"
+				height="10"
+				viewBox="0 0 16 11"
+				fill="none"
+				className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+				initial={{ opacity: 0, scale: 0.6 }}
+				animate={{ opacity: 1, scale: 1 }}
+				exit={{ opacity: 0, scale: 0.6 }}
+				transition={{ duration: 0.18 }}
+			>
+				<rect x="0.75" y="1.5" width="14.5" height="8.5" rx="2" fill="#26233a" stroke="#908caa" strokeWidth="1" />
+				<motion.rect
+					x="2.5"
+					y="3.3"
+					width="2.2"
+					height="1.7"
+					rx="0.4"
+					fill="#c4a7e7"
+					animate={{ opacity: [1, 0.35, 1] }}
+					transition={{ duration: 0.28, repeat: Infinity }}
+				/>
+				<motion.rect
+					x="5.7"
+					y="3.3"
+					width="2.2"
+					height="1.7"
+					rx="0.4"
+					fill="#ebbcba"
+					animate={{ opacity: [0.35, 1, 0.35] }}
+					transition={{ duration: 0.28, repeat: Infinity }}
+				/>
+				<motion.rect
+					x="8.9"
+					y="3.3"
+					width="2.2"
+					height="1.7"
+					rx="0.4"
+					fill="#9ccfd8"
+					animate={{ opacity: [1, 0.4, 1] }}
+					transition={{ duration: 0.34, repeat: Infinity }}
+				/>
+				<rect x="12.1" y="3.3" width="1.6" height="1.7" rx="0.4" fill="#908caa" />
+				<rect x="4" y="6.6" width="8" height="1.6" rx="0.6" fill="#c4a7e7" opacity="0.8" />
+			</motion.svg>
+		);
 	}
 
 	return (
 		<span
 			aria-hidden="true"
-			className="pointer-events-none absolute top-0 flex items-center justify-center"
+			className={`pointer-events-none absolute flex items-center justify-center ${positionClass}`}
 			style={{ left }}
 		>
 			<AnimatePresence mode="wait">{node}</AnimatePresence>
@@ -314,13 +387,13 @@ export function DesktopPet({
 			<motion.span
 				key={mood}
 				className="pointer-events-none relative grid origin-bottom place-items-center"
-				initial={{ scaleX: 1.07, scaleY: 0.93, opacity: 0.88 }}
+				initial={{ scaleX: 1.06, scaleY: 0.94, opacity: 0.9 }}
 				animate={body.animate}
 				transition={body.transition}
 			>
 				<PetSprite skin={skin} frame={frame} size={size} />
-				<PetEmblem mood={mood} size={size} />
 			</motion.span>
+			<PetEmblem mood={mood} size={size} />
 		</motion.div>
 	);
 }
@@ -331,6 +404,7 @@ export type PreviewMoodId =
 	| "yawn"
 	| "sleep"
 	| "walk"
+	| "typing"
 	| "curious"
 	| "shocked"
 	| "angry"
@@ -370,7 +444,7 @@ export function PetLivePreview({ skin, previewMood }: { skin: string; previewMoo
 		skin,
 		mood,
 		frame: frames[frameIndex % frames.length],
-		bob: mood === "happy",
+		bob: false,
 		posX: previewMood === "walk" ? (walkDir === "walk-right" ? 0.72 : -0.72) : 0,
 		moveDurationMs: 2_100,
 		walking: previewMood === "walk",

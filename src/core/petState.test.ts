@@ -15,6 +15,7 @@ const BASE = {
 	paused: false,
 	hudReaction: null,
 	alertKind: null,
+	typing: false,
 	sleepTransition: null,
 	osSleeping: false,
 	musicPlaying: false,
@@ -22,14 +23,35 @@ const BASE = {
 	choreoMood: "idle" as PetMood,
 };
 
+/** Vertical/diagonal up-or-down sprite coordinates that should never be used. */
+const FORBIDDEN_VERTICAL_FRAMES = new Set([
+	"0,0",
+	"0,1",
+	"1,0",
+	"1,1",
+	"0,2",
+	"0,3",
+	"1,2",
+	"1,3",
+	"5,1",
+	"6,1",
+	"7,1",
+	"5,2",
+	"6,2",
+	"7,2",
+	"5,3",
+	"6,3",
+]);
+
 describe("petState", () => {
-	it("resolves mood priority cleanly (paused > HUD > alert > yawn bridge > osSleep > music > working > choreo)", () => {
-		expect(resolvePetMood({ ...BASE, paused: true, hudReaction: "volume", osSleeping: true })).toBe("idle");
-		expect(resolvePetMood({ ...BASE, hudReaction: "mute", alertKind: "shocked", osSleeping: true })).toBe("hud-mute");
+	it("resolves mood priority cleanly (paused > HUD > alert > typing > yawn bridge > osSleep > music > working > choreo)", () => {
+		expect(resolvePetMood({ ...BASE, paused: true, hudReaction: "volume", typing: true })).toBe("idle");
+		expect(resolvePetMood({ ...BASE, hudReaction: "mute", alertKind: "shocked", typing: true })).toBe("hud-mute");
 		expect(resolvePetMood({ ...BASE, hudReaction: "volume", musicPlaying: true })).toBe("hud-volume");
 		expect(resolvePetMood({ ...BASE, hudReaction: "brightness", agentWorking: true })).toBe("hud-brightness");
-		expect(resolvePetMood({ ...BASE, alertKind: "angry", osSleeping: true })).toBe("angry");
-		expect(resolvePetMood({ ...BASE, alertKind: "shocked", osSleeping: true })).toBe("shocked");
+		expect(resolvePetMood({ ...BASE, alertKind: "angry", typing: true })).toBe("angry");
+		expect(resolvePetMood({ ...BASE, alertKind: "shocked", typing: true })).toBe("shocked");
+		expect(resolvePetMood({ ...BASE, typing: true, osSleeping: true, musicPlaying: true })).toBe("typing");
 		expect(resolvePetMood({ ...BASE, sleepTransition: "entering", osSleeping: true })).toBe("yawn");
 		expect(resolvePetMood({ ...BASE, sleepTransition: "waking", musicPlaying: true })).toBe("yawn");
 		expect(resolvePetMood({ ...BASE, osSleeping: true, musicPlaying: true })).toBe("sleep");
@@ -79,7 +101,7 @@ describe("petState", () => {
 		expect(stationaryKinds).toContain("sleep");
 	});
 
-	it("maps every mood to valid poses inside the 8x4 sprite sheet", () => {
+	it("maps every mood to valid horizontal/front poses with zero up/down sprites", () => {
 		const allMoods: PetMood[] = [
 			"idle",
 			"groom",
@@ -94,6 +116,7 @@ describe("petState", () => {
 			"angry",
 			"sad",
 			"happy",
+			"typing",
 			"music",
 			"working",
 			"alert",
@@ -110,10 +133,10 @@ describe("petState", () => {
 				expect(col).toBeLessThan(8);
 				expect(row).toBeGreaterThanOrEqual(0);
 				expect(row).toBeLessThan(4);
+				expect(FORBIDDEN_VERTICAL_FRAMES.has(`${col},${row}`)).toBe(false);
 			}
 		}
-		expect(poseForMood("music").bob).toBe(true);
-		expect(poseForMood("happy").bob).toBe(true);
+		expect(poseForMood("typing").intervalMs).toBe(130);
 		expect(poseForMood("sleep").intervalMs).toBeGreaterThan(0);
 	});
 
@@ -153,6 +176,7 @@ describe("petState", () => {
 		expect(pickPetLine("idle", 9, "stay hydrated ~\n\nship it!", 0)).toBe("stay hydrated ~");
 		expect(pickPetLine("idle", 9, "stay hydrated ~\nship it!", 1)).toBe("ship it!");
 		expect(pickPetLine("sleep", 9, "custom line", 0)).toBe("zzz...");
+		expect(pickPetLine("typing", 9, "custom line", 0)).toBe("tippy tappy ~");
 		expect(pickPetLine("curious", 9, "custom line", 0)).toBe("hmm?");
 		expect(pickPetLine("angry", 9, "custom line", 0)).toBe("hmph!");
 		expect(pickPetLine("sad", 9, "custom line", 0)).toBe("sigh...");
