@@ -25,20 +25,17 @@ export const devCockpitModule: IslandModule = {
 		const quickActions = useSetting(devCockpitSettings.quickActions);
 
 		const runningAction = state?.actionStates.find((s) => s.running);
-		const runningBuild = state?.activeBuilds[0];
-		const busyLabel = runningAction
-			? (quickActions.find((a) => a.id === runningAction.id)?.label ?? "Action")
-			: runningBuild
-				? `${runningBuild.tool} build`
-				: null;
+		const busyLabel = runningAction ? (quickActions.find((a) => a.id === runningAction.id)?.label ?? "Action") : null;
 
 		const hasActions = quickActions.length > 0;
 		const portRows = Math.min(4, Math.max(1, state?.ports.length ?? 1));
 		const height = Math.min(460, 224 + portRows * 28 + (hasActions ? 34 : 18));
 
 		return {
+			// Only user-initiated Quick Actions take over the compact pill; passive background
+			// builds show inside the Cockpit card and peek via `activities` when they finish.
 			active: !!busyLabel,
-			priority: runningAction ? 52 : runningBuild ? 42 : 0,
+			priority: runningAction ? 52 : 0,
 			accent: COCKPIT_ACCENT,
 			icon: <TerminalIcon size={15} color={COCKPIT_ACCENT} />,
 			compact: busyLabel

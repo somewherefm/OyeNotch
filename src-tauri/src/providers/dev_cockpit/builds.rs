@@ -47,11 +47,16 @@ pub struct BuildWatcher {
 }
 
 impl BuildWatcher {
-    /// Scans running build processes, updates state, and emits deduplicated peeks.
+/// Scans running build processes (excluding our own process tree, e.g. `tauri dev`'s
+    /// parent `cargo run`), updates state, and emits deduplicated peeks.
     pub fn poll(&mut self, alerts_enabled: bool) -> Vec<ActiveBuild> {
+        let excluded = ancestor_pids();
         let mut seen = HashSet::new();
         for &(stem, _) in BUILD_TOOLS {
-            if !process::processes_named(stem).is_empty() {
+            if process::processes_named(stem)
+                .into_iter()
+                .any(|(pid, _)| !excluded.contains(&pid))
+            {
                 seen.insert(stem);
             }
         }
@@ -127,9 +132,69 @@ impl BuildWatcher {
     }
 }
 
+/// Returns our own PID and every ancestor PID up the parent chain so `tauri dev`'s
+/// host `cargo run` / `bun` processes are never mistaken for an active user build.
+#[cfg(windows)]
+fn ancestor_pids() -> HashSet<u32> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+        TH32CS_SNAPPROCESS,
+    };
+
+    let mut parents: HashMap<u32, u32> = HashMap::new();
+    unsafe {
+        if let Ok(snapshot) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+            let mut entry = PROCESSENTRY32W {
+                dwSize: size_of::<PROCESSENTRY32W>() as u32,
+                ..Default::default()
+            };
+            let mut more = Process32FirstW(snapshot, &mut entry).is_ok();
+            while more {
+                parents.insert(entry.th32ProcessID, entry.th32ParentProcessID);
+                more = Process32NextW(snapshot, &mut entry).is_ok();
+            }
+            let _ = CloseHandle(snapshot);
+        }
+    }
+    collect_ancestors(std::process::id(), &parents)
+}
+
+#[cfg(not(windows))]
+fn ancestor_pids() -> HashSet<u32> {
+    HashSet::from([std::process::id()])
+}
+
+fn collect_ancestors(start: u32, parents: &HashMap<u32, u32>) -> HashSet<u32> {
+    let mut chain = HashSet::new();
+    let mut cur = start;
+    for _ in 0..16 {
+        if cur == 0 || !chain.insert(cur) {
+            break;
+        }
+        let Some(&parent) = parents.get(&cur) else {
+            break;
+        };
+        cur = parent;
+    }
+    chain
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn walks_ancestor_chain_without_looping() {
+        // Matches `cargo (4948) -> cargo (20740) -> dynamic-island (16580)`.
+        let parents = HashMap::from([(16580, 20740), (20740, 4948), (4948, 28164), (28164, 0)]);
+        let chain = collect_ancestors(16580, &parents);
+        assert!(chain.contains(&16580));
+        assert!(chain.contains(&20740));
+        assert!(chain.contains(&4948));
+        assert!(chain.contains(&28164));
+        assert!(!chain.contains(&9999));
+    }
 
     #[test]
     fn ignores_short_runs_and_deduplicates_completions() {
