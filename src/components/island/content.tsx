@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Appearance } from "../../core/appearance";
 import { cn } from "../../core/cn";
+import type { PetLiveState } from "../../core/petState";
 import { type IslandController, LAUNCHER } from "../../core/useIslandController";
 import { IdleClock } from "../IdleClock";
 import type { Variant } from "./geometry";
@@ -11,7 +12,12 @@ import { Tabs } from "./Tabs";
  * What fills the island in its current mode. `key` changes whenever the
  * content does, so the swap animates.
  */
-export function islandContent(ctl: IslandController, look: Appearance, v: Variant): { key: string; node: ReactNode } {
+export function islandContent(
+	ctl: IslandController,
+	look: Appearance,
+	v: Variant,
+	pet?: PetLiveState,
+): { key: string; node: ReactNode } {
 	const { mode, primary, focused } = ctl;
 	const windows = look.style === "windows";
 
@@ -59,7 +65,7 @@ export function islandContent(ctl: IslandController, look: Appearance, v: Varian
 		if (!windows && ctl.maximized) return { key: "idle:min", node: null };
 		return {
 			key: look.idleClock ? "idle:clock" : "idle",
-			node: <IdleClock showClock={look.idleClock} />,
+			node: <IdleClock showClock={look.idleClock} pet={pet} />,
 		};
 	}
 

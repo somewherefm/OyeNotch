@@ -5,6 +5,7 @@ import { useTauriEvent } from "../core/bridge";
 import { cn } from "../core/cn";
 import { useSyncLocale } from "../core/i18n";
 import { type IslandApi, IslandContext } from "../core/island";
+import { usePetState } from "../core/petState";
 import { setIslandControls } from "../core/plugins/host";
 import { useGlass } from "../core/useGlass";
 import { useHitRects } from "../core/useHitRects";
@@ -13,6 +14,7 @@ import { useIslandDrag } from "../core/useIslandDrag";
 import { modules } from "../modules";
 import { requestAskFocus } from "../modules/ask/store";
 import { requestFindFocus } from "../modules/find/store";
+import { PetBubble } from "./DesktopPet";
 import { AmbientBubbles, SecondaryBubble } from "./island/Bubbles";
 import { islandContent } from "./island/content";
 import { GlassProbes } from "./island/GlassProbes";
@@ -67,7 +69,9 @@ export function Island() {
 		return () => setIslandControls(null);
 	}, [ctl.expand, ctl.collapse]);
 
-	const content = islandContent(ctl, look, v);
+	const petPaused = hidden || swallowed || mode !== "idle" || minimized;
+	const pet = usePetState(petPaused);
+	const content = islandContent(ctl, look, v, pet);
 	const openedGlass = big && glassEnabled;
 	const earStyle = { "--ear-fill": openedGlass ? OPENED_GLASS_TINT : "var(--island)" } as CSSProperties;
 	const shellRim =
@@ -155,6 +159,7 @@ export function Island() {
 
 						<AmbientBubbles entries={ctl.entries} visible={resting} shrunk={mode === "idle" && !windows} {...bubble} />
 						<SecondaryBubble entry={showSecondary ? secondary : undefined} {...bubble} />
+						<PetBubble text={petPaused ? null : pet.bubble} />
 					</motion.div>
 				</motion.div>
 			</div>

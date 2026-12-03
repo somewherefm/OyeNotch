@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), anc
 
 ### Added
 - Created the `documentation/` folder to track customisation goals, instructions, changelog, and editable design/feature specs.
+- **Phase 6 Part B — Desktop Pet State Machine, Sleep, Reactions & Speech Bubbles:**
+  - Added zero-dependency `get_idle_ms` Rust command in `src-tauri/src/window.rs` (`GetLastInputInfo` + wraparound-safe `GetTickCount`, backed by unit test) with zero `Cargo.toml` changes.
+  - Built lightweight stepped-frame pet state machine (`src/core/petState.ts`, `src/core/petState.test.ts`) supporting awake idle (sit, groom, yawn), idle sleep (`pet.sleepAfterMinutes`), music dance/bob, Antigravity working pose, notification/build alert bursts, automatic pause on fullscreen/hidden/swallowed/minimized, and `triggerPetHudReaction()` hook for Phase 7 Option C HUD.
+  - Added unclipped, `pointer-events: none` `<PetBubble />` in `Island.tsx` with time-of-day pools + editable custom lines (`pet.bubbles`, `pet.customMessages`) in `AppearancePage.tsx`.
 - **Phase 6 Part A — Desktop Pet Sprites & Coat Picker (Design Approval Gate):**
   - Bundled all 24 `oneko` 256×128 pixel-art sprite sheets plus a custom **Rosé Pine** default coat (`src/assets/pet-skins/rosepine.png`, Iris `#c4a7e7` coat, Rose `#ebbcba` paws/chest, Love `#eb6f92` accents, Foam `#9ccfd8` sleeping `Zz`, Gold `#f6c177` alert sparks), documented full upstream artwork credits in `documentation/ABOUT.md`, and removed the temporary `documentation/oneko/` clone.
   - Added `<PetSprite />` / `<DesktopPet />` (`src/components/DesktopPet.tsx`, `src/core/petSkins.ts`) inside `IdleClock.tsx`'s `data-pet-slot="idle"` (`pointer-events: none`, centered when idle clock is off) and added a **Desktop Pet** card in `AppearancePage.tsx` with toggle, 5-pose preview on `#000`, and 25-coat live picker.

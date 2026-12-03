@@ -1,7 +1,7 @@
 import { PetSprite } from "../../components/DesktopPet";
 import { RimRing } from "../../components/island/Rim";
 import { Block, Card, Desc, Row } from "../../components/ui/card";
-import { Segmented } from "../../components/ui/form";
+import { NumberField, Segmented } from "../../components/ui/form";
 import {
 	BORDER_PRESETS,
 	borderColors,
@@ -182,11 +182,14 @@ const PREVIEW_POSES = [
 	{ key: "alert", frame: PET_POSES.alert[0], label: "pet.pose.alert" },
 ] as const;
 
-/** Desktop Pet toggle, 5-pose preview on solid #000 notch background, and 25-coat picker. */
+/** Desktop Pet toggle, 5-pose preview on solid #000 notch background, 25-coat picker, sleep & bubbles. */
 function PetCard({ values }: { values: Record<string, unknown> }) {
 	const t = useT();
 	const enabled = readSetting(values, petSettings.enabled);
 	const skin = readSetting(values, petSettings.skin);
+	const sleepAfter = readSetting(values, petSettings.sleepAfterMinutes);
+	const bubbles = readSetting(values, petSettings.bubbles);
+	const customMessages = readSetting(values, petSettings.customMessages);
 	const active = PET_SKINS.find((s) => s.id === skin) ?? PET_SKINS[0];
 
 	return (
@@ -237,6 +240,38 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 					})}
 				</div>
 			</Block>
+
+			<Row label={t("pet.sleepAfter.label")} desc={t("pet.sleepAfter.desc")} disabled={!enabled}>
+				<NumberField
+					unit={t("pet.sleepAfter.unit")}
+					min={0}
+					max={120}
+					value={sleepAfter}
+					disabled={!enabled}
+					onChange={(e) => {
+						const n = Number(e.target.value);
+						if (Number.isFinite(n))
+							setSetting(petSettings.sleepAfterMinutes, Math.max(0, Math.min(120, Math.round(n))));
+					}}
+				/>
+			</Row>
+
+			<Row as="label" label={t("pet.bubbles.label")} desc={t("pet.bubbles.desc")} disabled={!enabled}>
+				<Toggle checked={bubbles} disabled={!enabled} onChange={(v) => setSetting(petSettings.bubbles, v)} />
+			</Row>
+
+			{enabled && bubbles && (
+				<Block>
+					<Row label={t("pet.customMessages.label")} desc={t("pet.customMessages.desc")} />
+					<textarea
+						rows={3}
+						className="w-full resize-y rounded-[10px] bg-white/8 px-3 py-2 text-[12.5px] text-text shadow-[inset_0_0_0_1px_var(--hairline)] outline-none select-text placeholder:text-text-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+						value={customMessages}
+						placeholder={t("pet.customMessages.placeholder")}
+						onChange={(e) => setSetting(petSettings.customMessages, e.target.value)}
+					/>
+				</Block>
+			)}
 		</Card>
 	);
 }

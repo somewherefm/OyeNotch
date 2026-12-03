@@ -223,7 +223,7 @@ Write your desired changes here and tell the assistant to apply them:
 
 ### New Companion Features / Widgets to Build
 - [x] Phase 5 complete: `dev-cockpit` module (default launcher-only) with read-only Antigravity CLI project discovery + folder picker fallback, non-blocking `git status --porcelain=v2 --branch`, in-process `GetExtendedTcpTable` listening dev ports + confirm-before-stop, zero-dependency ISO/IEC 18004 QR Share (`src/core/qr.ts` + `<QrCode />`) with localhost-only bind detection, lightweight build watcher alerts, and local-only Quick Actions with confirmation & completion peeks.
-- [ ] Phase 6 pending: Pixel-art Desktop Pet cat — purpose-built MyIsland state machine (no `oneko` runtime bloat) with selectable coats in Settings adapting all 24 `oneko` 256×128 sprite sheets + a Rosé Pine default coat (preserving upstream artwork credits), plus optional reaction hook for Phase 7 HUD.
+- [x] Phase 6 complete: Pixel-art Desktop Pet cat — purpose-built stepped-frame state machine (`src/core/petState.ts`, `DesktopPet.tsx`, `<PetBubble />`) with 25 local coats (`rosepine` default + 24 adapted `oneko` skins, credits in `ABOUT.md`), zero-dep `get_idle_ms` Rust sleep detector (`GetLastInputInfo`), awake idle/music/Antigravity/alert reactions, editable time-aware speech bubbles, and Phase 7 Option C HUD reaction hook.
 - [ ] Phase 7 pending: Idle-notch micro-gestures (scroll volume, middle-click play/pause, right-click Open Settings only) + Rosé Pine Volume & Brightness HUD (Option C: liquid-fill bar Iris/Gold/Love + Phase 6 pet reaction with Option A bar-only fallback; internal display WMI brightness via `Win32_System_Wmi`; native flyout untouched).
 - [ ] Phase 8 pending: Foreground-app awareness (process-name-only watcher extending Phase 1 maximized detection; Option 2: plain `150×8` sliver + smart preselected tab on click-open + opt-in per-context `28px` pill toggle default OFF).
 - [ ] Phase 9 pending: Self-hosted LAN Phone Bridge (opt-in separate `tiny_http` listener, QR + PIN pairing only with no advertised manual-IP path, full security checklist + pre-enable security self-review).
@@ -238,10 +238,6 @@ Write your desired changes here and tell the assistant to apply them:
 
 | Phase | Setting Key | Proposed Default | Options / Description | Desired / Notes |
 | --- | --- | --- | --- | --- |
-| Phase 6 | `pet.enabled` | `true` | Show `<DesktopPet />` inside the idle notch pet slot | |
-| Phase 6 | `pet.skin` | `"rosepine"` | `"rosepine"` + 24 adapted `oneko` coats bundled locally | |
-| Phase 6 | `pet.sleepAfterMinutes` | `5` | Idle minutes (`GetLastInputInfo`) before pet curls up to sleep | |
-| Phase 6 | `pet.bubbles` | `true` | Show editable time-aware speech bubbles | |
 | Phase 7 | `gestures.scrollVolume` | `true` | Mouse wheel over collapsed notch adjusts system volume (suppresses hover-open while scrolling) | |
 | Phase 7 | `gestures.scrollVolumeStep` | `4` | Volume change percentage per scroll tick (`2`, `4`, `5`, `10`) | |
 | Phase 7 | `gestures.middleClickMedia` | `true` | Middle-click collapsed notch to play/pause via SMTC | |

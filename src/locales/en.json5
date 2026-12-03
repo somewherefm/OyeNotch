@@ -1048,5 +1048,19 @@
       sleep: "Sleep",
       alert: "Alert",
     },
+    sleepAfter: {
+      label: "Sleep after idle",
+      desc: "Minutes without keyboard or mouse input before the cat curls up to sleep (0 disables).",
+      unit: "min",
+    },
+    bubbles: {
+      label: "Speech bubbles",
+      desc: "Show occasional time-aware and mood-aware quips below the resting notch.",
+    },
+    customMessages: {
+      label: "Custom speech lines",
+      desc: "Optional lines mixed into the cat's speech bubbles (one per line).",
+      placeholder: "stay hydrated ~\nship it!",
+    },
   },
 }

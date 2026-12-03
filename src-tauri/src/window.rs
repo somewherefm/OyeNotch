@@ -154,6 +154,35 @@ pub fn is_maximized_active(app: AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+/// Milliseconds since the last keyboard or mouse input (`GetLastInputInfo`).
+#[tauri::command]
+pub fn get_idle_ms() -> u64 {
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::SystemInformation::GetTickCount;
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+
+        let mut info = LASTINPUTINFO {
+            cbSize: size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
+        let ok = unsafe { GetLastInputInfo(&mut info).as_bool() };
+        if !ok {
+            return 0;
+        }
+        let now = unsafe { GetTickCount() };
+        idle_elapsed_ms(now, info.dwTime)
+    }
+    #[cfg(not(windows))]
+    {
+        0
+    }
+}
+
+fn idle_elapsed_ms(now_tick: u32, last_input_tick: u32) -> u64 {
+    now_tick.wrapping_sub(last_input_tick) as u64
+}
+
 /// Rect in CSS pixels relative to the window's top-left corner.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct HitRect {
@@ -652,4 +681,16 @@ fn maximized_window_open(app: &AppHandle, island: &WebviewWindow) -> bool {
 #[cfg(not(windows))]
 fn maximized_window_open(_: &AppHandle, _: &WebviewWindow) -> bool {
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn computes_idle_elapsed_across_tick_wraparound() {
+        assert_eq!(idle_elapsed_ms(5_000, 1_500), 3_500);
+        // 32-bit GetTickCount wraps every ~49.7 days.
+        assert_eq!(idle_elapsed_ms(100, u32::MAX - 99), 200);
+    }
 }

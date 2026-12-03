@@ -28,4 +28,7 @@ export const system = defineMock({
 		{ kind: "button", label: "PiP returned", run: () => emitLocal("pip://return", null) },
 		{ kind: "button", label: "Recenter", run: () => emitLocal("island://recenter", null) },
 	],
+	commands: {
+		get_idle_ms: () => 0,
+	},
 });

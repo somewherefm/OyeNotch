@@ -959,5 +959,19 @@
       sleep: "Dormindo",
       alert: "Alerta",
     },
+    sleepAfter: {
+      label: "Dormir após inatividade",
+      desc: "Minutos sem teclado ou mouse até o gatinho tirar um cochilo (0 desativa).",
+      unit: "min",
+    },
+    bubbles: {
+      label: "Balões de fala",
+      desc: "Mostra frases curtas conforme o horário e o humor abaixo do notch.",
+    },
+    customMessages: {
+      label: "Frases personalizadas",
+      desc: "Linhas opcionais misturadas nos balões (uma por linha).",
+      placeholder: "beba água ~\nbora codar!",
+    },
   },
 }

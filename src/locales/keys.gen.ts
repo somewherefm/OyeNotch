@@ -650,4 +650,12 @@ export type MessageKey =
 	| "pet.pose.groom"
 	| "pet.pose.yawn"
 	| "pet.pose.sleep"
-	| "pet.pose.alert";
+	| "pet.pose.alert"
+	| "pet.sleepAfter.label"
+	| "pet.sleepAfter.desc"
+	| "pet.sleepAfter.unit"
+	| "pet.bubbles.label"
+	| "pet.bubbles.desc"
+	| "pet.customMessages.label"
+	| "pet.customMessages.desc"
+	| "pet.customMessages.placeholder";
