@@ -6,15 +6,15 @@ import { providerAction, useProvider } from "../../../core/bridge";
 import { useT } from "../../../core/i18n";
 import { type AntigravityState, PROVIDER } from "./useAntigravity";
 
-/** Antigravity Desktop exe path and live Desktop + CLI (`agy`) detection chips. */
+/** Antigravity CLI (`agy.exe`) path and live CLI + quota status chips. */
 export function AntigravitySettings() {
 	const state =
 		useProvider<
-			Pick<AntigravityState, "desktopAvailable" | "connected" | "cliAvailable" | "cliRunning" | "exe" | "defaultExe">
+			Pick<AntigravityState, "connected" | "quotaStale" | "cliAvailable" | "cliRunning" | "exe" | "defaultExe">
 		>(PROVIDER);
 	const t = useT();
 
-	// Empty or the default path: back to following the default install.
+	// Empty or the default path: back to auto-detecting `agy.exe`.
 	const save = (exe: string) => {
 		const path = exe.trim();
 		if (path === state?.exe) return;
@@ -25,17 +25,17 @@ export function AntigravitySettings() {
 		if (exe) save(exe);
 	};
 
-	const desktopLabel = state?.connected
-		? t("antigravity.integration.connected")
-		: state?.desktopAvailable
-			? t("antigravity.integration.found")
-			: t("antigravity.integration.missing");
-
 	const cliLabel = state?.cliRunning
 		? t("antigravity.integration.cliRunning")
 		: state?.cliAvailable
 			? t("antigravity.integration.cliFound")
 			: t("antigravity.integration.cliMissing");
+
+	const quotaLabel = state?.connected
+		? t("antigravity.integration.quotaLive")
+		: state?.quotaStale
+			? t("antigravity.integration.quotaCached")
+			: t("antigravity.integration.quotaUnavailable");
 
 	return (
 		<Block>
@@ -62,8 +62,8 @@ export function AntigravitySettings() {
 				</Button>
 			</form>
 			<Chips>
-				<Chip ok={!!state?.desktopAvailable}>{desktopLabel}</Chip>
 				<Chip ok={!!state?.cliAvailable}>{cliLabel}</Chip>
+				<Chip ok={!!state?.connected}>{quotaLabel}</Chip>
 			</Chips>
 		</Block>
 	);

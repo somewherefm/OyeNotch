@@ -1,17 +1,19 @@
 import { defineMock, provider } from "./kit";
 
-const ANTIGRAVITY_MODES = ["connected", "stale", "not-running", "service-unavailable", "not installed"] as const;
-type AntigravityMode = (typeof ANTIGRAVITY_MODES)[number];
+const QUOTA_MODES = ["connected", "stale", "fetching", "service-unavailable", "cli-not-found"] as const;
+type QuotaMode = (typeof QUOTA_MODES)[number];
 
 const CLI_STATES = ["default", "working", "done", "idle", "none"] as const;
 type CliState = (typeof CLI_STATES)[number];
 
-const DEFAULT_ANTIGRAVITY = String.raw`C:\Users\me\AppData\Local\Programs\Antigravity\Antigravity.exe`;
+const DEFAULT_CLI = String.raw`C:\Users\me\AppData\Local\agy\bin\agy.exe`;
 const now = Date.now();
 
 const antigravityLimits = [
-	{ id: "antigravity-0-5h", label: "Gemini Models", window: "5h", usedPct: 38, resetsAt: now + 2 * 3600_000 },
-	{ id: "antigravity-0-weekly", label: "Gemini Models", window: "weekly", usedPct: 12, resetsAt: now + 5 * 86400_000 },
+	{ id: "gemini-5h", label: "Gemini Models", window: "5h", usedPct: 26, resetsAt: now + 4 * 3600_000 },
+	{ id: "gemini-weekly", label: "Gemini Models", window: "weekly", usedPct: 28, resetsAt: now + 5 * 86400_000 },
+	{ id: "3p-5h", label: "Claude and GPT models", window: "5h", usedPct: 0, resetsAt: null },
+	{ id: "3p-weekly", label: "Claude and GPT models", window: "weekly", usedPct: 0, resetsAt: null },
 ];
 
 interface MockSession {
@@ -40,7 +42,7 @@ export const antigravitySessions: MockSession[] = [
 		lastEventAt: now,
 		model: "gemini-4-neon-high",
 		summary: null,
-		prompt: "Rework AI Agents panel for Antigravity only",
+		prompt: "Read Antigravity quota directly from agy CLI",
 	},
 	{
 		id: "ag-2",
@@ -57,17 +59,17 @@ export const antigravitySessions: MockSession[] = [
 	},
 ];
 
-let antigravityMode: AntigravityMode = "connected";
+let quotaMode: QuotaMode = "connected";
 let cliState: CliState = "default";
 
 export const antigravityState = provider("antigravity", {
 	available: true,
-	desktopAvailable: true,
 	cliAvailable: true,
 	cliRunning: true,
-	exe: DEFAULT_ANTIGRAVITY,
-	defaultExe: DEFAULT_ANTIGRAVITY,
+	exe: DEFAULT_CLI,
+	defaultExe: DEFAULT_CLI,
 	connected: true,
+	fetching: false,
 	error: null as string | null,
 	limits: antigravityLimits,
 	quotaUpdatedAt: now as number | null,
@@ -78,16 +80,18 @@ export const antigravityState = provider("antigravity", {
 	tokensToday: { input: 64_200, output: 18_400, cacheRead: 420_000, cacheWrite: 0, messages: 24 },
 });
 
-const setAntigravity = (mode: string) => {
-	antigravityMode = mode as AntigravityMode;
+const setQuotaMode = (mode: string) => {
+	quotaMode = mode as QuotaMode;
 	const connected = mode === "connected";
 	const stale = mode === "stale";
+	const fetching = mode === "fetching";
 	antigravityState.set((s) => ({
 		...s,
-		available: mode !== "not installed" || s.cliAvailable,
-		desktopAvailable: mode !== "not installed",
+		available: mode !== "cli-not-found",
+		cliAvailable: mode !== "cli-not-found",
 		connected,
-		error: connected || mode === "not installed" ? null : stale ? "not-running" : mode,
+		fetching,
+		error: mode === "cli-not-found" || mode === "service-unavailable" ? mode : null,
 		limits: connected || stale ? antigravityLimits : [],
 		quotaUpdatedAt: connected ? Date.now() : stale ? Date.now() - 42 * 60_000 : null,
 		quotaStale: stale,
@@ -121,7 +125,7 @@ export const antigravity = defineMock({
 	label: "Antigravity",
 	start: () => antigravityState.publish(),
 	controls: [
-		{ kind: "select", label: "Desktop", options: ANTIGRAVITY_MODES, value: () => antigravityMode, set: setAntigravity },
+		{ kind: "select", label: "Quota", options: QUOTA_MODES, value: () => quotaMode, set: setQuotaMode },
 		{ kind: "select", label: "CLI", options: CLI_STATES, value: () => cliState, set: setCliState },
 		{
 			kind: "button",
@@ -131,6 +135,7 @@ export const antigravity = defineMock({
 				antigravityState.set((s) => ({
 					...s,
 					connected: true,
+					fetching: false,
 					quotaStale: false,
 					quotaUpdatedAt: Date.now(),
 					limits: resetLimits,
@@ -142,11 +147,10 @@ export const antigravity = defineMock({
 	],
 	actions: {
 		antigravity: {
-			launch: () => setAntigravity("connected"),
 			refreshLimits: () => {},
 			openProject: () => {},
-			pickExe: () => String.raw`D:\Apps\Antigravity\Antigravity.exe`,
-			setExe: (exe) => antigravityState.set((s) => ({ ...s, exe: (exe as string | null) ?? DEFAULT_ANTIGRAVITY })),
+			pickExe: () => String.raw`D:\Tools\agy\agy.exe`,
+			setExe: (exe) => antigravityState.set((s) => ({ ...s, exe: (exe as string | null) ?? DEFAULT_CLI })),
 		},
 	},
 });

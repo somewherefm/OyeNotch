@@ -1,16 +1,18 @@
-//! Google Antigravity integration:
-//! - Read-only plan quota from the running Antigravity Desktop app's local language server
-//!   (CSRF token stays in-process and is never published to the UI).
-//! - Persists the last successful Desktop quota reading + timestamp (`antigravity-quota.json`)
-//!   so the UI can display it explicitly labelled as stale when the Desktop app is closed.
-//! - Read-only Antigravity CLI (`agy`) session, workspace, model, and today's token telemetry
-//!   from `~/.gemini/antigravity-cli/`. Never writes to `~/.gemini`.
+//! Google Antigravity CLI (`agy`) integration:
+//! - Live account quota via the first-party `agy usage --json` command on a dedicated
+//!   background thread (never blocks session polling, runs with `CREATE_NO_WINDOW` and
+//!   closed stdin).
+//! - Persists the last successful quota reading + timestamp (`antigravity-quota.json`)
+//!   so the UI shows it explicitly labelled `"as of HH:MM"` while fetching or offline.
+//! - Read-only CLI telemetry from `~/.gemini/antigravity-cli/` (`history.jsonl`,
+//!   `settings.json`, `brain/<id>/.system_generated/logs/transcript.jsonl`, and
+//!   `conversations/<id>.db-wal`) plus `processes_named("agy")`. Never writes to `~/.gemini`.
 
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use chrono::{DateTime, Local, TimeZone};
@@ -22,36 +24,31 @@ use super::{Provider, now_ms};
 use crate::hub::Hub;
 use crate::settings::Settings;
 
-/// Desktop quota poll cadence while connected.
-const CONNECTED_POLL: Duration = Duration::from_secs(60);
-/// Desktop quota poll cadence while disconnected (cheap: PowerShell only runs if a server PID exists).
-const DISCONNECTED_POLL: Duration = Duration::from_secs(15);
-/// Fast local CLI poll cadence while `agy` is running (file metadata / tail read only).
+/// Quota poll cadence while `agy` CLI is actively running.
+const QUOTA_ACTIVE_POLL: Duration = Duration::from_secs(120);
+/// Quota poll cadence while `agy` CLI is idle.
+const QUOTA_IDLE_POLL: Duration = Duration::from_secs(300);
+/// Fast local CLI session poll cadence while `agy` is running (pure file reads).
 const CLI_ACTIVE_POLL: Duration = Duration::from_secs(3);
-/// Slow local CLI poll cadence when `agy` is not running.
+/// Slow local CLI session poll cadence when `agy` is not running.
 const CLI_IDLE_POLL: Duration = Duration::from_secs(15);
+/// Timeout for a single `agy usage --json` subprocess call.
+const USAGE_CMD_TIMEOUT: Duration = Duration::from_secs(25);
+/// Minimum gap between on-demand `refreshLimits` triggers.
+const MANUAL_REFRESH_MIN_GAP: Duration = Duration::from_secs(30);
 /// How long a freshly-detected quota reset flag stays set for peek notifications.
 const LIMITS_RESET_VISIBLE_MS: u64 = 12_000;
 /// Unclosed CLI turns older than this drop from `working` to `idle` so crashes never stick.
 const CLI_WORKING_TIMEOUT_MS: u64 = 5 * 60_000;
 /// Finished CLI turns stay `done` for this long before dropping to `idle`.
 const CLI_DONE_WINDOW_MS: u64 = 10 * 60_000;
-/// Minimum interval between manual `refreshLimits` triggers.
-const MANUAL_REFRESH_MIN_GAP: Duration = Duration::from_secs(5);
 /// Tail size read from `history.jsonl` and `transcript.jsonl` for session state.
 const HISTORY_TAIL_BYTES: u64 = 256 * 1024;
 const TRANSCRIPT_TAIL_BYTES: u64 = 192 * 1024;
 
-/// Antigravity Desktop exe, `null` for the default install.
-const EXE_KEY: &str = "agents.antigravityExe";
+/// Optional custom `agy.exe` path (`null` for auto-detected default install).
+const CLI_EXE_KEY: &str = "agents.antigravityCliExe";
 const QUOTA_CACHE_FILE: &str = "antigravity-quota.json";
-const LANGUAGE_SERVERS: [&str; 2] = ["language_server_windows_x64", "language_server"];
-
-#[derive(Clone, Deserialize)]
-struct LocalServer {
-    port: u16,
-    csrf: String,
-}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -104,16 +101,6 @@ struct TokenTotals {
     messages: u64,
 }
 
-#[derive(Clone, Debug)]
-struct DesktopSnapshot {
-    available: bool,
-    connected: bool,
-    limits: Vec<LimitItem>,
-    quota_updated_at: Option<u64>,
-    quota_stale: bool,
-    error: Option<&'static str>,
-}
-
 #[derive(Default)]
 struct CachedTodayFile {
     day_key: String,
@@ -122,36 +109,64 @@ struct CachedTodayFile {
     totals: TokenTotals,
 }
 
+#[derive(Clone, Debug, Default)]
+struct QuotaSnapshot {
+    connected: bool,
+    fetching: bool,
+    limits: Vec<LimitItem>,
+    quota_updated_at: Option<u64>,
+    quota_stale: bool,
+    error: Option<&'static str>,
+}
+
 #[derive(Default)]
-struct DesktopState {
-    server: Option<LocalServer>,
+struct QuotaState {
     cached_quota: Option<CachedQuota>,
     quota_loaded: bool,
     limits_reset_at: Option<u64>,
-    last_check: Option<Instant>,
     last_manual_refresh: Option<Instant>,
-    last_snapshot: Option<DesktopSnapshot>,
+    refresh_requested: bool,
+    snapshot: QuotaSnapshot,
 }
 
-/// The default per-user Desktop install.
-fn default_executable() -> PathBuf {
+/// Default per-user `agy.exe` CLI install path.
+fn default_cli_executable() -> PathBuf {
     PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default())
-        .join("Programs")
-        .join("Antigravity")
-        .join("Antigravity.exe")
+        .join("agy")
+        .join("bin")
+        .join("agy.exe")
 }
 
-/// The exe set in the settings, else the default install.
-fn executable(hub: &Hub) -> PathBuf {
-    hub.app()
+/// Resolves `agy.exe`: user setting → running `agy` process → default install → `PATH`.
+fn cli_executable(hub: &Hub) -> PathBuf {
+    if let Some(custom) = hub
+        .app()
         .state::<Settings>()
-        .get(EXE_KEY)
+        .get(CLI_EXE_KEY)
         .and_then(|v| {
             v.as_str()
                 .filter(|s| !s.trim().is_empty())
                 .map(PathBuf::from)
         })
-        .unwrap_or_else(default_executable)
+    {
+        return custom;
+    }
+    if let Some(running) = super::process::find_exe("agy") {
+        return running;
+    }
+    let default = default_cli_executable();
+    if default.is_file() {
+        return default;
+    }
+    if let Some(path_var) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let candidate = dir.join("agy.exe");
+            if candidate.is_file() {
+                return candidate;
+            }
+        }
+    }
+    default
 }
 
 fn quota_cache_path(hub: &Hub) -> PathBuf {
@@ -183,122 +198,115 @@ fn cli_root() -> Option<PathBuf> {
     Some(PathBuf::from(home).join(".gemini").join("antigravity-cli"))
 }
 
-/// Language servers running from Antigravity's install folder, found by name in
-/// the process list: no other process is inspected.
-fn language_servers(exe: &Path) -> Vec<u32> {
-    let Some(dir) = exe.parent().map(|d| d.to_string_lossy().to_lowercase()) else {
-        return vec![];
-    };
-    LANGUAGE_SERVERS
-        .iter()
-        .flat_map(|stem| super::process::processes_named(stem))
-        .filter(|(_, path)| path.to_string_lossy().to_lowercase().starts_with(&dir))
-        .map(|(pid, _)| pid)
-        .take(8)
-        .collect()
-}
-
-/// Ports and CSRF tokens of these language servers (read from their command lines).
-#[cfg(windows)]
-fn discover(pids: &[u32]) -> Vec<LocalServer> {
-    use std::os::windows::process::CommandExt;
-    use std::process::{Command, Stdio};
-
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    const TIMEOUT: Duration = Duration::from_secs(8);
-    if pids.is_empty() {
-        return vec![];
-    }
-    let pids = pids
-        .iter()
-        .map(u32::to_string)
-        .collect::<Vec<_>>()
-        .join(",");
-    let script = format!(
-        r#"$ErrorActionPreference='Stop'; $items=@(); foreach($id in @({pids})) {{ $p=Get-CimInstance Win32_Process -Filter "ProcessId=$id"; if($p) {{ $csrf=[regex]::Match([string]$p.CommandLine,'--csrf_token[=\s]+([^\s"]+)').Groups[1].Value; if($csrf) {{ Get-NetTCPConnection -State Listen -OwningProcess $id -ErrorAction SilentlyContinue | Where-Object {{$_.LocalAddress -eq '127.0.0.1'}} | ForEach-Object {{ $items += @{{port=$_.LocalPort;csrf=$csrf}} }} }} }} }}; ConvertTo-Json -InputObject @($items) -Compress"#
-    );
-    let shell = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_default())
-        .join("System32/WindowsPowerShell/v1.0/powershell.exe");
-    let Ok(mut child) = Command::new(shell)
-        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
+/// Parses `agy usage --json` output into ordered `LimitItem`s (`5h` before `weekly`).
+fn parse_cli_usage_json(raw: &str) -> Vec<LimitItem> {
+    let Ok(payload) = serde_json::from_str::<Value>(raw.trim_start_matches('\u{feff}').trim())
     else {
         return vec![];
     };
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) if status.success() => break,
-            Ok(None) if started.elapsed() < TIMEOUT => {
-                std::thread::sleep(Duration::from_millis(100))
-            }
-            Ok(Some(_)) => return vec![],
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return vec![];
-            }
-        }
-    }
-    let mut output = String::new();
-    if let Some(stdout) = child.stdout.take() {
-        let _ = stdout.take(16 * 1024).read_to_string(&mut output);
-    }
-    serde_json::from_str::<Vec<LocalServer>>(output.trim_start_matches('\u{feff}').trim())
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|s| s.port > 0 && !s.csrf.is_empty())
-        .take(8)
-        .collect()
-}
-
-#[cfg(not(windows))]
-fn discover(_pids: &[u32]) -> Vec<LocalServer> {
-    vec![]
-}
-
-fn parse_limits(payload: &Value) -> Vec<LimitItem> {
     let Some(groups) = payload
-        .pointer("/response/groups")
+        .pointer("/command/data/groups")
         .and_then(Value::as_array)
     else {
         return vec![];
     };
-    let mut limits = vec![];
+
+    let mut limits = Vec::new();
     for (i, group) in groups.iter().take(8).enumerate() {
-        let label = group["displayName"]
+        let label = group["name"]
             .as_str()
+            .or_else(|| group["displayName"].as_str())
             .unwrap_or("Antigravity")
             .to_string();
         let Some(buckets) = group["buckets"].as_array() else {
             continue;
         };
+
+        let mut group_items = Vec::new();
         for bucket in buckets.iter().take(8) {
-            let Some(remaining) = bucket["remainingFraction"]
+            let Some(remaining) = bucket["remaining_fraction"]
                 .as_f64()
+                .or_else(|| bucket["remainingFraction"].as_f64())
                 .filter(|r| (0.0..=1.0).contains(r))
             else {
                 continue;
             };
             let window = bucket["window"].as_str().unwrap_or("quota").to_string();
-            let resets_at = bucket["resetTime"]
+            let id = bucket["id"]
                 .as_str()
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .unwrap_or_else(|| format!("antigravity-{i}-{window}"));
+            let resets_at = bucket["reset_time"]
+                .as_str()
+                .or_else(|| bucket["resetTime"].as_str())
                 .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
-                .map(|d| d.timestamp_millis());
-            limits.push(LimitItem {
-                id: format!("antigravity-{i}-{window}"),
+                .map(|d| d.timestamp_millis())
+                // `agy usage` emits `1970-01-01T00:00:00Z` for untouched 100%-remaining buckets.
+                .filter(|&ms| ms > 0);
+            group_items.push(LimitItem {
+                id,
                 label: label.clone(),
                 window,
-                used_pct: (1.0 - remaining) * 100.0,
+                used_pct: ((1.0 - remaining) * 100.0).clamp(0.0, 100.0),
                 resets_at,
             });
         }
+        // Order `5h` before `weekly` inside each group so session limits appear first.
+        group_items.sort_by_key(|item| match item.window.as_str() {
+            "5h" => 0,
+            "weekly" => 1,
+            _ => 2,
+        });
+        limits.extend(group_items);
     }
     limits
+}
+
+/// Runs `agy.exe usage --json` with closed stdin, no console window, and a strict timeout.
+fn fetch_cli_quota(exe: &Path) -> Option<Vec<LimitItem>> {
+    use std::process::{Command, Stdio};
+
+    if !exe.is_file() {
+        return None;
+    }
+
+    let mut cmd = Command::new(exe);
+    cmd.args(["usage", "--json"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let mut child = cmd.spawn().ok()?;
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => break,
+            Ok(None) if started.elapsed() < USAGE_CMD_TIMEOUT => {
+                std::thread::sleep(Duration::from_millis(120));
+            }
+            Ok(Some(_)) => return None,
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
+
+    let mut output = String::new();
+    if let Some(stdout) = child.stdout.take() {
+        let _ = stdout.take(512 * 1024).read_to_string(&mut output);
+    }
+    let limits = parse_cli_usage_json(&output);
+    (!limits.is_empty()).then_some(limits)
 }
 
 /// Detects whether any previously used limit bucket just rolled over / reset.
@@ -313,35 +321,6 @@ fn detect_limits_reset(prev: &[LimitItem], next: &[LimitItem]) -> bool {
             dropped || rolled
         })
     })
-}
-
-/// The server's quota limits; `None` when it can't be read or has none.
-fn quota(server: &LocalServer) -> Option<Vec<LimitItem>> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .proxy(None)
-        .max_redirects(0)
-        .timeout_global(Some(Duration::from_secs(3)))
-        .build()
-        .into();
-    let url = format!(
-        "http://127.0.0.1:{}/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary",
-        server.port
-    );
-    let mut response = agent
-        .post(&url)
-        .header("x-codeium-csrf-token", &server.csrf)
-        .header("Connect-Protocol-Version", "1")
-        .header("Content-Type", "application/json")
-        .send(b"{}")
-        .ok()?;
-    let body = response
-        .body_mut()
-        .with_config()
-        .limit(512 * 1024)
-        .read_to_string()
-        .ok()?;
-    let limits = parse_limits(&serde_json::from_str(&body).ok()?);
-    (!limits.is_empty()).then_some(limits)
 }
 
 // ---------------------------------------------------------------------------
@@ -457,7 +436,11 @@ fn clean_preview(raw: &str, max_chars: usize) -> Option<String> {
     let line = raw
         .lines()
         .map(str::trim)
-        .find(|l| !l.is_empty() && !l.starts_with("<USER_REQUEST>") && !l.starts_with("</USER_REQUEST>"))
+        .find(|l| {
+            !l.is_empty()
+                && !l.starts_with("<USER_REQUEST>")
+                && !l.starts_with("</USER_REQUEST>")
+        })
         .unwrap_or("")
         .trim_start_matches("# ")
         .trim_start_matches("## ")
@@ -785,7 +768,6 @@ fn read_cli_snapshot(token_cache: &mut HashMap<PathBuf, CachedTodayFile>) -> Cli
     let configured_model = read_cli_settings_model(&root);
     let history = parse_history(&root);
 
-    // Candidate conversations: recent entries from history.jsonl + any recently written brain transcripts.
     let mut candidates: HashMap<String, u64> = HashMap::new();
     for (id, h) in &history {
         candidates.insert(id.clone(), h.timestamp);
@@ -823,7 +805,8 @@ fn read_cli_snapshot(token_cache: &mut HashMap<PathBuf, CachedTodayFile>) -> Cli
         let wal_path = root.join("conversations").join(format!("{id}.db-wal"));
         let transcript_mtime = file_mtime_ms(&transcript_path).unwrap_or(0);
         let wal_mtime = file_mtime_ms(&wal_path).unwrap_or(0);
-        let parsed = parse_transcript_lines(&read_tail_lines(&transcript_path, TRANSCRIPT_TAIL_BYTES));
+        let parsed =
+            parse_transcript_lines(&read_tail_lines(&transcript_path, TRANSCRIPT_TAIL_BYTES));
 
         let last_event_at = parsed
             .as_ref()
@@ -921,137 +904,142 @@ fn read_cli_snapshot(token_cache: &mut HashMap<PathBuf, CachedTodayFile>) -> Cli
 #[derive(Default)]
 pub struct AntigravityProvider {
     hub: OnceLock<Arc<Hub>>,
-    desktop: Mutex<DesktopState>,
+    quota: Mutex<QuotaState>,
+    quota_wake: Condvar,
     token_cache: Mutex<HashMap<PathBuf, CachedTodayFile>>,
 }
 
 impl AntigravityProvider {
-    fn refresh_desktop(&self, hub: &Hub, force: bool) -> DesktopSnapshot {
-        let exe = executable(hub);
+    /// Ensures persisted cache is loaded once so startup immediately has last known quota.
+    fn ensure_quota_loaded(&self, hub: &Hub) {
         let cache_path = quota_cache_path(hub);
-
-        let (cached_server, should_poll, existing_snapshot) = {
-            let mut st = self.desktop.lock().unwrap();
-            if !st.quota_loaded {
-                st.cached_quota = load_cached_quota(&cache_path);
-                st.quota_loaded = true;
-            }
-            let due = force
-                || match (&st.last_check, &st.last_snapshot) {
-                    (None, _) => true,
-                    (Some(at), Some(snap)) => {
-                        let gap = if snap.connected {
-                            CONNECTED_POLL
-                        } else {
-                            DISCONNECTED_POLL
-                        };
-                        at.elapsed() >= gap
-                    }
-                    (Some(at), None) => at.elapsed() >= DISCONNECTED_POLL,
-                };
-            (st.server.clone(), due, st.last_snapshot.clone())
-        };
-
-        if !should_poll && let Some(snap) = existing_snapshot {
-            return snap;
+        let mut st = self.quota.lock().unwrap();
+        if st.quota_loaded {
+            return;
         }
-
-        let mut pids = None;
-        let found = cached_server
-            .and_then(|s| quota(&s).map(|limits| (s, limits)))
-            .or_else(|| {
-                discover(pids.insert(language_servers(&exe)))
-                    .into_iter()
-                    .find_map(|s| quota(&s).map(|limits| (s, limits)))
-            });
-
-        let connected = found.is_some();
-        let running = connected || pids.is_some_and(|p| !p.is_empty());
-        let (server, live_limits) = found.unzip();
-        let now = now_ms();
-
-        let mut st = self.desktop.lock().unwrap();
-        st.server = server;
-        st.last_check = Some(Instant::now());
-
-        let snapshot = if let Some(limits) = live_limits {
-            if let Some(prev) = &st.cached_quota
-                && detect_limits_reset(&prev.limits, &limits)
-            {
-                st.limits_reset_at = Some(now);
-            }
-            let fresh_cache = CachedQuota {
-                limits: limits.clone(),
-                updated_at: now,
-            };
-            save_cached_quota(&cache_path, &fresh_cache);
-            st.cached_quota = Some(fresh_cache);
-            DesktopSnapshot {
-                available: true,
-                connected: true,
-                limits,
-                quota_updated_at: Some(now),
-                quota_stale: false,
-                error: None,
-            }
-        } else {
-            let (limits, quota_updated_at, quota_stale) = match &st.cached_quota {
-                Some(cached) => (cached.limits.clone(), Some(cached.updated_at), true),
-                None => (vec![], None, false),
-            };
-            DesktopSnapshot {
-                available: running || exe.is_file(),
+        st.quota_loaded = true;
+        if let Some(cached) = load_cached_quota(&cache_path) {
+            st.snapshot = QuotaSnapshot {
                 connected: false,
-                limits,
-                quota_updated_at,
-                quota_stale,
-                error: Some(if running {
-                    "service-unavailable"
-                } else {
-                    "not-running"
-                }),
-            }
-        };
-
-        st.last_snapshot = Some(snapshot.clone());
-        snapshot
+                fetching: true,
+                limits: cached.limits.clone(),
+                quota_updated_at: Some(cached.updated_at),
+                quota_stale: true,
+                error: None,
+            };
+            st.cached_quota = Some(cached);
+        }
     }
 
-    /// Publishes combined Desktop + CLI state; returns whether CLI is actively running.
-    fn publish(&self, hub: &Hub, force_desktop: bool) -> bool {
-        let exe = executable(hub);
-        let desktop = self.refresh_desktop(hub, force_desktop);
+    /// Runs `agy usage --json` on the dedicated quota thread and updates `self.quota`.
+    fn poll_quota_once(&self, hub: &Hub) {
+        self.ensure_quota_loaded(hub);
+        let exe = cli_executable(hub);
+        let cache_path = quota_cache_path(hub);
+
+        if !exe.is_file() {
+            let mut st = self.quota.lock().unwrap();
+            let (limits, updated_at, stale) = match &st.cached_quota {
+                Some(c) => (c.limits.clone(), Some(c.updated_at), true),
+                None => (vec![], None, false),
+            };
+            st.snapshot = QuotaSnapshot {
+                connected: false,
+                fetching: false,
+                limits,
+                quota_updated_at: updated_at,
+                quota_stale: stale,
+                error: Some("cli-not-found"),
+            };
+            drop(st);
+            self.publish(hub);
+            return;
+        }
+
+        {
+            let mut st = self.quota.lock().unwrap();
+            st.snapshot.fetching = true;
+        }
+
+        let live = fetch_cli_quota(&exe);
+        let now = now_ms();
+
+        {
+            let mut st = self.quota.lock().unwrap();
+            if let Some(limits) = live {
+                if let Some(prev) = &st.cached_quota
+                    && detect_limits_reset(&prev.limits, &limits)
+                {
+                    st.limits_reset_at = Some(now);
+                }
+                let fresh_cache = CachedQuota {
+                    limits: limits.clone(),
+                    updated_at: now,
+                };
+                save_cached_quota(&cache_path, &fresh_cache);
+                st.cached_quota = Some(fresh_cache);
+                st.snapshot = QuotaSnapshot {
+                    connected: true,
+                    fetching: false,
+                    limits,
+                    quota_updated_at: Some(now),
+                    quota_stale: false,
+                    error: None,
+                };
+            } else {
+                let (limits, updated_at, stale) = match &st.cached_quota {
+                    Some(c) => (c.limits.clone(), Some(c.updated_at), true),
+                    None => (vec![], None, false),
+                };
+                st.snapshot = QuotaSnapshot {
+                    connected: false,
+                    fetching: false,
+                    limits,
+                    quota_updated_at: updated_at,
+                    quota_stale: stale,
+                    error: Some("service-unavailable"),
+                };
+            }
+        }
+        self.publish(hub);
+    }
+
+    /// Publishes combined CLI sessions + CLI quota state; returns whether `agy` is running.
+    fn publish(&self, hub: &Hub) -> bool {
+        self.ensure_quota_loaded(hub);
+        let exe = cli_executable(hub);
+        let cli_bin_found = exe.is_file();
         let cli = {
             let mut cache = self.token_cache.lock().unwrap();
             read_cli_snapshot(&mut cache)
         };
         let now = now_ms();
-        let limits_reset_at = {
-            let mut st = self.desktop.lock().unwrap();
+        let (quota_snap, limits_reset_at) = {
+            let mut st = self.quota.lock().unwrap();
             if st
                 .limits_reset_at
                 .is_some_and(|at| now.saturating_sub(at) > LIMITS_RESET_VISIBLE_MS)
             {
                 st.limits_reset_at = None;
             }
-            st.limits_reset_at
+            (st.snapshot.clone(), st.limits_reset_at)
         };
 
         hub.publish(
             self.id(),
             json!({
-                "available": desktop.available || cli.available || !desktop.limits.is_empty(),
-                "desktopAvailable": desktop.available,
-                "cliAvailable": cli.available,
+                "available": cli.available || cli_bin_found || !quota_snap.limits.is_empty(),
+                "cliAvailable": cli.available || cli_bin_found,
                 "cliRunning": cli.running,
                 "exe": exe,
-                "defaultExe": default_executable(),
-                "connected": desktop.connected,
-                "limits": desktop.limits,
-                "quotaUpdatedAt": desktop.quota_updated_at,
-                "quotaStale": desktop.quota_stale,
+                "defaultExe": default_cli_executable(),
+                "connected": quota_snap.connected,
+                "fetching": quota_snap.fetching,
+                "limits": quota_snap.limits,
+                "quotaUpdatedAt": quota_snap.quota_updated_at,
+                "quotaStale": quota_snap.quota_stale,
                 "limitsResetAt": limits_reset_at,
-                "error": desktop.error,
+                "error": quota_snap.error,
                 "model": cli.model,
                 "sessions": cli.sessions,
                 "tokensToday": cli.tokens_today,
@@ -1068,11 +1056,13 @@ impl Provider for AntigravityProvider {
 
     fn start(self: Arc<Self>, hub: Arc<Hub>) {
         let _ = self.hub.set(hub.clone());
+
+        // Fast thread: pure local file telemetry (sessions, activity, tokens today).
+        let fast_self = self.clone();
+        let fast_hub = hub.clone();
         std::thread::spawn(move || {
-            let mut first = true;
             loop {
-                let cli_running = self.publish(&hub, first);
-                first = false;
+                let cli_running = fast_self.publish(&fast_hub);
                 std::thread::sleep(if cli_running {
                     CLI_ACTIVE_POLL
                 } else {
@@ -1080,55 +1070,63 @@ impl Provider for AntigravityProvider {
                 });
             }
         });
+
+        // Dedicated quota thread: runs `agy usage --json` without blocking session updates.
+        std::thread::spawn(move || {
+            loop {
+                self.poll_quota_once(&hub);
+                let cli_running = !super::process::processes_named("agy").is_empty();
+                let wait = if cli_running {
+                    QUOTA_ACTIVE_POLL
+                } else {
+                    QUOTA_IDLE_POLL
+                };
+                let mut st = self.quota.lock().unwrap();
+                let (mut guard, _) = self
+                    .quota_wake
+                    .wait_timeout_while(st, wait, |s| !s.refresh_requested)
+                    .unwrap();
+                guard.refresh_requested = false;
+                st = guard;
+                drop(st);
+            }
+        });
     }
 
     fn action(&self, action: &str, payload: Value) -> Result<Value, String> {
         let hub = self.hub.get().ok_or("antigravity: not started")?;
         match action {
-            "pickExe" => {
-                Ok(crate::dialog::pick_file("Antigravity", "*.exe")
-                    .map_or(Value::Null, Value::String))
-            }
-            // A new exe path (`null` or empty: the default install).
+            "pickExe" => Ok(
+                crate::dialog::pick_file("Antigravity CLI (agy.exe)", "*.exe")
+                    .map_or(Value::Null, Value::String),
+            ),
+            // A new `agy.exe` path (`null` or empty: auto-detect default install).
             "setExe" => {
                 let exe = payload.as_str().map(str::trim).filter(|s| !s.is_empty());
                 crate::settings::set(
                     hub.app(),
-                    EXE_KEY,
+                    CLI_EXE_KEY,
                     exe.map_or(Value::Null, |s| Value::String(s.into())),
                 );
                 {
-                    let mut st = self.desktop.lock().unwrap();
-                    st.server = None;
-                    st.last_check = None;
+                    let mut st = self.quota.lock().unwrap();
+                    st.refresh_requested = true;
                 }
-                self.publish(hub, true);
+                self.quota_wake.notify_one();
+                self.publish(hub);
                 Ok(Value::Null)
             }
             "refreshLimits" => {
-                let allowed = {
-                    let mut st = self.desktop.lock().unwrap();
-                    let ok = st
-                        .last_manual_refresh
-                        .is_none_or(|at| at.elapsed() >= MANUAL_REFRESH_MIN_GAP);
-                    if ok {
-                        st.last_manual_refresh = Some(Instant::now());
-                    }
-                    ok
-                };
-                if allowed {
-                    self.publish(hub, true);
+                let mut st = self.quota.lock().unwrap();
+                let ok = st
+                    .last_manual_refresh
+                    .is_none_or(|at| at.elapsed() >= MANUAL_REFRESH_MIN_GAP);
+                if ok {
+                    st.last_manual_refresh = Some(Instant::now());
+                    st.refresh_requested = true;
+                    drop(st);
+                    self.quota_wake.notify_one();
                 }
-                Ok(Value::Null)
-            }
-            "launch" => {
-                let exe = executable(hub);
-                if !exe.is_file() {
-                    return Err(format!("Antigravity not found at {}", exe.display()));
-                }
-                std::process::Command::new(exe)
-                    .spawn()
-                    .map_err(|e| format!("couldn't start Antigravity: {e}"))?;
                 Ok(Value::Null)
             }
             "openProject" => {
@@ -1158,41 +1156,88 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_remaining_fractions_and_reset_dates() {
-        let data = json!({"response":{"groups":[{"displayName":"Gemini Models","buckets":[{"window":"5h","remainingFraction":0.75,"resetTime":"2026-11-03T08:22:05Z"},{"window":"weekly","remainingFraction":0.4}]}]}});
-        let limits = parse_limits(&data);
-        assert_eq!(limits.len(), 2);
-        assert_eq!(limits[0].used_pct, 25.0);
-        assert_eq!(limits[0].label, "Gemini Models");
+    fn parses_agy_usage_json_with_5h_first_and_filters_epoch_resets() {
+        let raw = json!({
+            "status": "SUCCESS",
+            "command": {
+                "name": "usage",
+                "data": {
+                    "groups": [
+                        {
+                            "name": "Gemini Models",
+                            "buckets": [
+                                {
+                                    "id": "gemini-weekly",
+                                    "window": "weekly",
+                                    "remaining_fraction": 0.72,
+                                    "reset_time": "2026-12-08T06:26:49Z"
+                                },
+                                {
+                                    "id": "gemini-5h",
+                                    "window": "5h",
+                                    "remaining_fraction": 0.75,
+                                    "reset_time": "2026-12-03T06:23:26Z"
+                                }
+                            ]
+                        },
+                        {
+                            "name": "Claude and GPT models",
+                            "buckets": [
+                                {
+                                    "id": "3p-5h",
+                                    "window": "5h",
+                                    "remaining_fraction": 1.0,
+                                    "reset_time": "1970-01-01T00:00:00Z"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        })
+        .to_string();
+
+        let limits = parse_cli_usage_json(&raw);
+        assert_eq!(limits.len(), 3);
+        // `5h` sorted ahead of `weekly` inside Gemini Models.
+        assert_eq!(limits[0].id, "gemini-5h");
+        assert!((limits[0].used_pct - 25.0).abs() < 0.01);
         assert!(limits[0].resets_at.unwrap() > 0);
-        assert_eq!(limits[1].resets_at, None);
+        assert_eq!(limits[1].id, "gemini-weekly");
+        assert!((limits[1].used_pct - 28.0).abs() < 0.01);
+        // Epoch `1970-01-01T00:00:00Z` filtered to None.
+        assert_eq!(limits[2].id, "3p-5h");
+        assert_eq!(limits[2].used_pct, 0.0);
+        assert_eq!(limits[2].resets_at, None);
     }
 
     #[test]
-    fn skips_out_of_range_and_missing_fractions() {
-        let data = json!({"response":{"groups":[{"buckets":[{"remainingFraction":2.0},{"window":"5h"}]}]}});
-        assert!(parse_limits(&data).is_empty());
-        assert!(parse_limits(&json!({})).is_empty());
+    fn skips_invalid_or_out_of_range_usage_json() {
+        let bad = json!({"command":{"data":{"groups":[{"buckets":[{"remaining_fraction":2.0},{"window":"5h"}]}]}}})
+            .to_string();
+        assert!(parse_cli_usage_json(&bad).is_empty());
+        assert!(parse_cli_usage_json("{}").is_empty());
+        assert!(parse_cli_usage_json("not json").is_empty());
     }
 
     #[test]
     fn detects_quota_reset_drop_and_rollover() {
         let prev = vec![LimitItem {
-            id: "antigravity-0-5h".into(),
+            id: "gemini-5h".into(),
             label: "Gemini Models".into(),
             window: "5h".into(),
             used_pct: 64.0,
             resets_at: Some(1_700_000_000_000),
         }];
         let reset = vec![LimitItem {
-            id: "antigravity-0-5h".into(),
+            id: "gemini-5h".into(),
             label: "Gemini Models".into(),
             window: "5h".into(),
             used_pct: 0.0,
             resets_at: Some(1_700_018_000_000),
         }];
         let normal = vec![LimitItem {
-            id: "antigravity-0-5h".into(),
+            id: "gemini-5h".into(),
             label: "Gemini Models".into(),
             window: "5h".into(),
             used_pct: 68.0,
@@ -1208,10 +1253,10 @@ mod tests {
         let path = dir.join(QUOTA_CACHE_FILE);
         let sample = CachedQuota {
             limits: vec![LimitItem {
-                id: "antigravity-0-5h".into(),
+                id: "gemini-5h".into(),
                 label: "Gemini Models".into(),
                 window: "5h".into(),
-                used_pct: 32.5,
+                used_pct: 26.3,
                 resets_at: Some(1_796_280_000_000),
             }],
             updated_at: 1_796_260_000_000,

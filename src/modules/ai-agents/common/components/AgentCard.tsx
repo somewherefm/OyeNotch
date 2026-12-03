@@ -53,7 +53,7 @@ export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; sn
 				{snapshot.limits.length && (!snapshot.quotaStale || staleLabel) ? (
 					<button
 						type="button"
-						className="-m-1.5 flex w-[calc(100%+12px)] flex-col gap-2.5 rounded-[10px] p-1.5 text-left transition-[background] duration-200 enabled:hover:bg-white/5 disabled:cursor-default"
+						className="-m-1.5 flex w-[calc(100%+12px)] flex-col gap-2 rounded-[10px] p-1.5 text-left transition-[background] duration-200 enabled:hover:bg-white/5 disabled:cursor-default"
 						disabled={!agent.usageUrl}
 						onClick={(e) => {
 							e.stopPropagation();

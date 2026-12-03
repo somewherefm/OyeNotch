@@ -1,7 +1,7 @@
 /**
- * Google Antigravity: live plan quota from the Desktop app's local language server
- * (with labelled stale persistence when Desktop is closed) plus live Antigravity CLI
- * (`agy`) sessions, workspaces, model, and today's token totals.
+ * Google Antigravity CLI (`agy`): live plan quota via `agy usage --json`
+ * (with labelled stale persistence when fetching or offline) plus live CLI
+ * sessions, workspaces, model, and today's token totals.
  * Backend: `src-tauri/src/providers/antigravity.rs`.
  */
 import { providerAction } from "../../../core/bridge";
@@ -16,7 +16,6 @@ export const antigravityAgent: AgentDefinition = {
 	color: "#c4a7e7",
 	Icon: AntigravityIcon,
 	useAgent: useAntigravity,
-	openApp: () => providerAction(PROVIDER, "launch"),
 	openSession: (session) => {
 		if (session.cwd) void providerAction(PROVIDER, "openProject", session.cwd).catch(console.error);
 	},

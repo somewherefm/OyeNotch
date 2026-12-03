@@ -24,14 +24,14 @@ interface RawCliSession {
 /** Mirrors the state published by `src-tauri/src/providers/antigravity.rs`. */
 export interface AntigravityState {
 	available: boolean;
-	desktopAvailable: boolean;
 	cliAvailable: boolean;
 	cliRunning: boolean;
-	/** The Desktop exe in use (the setting, else `defaultExe`). */
+	/** The `agy.exe` path in use (the setting, running process, or `defaultExe`). */
 	exe: string;
 	defaultExe: string;
 	connected: boolean;
-	error: "not-running" | "service-unavailable" | null;
+	fetching: boolean;
+	error: "cli-not-found" | "service-unavailable" | null;
 	limits: (UsageLimit & { window: string })[];
 	quotaUpdatedAt: number | null;
 	quotaStale: boolean;
@@ -43,10 +43,9 @@ export interface AntigravityState {
 
 export const PROVIDER = "antigravity";
 
-const launch = () => providerAction(PROVIDER, "launch");
 const refreshLimits = () => void providerAction(PROVIDER, "refreshLimits").catch(() => {});
 
-/** Combined Antigravity Desktop quota + live Antigravity CLI (`agy`) sessions and tokens. */
+/** Antigravity CLI (`agy`) live quota, sessions, workspaces, model, and today's tokens. */
 export function useAntigravity(): AgentSnapshot {
 	const state = useProvider<AntigravityState>(PROVIDER);
 	const t = useT();
@@ -83,21 +82,14 @@ export function useAntigravity(): AgentSnapshot {
 		})),
 	];
 
-	const setup =
-		state.error === "not-running" && state.desktopAvailable
-			? {
-					message: state.quotaStale ? t("antigravity.notRunningStale") : t("antigravity.notRunning"),
-					actionLabel: t("antigravity.launch"),
-					action: launch,
-				}
-			: undefined;
-
 	const limitsHint =
-		state.error === "service-unavailable"
-			? t("antigravity.serviceUnavailable")
-			: !state.desktopAvailable
-				? t("antigravity.desktopNotInstalled")
-				: undefined;
+		state.fetching && limits.length === 0
+			? t("antigravity.loadingQuota")
+			: state.error === "cli-not-found"
+				? t("antigravity.cliNotFound")
+				: state.error === "service-unavailable"
+					? t("antigravity.serviceUnavailable")
+					: undefined;
 
 	return {
 		available: state.available,
@@ -110,11 +102,10 @@ export function useAntigravity(): AgentSnapshot {
 		tokensToday: state.tokensToday ?? undefined,
 		metricsHint: state.cliAvailable ? t("antigravity.noTokensToday") : t("antigravity.metricsUnavailable"),
 		model: state.model,
-		setup,
 	};
 }
 
-/** Pseudo-session so the island peeks when Desktop plan limits reset. */
+/** Pseudo-session so the island peeks when plan limits reset. */
 function limitsResetSession(t: Translate, at: number): AgentSession {
 	return { id: `limits-reset-${at}`, title: t("agents.status.limitsReset"), status: "limitsReset", lastEventAt: at };
 }

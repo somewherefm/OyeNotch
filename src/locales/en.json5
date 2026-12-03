@@ -376,14 +376,12 @@
   },
 
   antigravity: {
-    notRunning: "Open Antigravity Desktop and sign in to see live plan quota.",
-    notRunningStale: "Desktop app closed — showing last quota.",
-    desktopNotInstalled: "Antigravity Desktop not found — plan quota requires the Desktop app.",
-    launch: "Open Antigravity",
-    serviceUnavailable: "Antigravity is starting or its quota couldn't be read. Retrying automatically.",
+    loadingQuota: "Reading quota via agy usage…",
+    cliNotFound: "Antigravity CLI (agy.exe) not found — set its path in Settings.",
+    serviceUnavailable: "Couldn't read quota from agy usage. Retrying automatically.",
     metricsUnavailable: "Antigravity CLI not detected for token statistics.",
     noTokensToday: "No Antigravity CLI activity today yet.",
-    // {time}: local HH:MM (or short date + HH:MM) of the last live Desktop quota reading
+    // {time}: local HH:MM (or short date + HH:MM) of the last live quota reading
     staleAsOf: "as of {time}",
     window: {
       fiveHour: "5h",
@@ -391,15 +389,15 @@
       quota: "Quota",
     },
     integration: {
-      title: "Integration",
-      desc: "Plan quota read from the running Desktop app (persisted with timestamp when closed), plus live CLI sessions from ~/.gemini/antigravity-cli.",
+      title: "Antigravity CLI (agy.exe)",
+      desc: "Plan quota read directly from `agy usage --json` (persisted with timestamp when offline), plus live sessions and tokens from ~/.gemini/antigravity-cli.",
       choose: "Browse…",
-      connected: "Desktop connected",
-      found: "Desktop found",
-      missing: "Desktop not found at this path",
       cliRunning: "CLI running",
       cliFound: "CLI detected",
       cliMissing: "CLI not found",
+      quotaLive: "Quota live",
+      quotaCached: "Quota cached",
+      quotaUnavailable: "Quota unavailable",
     },
   },
 

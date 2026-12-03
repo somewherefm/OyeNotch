@@ -58,9 +58,8 @@ export const aiAgentsModule: IslandModule = {
 			.filter((s) => s.session.status !== "idle" || now - s.session.lastEventAt < RECENT_MS)
 			.slice(0, 4);
 
-		// Extra height when multiple quota bars + stale CTA sit together in the card.
-		const extraLimits = Math.max(0, snapshot.limits.length - 1) * 34;
-		const hasStaleCta = !!(snapshot.quotaStale && snapshot.setup && snapshot.limits.length);
+		// Extra height when multiple quota bars sit in the left card.
+		const extraLimits = Math.max(0, snapshot.limits.length - 2) * 34;
 
 		return {
 			active: !!hot,
@@ -74,7 +73,7 @@ export const aiAgentsModule: IslandModule = {
 			expanded: <AgentsPanel agent={antigravityAgent} snapshot={snapshot} sessions={recent} />,
 			expandedSize: {
 				width: 600,
-				height: Math.min(520, 232 + Math.max(1, recent.length) * 30 + extraLimits + (hasStaleCta ? 32 : 0)),
+				height: Math.min(520, 248 + Math.max(1, recent.length) * 30 + extraLimits),
 			},
 			// Peek when a turn just finished or plan limits reset (each is a setting).
 			activityKey:
