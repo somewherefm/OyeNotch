@@ -156,13 +156,13 @@ export const layoutSettings = {
 	pinned: {
 		key: "island.pinned",
 		label: "layout.pinned",
-		default: ["music", "ai-agents", "ask", "notifications", "clipboard", "monitor", "clock"],
+		default: ["ai-agents", "clipboard", "clock", "music", "monitor"],
 	} satisfies SettingDef<string[]>,
-	/** Module ids kept in the tab bar even when they have nothing to show (e.g. an empty shelf). */
+	/** Module ids kept in the tab bar even when they have nothing to show (e.g. an empty clipboard). */
 	pinnedAlways: {
 		key: "island.pinnedAlways",
 		label: "layout.pinned",
-		default: [] as string[],
+		default: ["clipboard"] as string[],
 	} satisfies SettingDef<string[]>,
 };
 

@@ -70,9 +70,13 @@ export function useIslandController(modules: IslandModule[]) {
 		forcedId ??
 		(mode === "peek"
 			? peekId
-			: (openTab ?? primary?.module.id ?? entries.find((e) => !e.view.hidden)?.module.id ?? null));
+			: (openTab ??
+				(primary && !primary.module.backgroundOnly ? primary.module.id : undefined) ??
+				entries.find((e) => !e.view.hidden && !e.module.backgroundOnly)?.module.id ??
+				null));
 	const focused = entries.find((e) => e.module.id === focusedId);
 	const tabs = tabBar(entries, settings, focusedId);
+	const launcherEntries = entries.filter((e) => !e.module.backgroundOnly);
 
 	/** A tab picked by the user: the island may shrink away from the pointer. */
 	const selectTab = useCallback(
@@ -117,6 +121,7 @@ export function useIslandController(modules: IslandModule[]) {
 
 	return {
 		entries,
+		launcherEntries,
 		tabs,
 		launcher: mode === "expanded" && focusedId === LAUNCHER,
 		mode,
@@ -232,17 +237,18 @@ function islandMode(s: {
 
 /**
  * Tab bar: the pinned modules that aren't hidden (empty), those pinned "even
- * when empty", any busy one, and the focused one. Everything enabled is in the
- * launcher.
+ * when empty", any busy one, and the focused one. Background-only engines
+ * (such as `activities`) never sit in the tab bar or launcher.
  */
 function tabBar(entries: ModuleEntry[], settings: Settings, focusedId: string | null) {
 	const pinned = readSetting(settings, layoutSettings.pinned);
 	const pinnedAlways = readSetting(settings, layoutSettings.pinnedAlways);
 	return entries.filter(
 		(e) =>
-			pinnedAlways.includes(e.module.id) ||
-			(!e.view.hidden && (pinned.includes(e.module.id) || e.view.active)) ||
-			e.module.id === focusedId,
+			!e.module.backgroundOnly &&
+			(pinnedAlways.includes(e.module.id) ||
+				(!e.view.hidden && (pinned.includes(e.module.id) || e.view.active)) ||
+				e.module.id === focusedId),
 	);
 }
 

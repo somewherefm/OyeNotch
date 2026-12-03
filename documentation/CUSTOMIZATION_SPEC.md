@@ -169,31 +169,31 @@ Source: `src/core/settings.ts`
 ## 7. Built-in Modules Inventory (All 12)
 
 Registry order: `src/modules/index.ts`. Default pinned tab bar (`layoutSettings.pinned` in `src/core/settings.ts`):
-`["music", "ai-agents", "ask", "notifications", "clipboard", "monitor", "clock"]`
+`["ai-agents", "clipboard", "clock", "music", "monitor"]` (`pinnedAlways: ["clipboard"]`)
 
 | # | Module ID | Enabled by Default | Default Placement | Accent Color | Priority (Active) | Expanded Size (`w × h`) | Key Features & Ambient/Peek Behavior | Desired Action (`Keep` / `Customise` / `Disable`) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `music` | Yes | Tab bar | Dynamic (artwork) | `50` playing / `10` paused | `560 × 176` | SMTC + Spotify/browsers, artwork, seek bar, visualizer, YouTube mirror & PiP pin, peeks on track change | |
-| 2 | `ai-agents` | Yes | Tab bar | Claude `#D97757`, Codex `#8B9CFF`, Antigravity `#388BFD` | `90` waiting, `80` limitsReset, `70` done, `60` working | `620 × dynamic` | Live Claude Code / Codex / Antigravity sessions, usage limits, 7-day chart, inline permission prompts, peeks on events | |
-| 3 | `ask` | Yes | Tab bar | `#D97757` | `60` while running | `560 × 150–340` | Headless `claude -p` chat, window screenshot capture, file/shelf attachments, global shortcut `Ctrl+Alt+Space` | |
-| 4 | `find` | Yes | Launcher | `#FFD60A` | `0` | `540 × 108` | Offline Windows OCR screen search across monitors, highlights & moves mouse to matches, global shortcut `Ctrl+Alt+F` | |
-| 5 | `notifications` | Yes | Tab bar (auto-hides if empty) | `#0A84FF` | `30` (unread `< 5m`) | `560 × dynamic` | Windows notification mirror (sparse package registration), history list, click to open app | |
-| 6 | `activities` | Yes | Launcher (auto-hides if empty) | Per-activity color | Per-activity (`0–99`) | `560 × 104–272` | Volume level bar, battery/charger, Bluetooth headphones, localhost `:5199` HTTP API alerts & ongoing progress bars | |
-| 7 | `shelf` | Yes | Launcher (auto-hides if empty) | `#64D2FF` | `0` | `560 × 154–254` | Drag-and-drop file/folder staging shelf (by reference), drag out via OLE, double-click open, send to Ask Claude | |
-| 8 | `clipboard` | Yes | Tab bar (auto-hides if empty) | `#FFD60A` | `75` (3s copy flash) | `560 × dynamic` | Last 20 text/image/file items, screenshot hero peek (`20s`), drag out, save to shelf, ignores password managers | |
+| 1 | `ai-agents` | Yes | Tab bar | Claude `#D97757`, Codex `#8B9CFF`, Antigravity `#388BFD` | `90` waiting, `80` limitsReset, `70` done, `60` working | `620 × dynamic` | Live Claude Code / Codex / Antigravity sessions, usage limits, 7-day chart, inline permission prompts, peeks on events | |
+| 2 | `clipboard` | Yes | Tab bar (always) | `#FFD60A` | `75` (3s copy flash) | `560 × dynamic` | Last 20 text/image/file items, screenshot hero peek (`20s`), drag out, save to shelf, ignores password managers | |
+| 3 | `clock` | Yes | Tab bar | `#FF453A` | `55` (due event) | `560 × 214–236` | Clock + month calendar + Google Calendar & iCal feed sync, meeting reminders with optional chime & join links | |
+| 4 | `music` | Yes | Tab bar | Dynamic (artwork) | `50` playing / `10` paused | `560 × 176` | SMTC + Spotify/browsers, artwork, seek bar, visualizer, YouTube mirror & PiP pin, peeks on track change | |
+| 5 | `monitor` | Yes | Tab bar | `#30D158` (net `#0A84FF`, warn `#FF9F0A`, crit `#FF453A`) | `0` | `560 × 132` | Live CPU, RAM, GPU, Network sparklines (1 min), optional left `ambient` CPU/RAM bubble, high-usage alerts | |
+| 6 | `notifications` | Yes | Launcher | `#0A84FF` | `30` (unread `< 5m`) | `560 × dynamic` | Windows notification mirror (sparse package registration), history list, click to open app | |
+| 7 | `find` | Yes | Launcher | `#FFD60A` | `0` | `540 × 108` | Offline Windows OCR screen search across monitors, highlights & moves mouse to matches, global shortcut `Ctrl+Alt+F` | |
+| 8 | `shelf` | Yes | Launcher | `#64D2FF` | `0` | `560 × 154–254` | Drag-and-drop file/folder staging shelf (by reference), drag out via OLE, double-click open | |
 | 9 | `github` | Yes | Launcher | Default (`#fff`) | `0` | `560 × dynamic` | Followed repos (issues, PRs, commits, releases), optional left `ambient` counter bubble, GH CLI or Credential Manager auth | |
-| 10 | `hydration` | **No** (`false`) | Launcher | `#45c4e6` | `65` when due | `560 × 128` | Interval water reminder timer, optional left `ambient` countdown bubble, forces expansion (`forceExpanded`) when due | |
-| 11 | `monitor` | Yes | Tab bar | `#30D158` (net `#0A84FF`, warn `#FF9F0A`, crit `#FF453A`) | `0` | `560 × 132` | Live CPU, RAM, GPU, Network sparklines (1 min), optional left `ambient` CPU/RAM bubble, high-usage alerts | |
-| 12 | `clock` | Yes | Tab bar | `#FF453A` | `55` (due event) | `560 × 214–236` | Clock + month calendar + Google Calendar & iCal feed sync, meeting reminders with optional chime & join links | |
+| 10 | `activities` | Yes *(backgroundOnly engine)* | Hidden from tab bar & launcher | Per-activity color | Per-activity (`0–99`) | `560 × 104–272` | Background alert/peek engine for notifications, monitor alerts, and localhost `:5199` HTTP API (`volume`/`battery`/`bluetooth` default `false`) | |
+| 11 | `ask` | **No** (`false`) | Disabled (source preserved) | `#D97757` | `60` while running | `560 × 150–340` | Headless `claude -p` chat; `Ctrl+Alt+Space` registration gated on `module.ask.enabled`; Ask buttons hidden on Shelf/Clipboard | |
+| 12 | `hydration` | **No** (`false`) | Disabled (source preserved) | `#45c4e6` | `65` when due | `560 × 128` | Interval water reminder timer, optional left `ambient` countdown bubble, forces expansion (`forceExpanded`) when due | |
 
 ---
 
 ## 8. Global Shortcuts, Plugins & Local API
 
-- **Built-in Global Shortcuts (`src/core/shortcuts.ts`):**
-  - `ask`: `Ctrl+Alt+Space` *(user-remappable)*
-  - `find`: `Ctrl+Alt+F` *(user-remappable)*
-  - Any module can also be bound via `module:<id>` in Settings → Shortcuts.
+- **Built-in Global Shortcuts (`src/core/shortcuts.ts`, `src-tauri/src/providers/shortcuts.rs`):**
+  - `ask`: `Ctrl+Alt+Space` *(gated on `module.ask.enabled`; not registered when disabled)*
+  - `find`: `Ctrl+Alt+F` *(user-remappable; gated on `module.find.enabled`)*
+  - Any enabled module can also be bound via `module:<id>` in Settings → Shortcuts (`ShortcutsPage` hides disabled and background-only modules).
 - **Sandboxed Plugins (`src/core/plugins/`, `packages/plugin-sdk/`):**
   - Supports external/dev plugins loaded via `plugin://` custom protocol with scoped permissions and SDK v1.
 - **Local HTTP API (`src-tauri/src/providers/activities/api.rs`):**
@@ -217,7 +217,7 @@ Write your desired changes here and tell the assistant to apply them:
 - [x] Phase 1 idle geometry updated; springs preserved and verified smooth.
 
 ### Existing Module Tweaks
-- [ ] Phase 3 pending: Module layout cleanup (`ai-agents`, `clipboard`, `clock`, `music`, `monitor` pinned; `notifications`, `find`, `shelf`, `github` launcher; `ask`, `hydration` disabled; `activities` UI hidden while keeping notification/monitor/API alert pipeline).
+- [x] Phase 3 complete: Module layout cleanup (`ai-agents`, `clipboard`, `clock`, `music`, `monitor` pinned in order; `notifications`, `find`, `shelf`, `github` launcher-only; `ask` and `hydration` disabled by default with `Ctrl+Alt+Space` gated on `module.ask.enabled`; `activities` set to `backgroundOnly` with `volume`/`battery`/`bluetooth` off by default while keeping notification, monitor, and local HTTP API `:5199` popups working; Settings Migration v2 preserving `.bak` and personal keys).
 - [ ] Phase 4 pending: AI Agents refactored to Antigravity only (Desktop quota with stale persistence + CLI live sessions).
 
 ### New Companion Features / Widgets to Build

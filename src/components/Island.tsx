@@ -34,7 +34,7 @@ export function Island() {
 	useSyncLocale();
 	useIslandFileDrop(ctl);
 
-	const bigSize = ctl.launcher ? launcherSize(ctl.entries.length) : focused?.view.expandedSize;
+	const bigSize = ctl.launcher ? launcherSize(ctl.launcherEntries.length) : focused?.view.expandedSize;
 	const minimized = !windows && ctl.maximized;
 	const g = geometry(v, look, mode, bigSize, primary, minimized);
 	const big = mode === "expanded" || mode === "peek";

@@ -43,9 +43,11 @@ function ModuleSettings({ module, values }: { module: IslandModule; values: Reco
 				<Row as="label" label={t("settings.module.label")} desc={t("settings.module.desc")}>
 					<Toggle checked={enabled} onChange={(v) => setSetting(enabledDef, v)} />
 				</Row>
-				<Row label={t("layout.place")} desc={t("layout.placeDesc")} disabled={!enabled}>
-					<PlacementSelect moduleId={module.id} disabled={!enabled} />
-				</Row>
+				{!module.backgroundOnly && (
+					<Row label={t("layout.place")} desc={t("layout.placeDesc")} disabled={!enabled}>
+						<PlacementSelect moduleId={module.id} disabled={!enabled} />
+					</Row>
+				)}
 			</Card>
 			<motion.div
 				className="flex flex-col gap-3.5"
@@ -60,9 +62,11 @@ function ModuleSettings({ module, values }: { module: IslandModule; values: Reco
 						))}
 					</Card>
 				)}
-				<Card>
-					<ShortcutRow id={moduleShortcutId(module)} values={values} />
-				</Card>
+				{!module.backgroundOnly && (
+					<Card>
+						<ShortcutRow id={moduleShortcutId(module)} values={values} />
+					</Card>
+				)}
 				{Section &&
 					(module.settingsSectionCards ? (
 						<Section />

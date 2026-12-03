@@ -33,6 +33,7 @@ const MODULE_SOURCES: Record<string, string> = {
 export const activitiesModule: IslandModule = {
 	id: "activities",
 	title: "activities.title",
+	backgroundOnly: true,
 	settingsIcon: <RefreshCwIcon size={14} />,
 	settings: Object.values(activitySettings),
 	SettingsSection: ApiSettings,

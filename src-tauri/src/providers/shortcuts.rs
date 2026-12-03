@@ -27,6 +27,7 @@ struct Action {
     id: &'static str,
     default: &'static str,
     fallback: Option<&'static str>,
+    enabled_by_default: bool,
 }
 
 const BUILTIN_ACTIONS: [Action; 2] = [
@@ -34,11 +35,13 @@ const BUILTIN_ACTIONS: [Action; 2] = [
         id: "ask",
         default: "Ctrl+Alt+Space",
         fallback: Some("Ctrl+Shift+Space"),
+        enabled_by_default: false,
     },
     Action {
         id: "find",
         default: "Ctrl+Alt+F",
         fallback: None,
+        enabled_by_default: true,
     },
 ];
 
@@ -150,23 +153,38 @@ struct DesiredShortcut {
     chosen: Option<String>,
 }
 
-fn desired_shortcuts(app: &tauri::AppHandle, settings: &Settings) -> Vec<DesiredShortcut> {
+fn module_enabled_in(snapshot: &Map<String, Value>, id: &str, default: bool) -> bool {
+    snapshot
+        .get(&format!("module.{id}.enabled"))
+        .and_then(Value::as_bool)
+        .unwrap_or(default)
+}
+
+fn default_module_enabled(id: &str) -> bool {
+    !matches!(id, "ask" | "hydration")
+}
+
+fn desired_module_shortcuts(snapshot: &Map<String, Value>) -> Vec<DesiredShortcut> {
     let mut actions = BUILTIN_ACTIONS
         .iter()
+        .filter(|action| module_enabled_in(snapshot, action.id, action.enabled_by_default))
         .map(|action| DesiredShortcut {
             id: action.id.to_string(),
             default: Some(action.default.to_string()),
             fallback: action.fallback.map(str::to_string),
-            chosen: settings
+            chosen: snapshot
                 .get(&format!("shortcut.{}", action.id))
                 .and_then(|value| value.as_str().map(str::to_string)),
         })
         .collect::<Vec<_>>();
 
-    for (key, value) in settings.snapshot() {
+    for (key, value) in snapshot {
         let Some(module_id) = key.strip_prefix(MODULE_PREFIX).filter(|id| !id.is_empty()) else {
             continue;
         };
+        if !module_enabled_in(snapshot, module_id, default_module_enabled(module_id)) {
+            continue;
+        }
         actions.push(DesiredShortcut {
             id: format!("module:{module_id}"),
             default: None,
@@ -174,6 +192,12 @@ fn desired_shortcuts(app: &tauri::AppHandle, settings: &Settings) -> Vec<Desired
             chosen: value.as_str().map(str::to_string),
         });
     }
+    actions
+}
+
+fn desired_shortcuts(app: &tauri::AppHandle, settings: &Settings) -> Vec<DesiredShortcut> {
+    let snapshot = settings.snapshot();
+    let mut actions = desired_module_shortcuts(&snapshot);
 
     // Plugins' shortcuts: the manifest suggests a default, the user decides.
     for manifest in app.state::<crate::plugins::Plugins>().manifests() {
@@ -202,7 +226,16 @@ fn sync(hub: &Hub, paused: bool) {
     let mut registered = Vec::new();
     let mut state = Map::new();
 
-    for action in desired_shortcuts(app, &settings) {
+    let desired = desired_shortcuts(app, &settings);
+    let desired_ids: Vec<String> = desired.iter().map(|a| a.id.clone()).collect();
+    // Unregister shortcuts whose module or plugin was disabled since the last sync.
+    for entry in &previous {
+        if !desired_ids.contains(&entry.id) {
+            let _ = global.unregister(entry.shortcut);
+        }
+    }
+
+    for action in desired {
         let uses_default = action.chosen.is_none();
         let mut candidates = match action.chosen {
             Some(keys) => vec![keys.trim().to_string()],
@@ -256,5 +289,43 @@ fn sync(hub: &Hub, paused: bool) {
     *REGISTERED.lock().unwrap() = registered;
     if !paused {
         hub.publish(ID, Value::Object(state));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn ask_shortcut_is_skipped_when_disabled_or_default() {
+        let empty = Map::new();
+        let ids: Vec<String> = desired_module_shortcuts(&empty)
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
+        assert!(!ids.contains(&"ask".to_string()));
+        assert!(ids.contains(&"find".to_string()));
+
+        let mut enabled = Map::new();
+        enabled.insert("module.ask.enabled".into(), json!(true));
+        let ids: Vec<String> = desired_module_shortcuts(&enabled)
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
+        assert!(ids.contains(&"ask".to_string()));
+    }
+
+    #[test]
+    fn custom_module_shortcuts_respect_module_enabled_flag() {
+        let mut snap = Map::new();
+        snap.insert("shortcut.module.clipboard".into(), json!("Ctrl+Alt+C"));
+        snap.insert("shortcut.module.hydration".into(), json!("Ctrl+Alt+H"));
+        let ids: Vec<String> = desired_module_shortcuts(&snap)
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
+        assert!(ids.contains(&"module:clipboard".to_string()));
+        assert!(!ids.contains(&"module:hydration".to_string()));
     }
 }

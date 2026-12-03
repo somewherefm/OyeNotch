@@ -6,19 +6,19 @@ export const activitySettings = {
 		key: "activities.volume",
 		label: "activities.volume.label",
 		description: "activities.volume.desc",
-		default: true,
+		default: false,
 	},
 	battery: {
 		key: "activities.battery",
 		label: "activities.battery.label",
 		description: "activities.battery.desc",
-		default: true,
+		default: false,
 	},
 	bluetooth: {
 		key: "activities.bluetooth",
 		label: "activities.bluetooth.label",
 		description: "activities.bluetooth.desc",
-		default: true,
+		default: false,
 	},
 	api: {
 		key: "activities.api",

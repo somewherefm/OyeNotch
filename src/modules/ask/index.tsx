@@ -17,6 +17,7 @@ export const askModule: IslandModule = {
 	id: "ask",
 	shortcut: "ask",
 	title: "ask.title",
+	enabledByDefault: false,
 	settingsIcon: (
 		<span style={{ color: CLAUDE_ORANGE, display: "grid" }}>
 			<ClaudeIcon size={15} />

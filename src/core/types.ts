@@ -61,6 +61,11 @@ export interface IslandModule {
 	/** Whether the module starts on before the user toggles it. Defaults to true. */
 	enabledByDefault?: boolean;
 	/**
+	 * Background alert engine: never shown in the tab bar or launcher grid,
+	 * only renders incoming compact alerts and peek popups.
+	 */
+	backgroundOnly?: boolean;
+	/**
 	 * React hook returning the module's current view. Called on every render of
 	 * the island, in registry order, so it must follow the rules of hooks.
 	 */

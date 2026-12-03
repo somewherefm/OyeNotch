@@ -15,7 +15,7 @@ pub const SETTINGS_LABEL: &str = "settings";
 
 /// Schema version key for one-time Rosé Pine personalisation migrations.
 const MIGRATION_VERSION_KEY: &str = "rosepine.migrationVersion";
-const CURRENT_MIGRATION_VERSION: u64 = 1;
+const CURRENT_MIGRATION_VERSION: u64 = 2;
 
 pub struct Settings {
     path: PathBuf,
@@ -106,6 +106,36 @@ fn migrate_existing(path: &std::path::Path, data: &mut Map<String, Value>) -> bo
         data.insert("appearance.borderThickness".into(), Value::from(1));
         data.insert("appearance.animateBorder".into(), Value::Bool(true));
         data.insert("appearance.glass".into(), Value::String("moderate".into()));
+    }
+
+    if version < 2 {
+        data.insert(
+            "island.order".into(),
+            serde_json::json!([
+                "ai-agents",
+                "clipboard",
+                "clock",
+                "music",
+                "monitor",
+                "notifications",
+                "find",
+                "shelf",
+                "github",
+                "activities",
+                "ask",
+                "hydration"
+            ]),
+        );
+        data.insert(
+            "island.pinned".into(),
+            serde_json::json!(["ai-agents", "clipboard", "clock", "music", "monitor"]),
+        );
+        data.insert("island.pinnedAlways".into(), serde_json::json!(["clipboard"]));
+        data.insert("module.ask.enabled".into(), Value::Bool(false));
+        data.insert("module.hydration.enabled".into(), Value::Bool(false));
+        data.insert("activities.volume".into(), Value::Bool(false));
+        data.insert("activities.battery".into(), Value::Bool(false));
+        data.insert("activities.bluetooth".into(), Value::Bool(false));
     }
 
     data.insert(
@@ -316,12 +346,22 @@ mod tests {
         assert!(backup.exists());
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), raw);
 
-        // Migrated appearance keys updated.
+        // Migrated appearance & module layout keys updated.
         assert_eq!(snap["appearance.style"], "dynamic");
         assert_eq!(snap["appearance.border"], "rosepine");
         assert_eq!(snap["appearance.borderThickness"], 1);
         assert_eq!(snap["appearance.animateBorder"], true);
         assert_eq!(snap["appearance.glass"], "moderate");
+        assert_eq!(
+            snap["island.pinned"],
+            json!(["ai-agents", "clipboard", "clock", "music", "monitor"])
+        );
+        assert_eq!(snap["island.pinnedAlways"], json!(["clipboard"]));
+        assert_eq!(snap["module.ask.enabled"], false);
+        assert_eq!(snap["module.hydration.enabled"], false);
+        assert_eq!(snap["activities.volume"], false);
+        assert_eq!(snap["activities.battery"], false);
+        assert_eq!(snap["activities.bluetooth"], false);
         assert_eq!(snap[MIGRATION_VERSION_KEY], CURRENT_MIGRATION_VERSION);
 
         // Personal keys strictly preserved.
@@ -329,7 +369,6 @@ mod tests {
         assert_eq!(snap["appearance.tabsPosition"], "top");
         assert_eq!(snap["appearance.idleClock"], false);
         assert_eq!(snap["island.returnDelay"], 3);
-        assert_eq!(snap["module.ask.enabled"], false);
 
         // Subsequent load never re-runs migration or overwrites backup.
         let mut modified = snap.clone();
@@ -339,6 +378,41 @@ mod tests {
         let reloaded = Settings::load_from_path(path.clone());
         assert_eq!(reloaded.snapshot()["appearance.border"], "ocean");
         assert_eq!(std::fs::read_to_string(&backup).unwrap(), raw);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn migration_v1_to_v2_preserves_existing_backup_and_v1_user_edits() {
+        let dir = temp_settings_dir("v1_to_v2");
+        let path = dir.join("settings.json");
+        let backup = dir.join("settings.json.bak");
+        std::fs::write(&backup, "original-backup").unwrap();
+        let v1 = json!({
+            "rosepine.migrationVersion": 1,
+            "appearance.border": "ocean",
+            "shortcut.module.clipboard": "Ctrl+Alt+C",
+            "appearance.tabsPosition": "top",
+            "appearance.idleClock": false
+        });
+        std::fs::write(&path, serde_json::to_string_pretty(&v1).unwrap()).unwrap();
+
+        let loaded = Settings::load_from_path(path.clone());
+        let snap = loaded.snapshot();
+
+        // v1 user customization is NOT overwritten; only v2 layout keys are applied.
+        assert_eq!(snap["appearance.border"], "ocean");
+        assert_eq!(snap["shortcut.module.clipboard"], "Ctrl+Alt+C");
+        assert_eq!(snap["appearance.tabsPosition"], "top");
+        assert_eq!(snap["appearance.idleClock"], false);
+        assert_eq!(
+            snap["island.pinned"],
+            json!(["ai-agents", "clipboard", "clock", "music", "monitor"])
+        );
+        assert_eq!(snap["activities.volume"], false);
+        assert_eq!(snap[MIGRATION_VERSION_KEY], CURRENT_MIGRATION_VERSION);
+        // Existing pre-Phase-1 backup stays untouched.
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), "original-backup");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

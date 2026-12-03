@@ -80,7 +80,7 @@ function ModuleRow({ module, enabled }: { module: IslandModule; enabled: boolean
 					{t(module.title)}
 				</span>
 			</button>
-			<PlacementSelect moduleId={module.id} disabled={!enabled} compact />
+			{!module.backgroundOnly && <PlacementSelect moduleId={module.id} disabled={!enabled} compact />}
 			<Toggle checked={enabled} onChange={(v) => setSetting(moduleEnabled(module), v)} />
 			<button
 				type="button"

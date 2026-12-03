@@ -3,14 +3,15 @@ import { Card } from "../../components/ui/card";
 import { useT } from "../../core/i18n";
 import { useAllModules } from "../../core/plugins/modules";
 import { isRunnable, pluginKey, pluginShortcutId, usePlugins } from "../../core/plugins/store";
+import { moduleEnabled, readSetting } from "../../core/settings";
 import { moduleShortcutId } from "../../core/shortcuts";
 import { Lead, Title } from "../components/Heading";
 import { ShortcutRow } from "../components/ShortcutRow";
 
-/** Every module's global shortcut in one list (each module's page has its own too). */
+/** Every enabled module's global shortcut in one list (each module's page has its own too). */
 export function ShortcutsPage({ values }: { values: Record<string, unknown> }) {
 	const t = useT();
-	const modules = useAllModules();
+	const modules = useAllModules().filter((m) => !m.backgroundOnly && readSetting(values, moduleEnabled(m)));
 	const plugins = usePlugins().filter((p) => isRunnable(p, values));
 	return (
 		<>
