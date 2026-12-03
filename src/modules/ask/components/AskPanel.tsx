@@ -7,7 +7,6 @@ import { cn } from "../../../core/cn";
 import { type Translate, useT } from "../../../core/i18n";
 import { useIsland } from "../../../core/island";
 import { useShortcutKeys } from "../../../core/shortcuts";
-import { ClaudeIcon } from "../../ai-agents/claude/ClaudeIcon";
 import {
 	ASK_PROVIDER,
 	type AskState,
@@ -18,6 +17,7 @@ import {
 	focusRequest,
 	pendingAttachments,
 } from "../store";
+import { ClaudeIcon } from "./ClaudeIcon";
 import { Formatted } from "./Formatted";
 
 const userBubble =

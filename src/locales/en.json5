@@ -245,31 +245,9 @@
     },
   },
 
-  // AI Agents module (agent-agnostic UI)
+  // AI Agents module (Antigravity)
   agents: {
     title: "AI Agents",
-    approveInIsland: {
-      label: "Answer permission requests in the island",
-      desc: "Allow or deny what Claude Code asks for right in the island. Answering in the terminal or VS Code keeps working.",
-    },
-    permission: {
-      // {project}: session's project folder, {tool}: tool name (Bash, Edit…)
-      title: "{project} wants to use {tool}",
-      // {tool}: tool name
-      compact: "Allow {tool}?",
-      allow: "Allow",
-      always: "Always allow",
-      // {rule}: the permission rules that get saved, e.g. "Bash(npm test)"
-      alwaysTitle: "Don't ask again for: {rule}",
-      deny: "Deny",
-      // {n}: other requests waiting
-      more: "+{n} waiting",
-      hint: "or answer in Claude Code",
-    },
-    peekOnWaiting: {
-      label: "Expand when an agent needs your attention",
-      desc: "A permission request or a question waiting for your answer.",
-    },
     peekOnDone: {
       label: "Expand when an agent finishes",
     },
@@ -284,7 +262,7 @@
 	  limitsReset: "Limits reset, you can use it again!"
     },
     now: "Now",
-    openProject: "Open in VS Code",
+    openProject: "Open project folder",
     // 7-day usage from the local transcripts
     usage: {
       today: "Today",
@@ -397,57 +375,16 @@
     lessThanMinute: "< 1 min",
   },
 
-  // Claude Code agent
-  claude: {
-    sound: {
-      done: "Sound when Claude finishes",
-      permission: "Sound when Claude asks for permission",
-      default: "Default sound",
-      test: "Play",
-      choose: "Choose file…",
-      reset: "Use default",
-    },
-    limitsHint: {
-      loading: "Loading plan limits…",
-    },
-    setup: {
-      message: "Live status and plan limits via Claude Code hooks (settings.json is backed up first).",
-      serverDown: "Local server unavailable (is port 47823 in use?).",
-      action: "Enable integration",
-      outdated: "Update the integration to answer permission requests from the island.",
-      update: "Update integration",
-    },
-    integration: {
-      title: "Integration",
-      // {file}: path of Claude Code's settings file
-      desc: "HTTP hooks for live status + statusline for plan limits. Your current statusline keeps working. A backup of {file} is created on every change.",
-      enable: "Enable",
-      remove: "Remove",
-      server: "Local server :47823",
-      permissions: "Permissions",
-      restart: "Claude Code sessions that are already open must be restarted to load the hooks.",
-    },
-  },
-
-  // OpenAI Codex agent
-  codex: {
-    limitsHint: "Plan limits show up after Codex's next reply.",
-    // {time}: window length, e.g. "5h" or "7d"
-    limitWindow: "Window · {time}",
-    integration: {
-      title: "Integration",
-      // {dir}: folder Codex keeps its sessions in
-      desc: "Live status, tokens and plan limits read from Codex's sessions in {dir} (CLI, IDE extension and app). Nothing to install.",
-      found: "Codex found",
-      missing: "Codex not found on this computer",
-    },
-  },
-
   antigravity: {
-    notRunning: "Open Antigravity and sign in to see its plan quota.",
+    notRunning: "Open Antigravity Desktop and sign in to see live plan quota.",
+    notRunningStale: "Desktop app closed — showing last quota.",
+    desktopNotInstalled: "Antigravity Desktop not found — plan quota requires the Desktop app.",
     launch: "Open Antigravity",
     serviceUnavailable: "Antigravity is starting or its quota couldn't be read. Retrying automatically.",
-    metricsUnavailable: "Antigravity shares its quota, but no token or session statistics.",
+    metricsUnavailable: "Antigravity CLI not detected for token statistics.",
+    noTokensToday: "No Antigravity CLI activity today yet.",
+    // {time}: local HH:MM (or short date + HH:MM) of the last live Desktop quota reading
+    staleAsOf: "as of {time}",
     window: {
       fiveHour: "5h",
       weekly: "Weekly",
@@ -455,15 +392,19 @@
     },
     integration: {
       title: "Integration",
-      desc: "Plan quota read from the running app. Only processes from this install are inspected.",
+      desc: "Plan quota read from the running Desktop app (persisted with timestamp when closed), plus live CLI sessions from ~/.gemini/antigravity-cli.",
       choose: "Browse…",
-      found: "Antigravity found",
-      missing: "Antigravity not found at this path",
+      connected: "Desktop connected",
+      found: "Desktop found",
+      missing: "Desktop not found at this path",
+      cliRunning: "CLI running",
+      cliFound: "CLI detected",
+      cliMissing: "CLI not found",
     },
   },
 
-  // What a Claude session is doing. Kinds come from
-  // src-tauri/src/providers/claude/activity.rs; {arg} is a file name,
+  // What an Antigravity CLI session is doing. Kinds come from
+  // src-tauri/src/providers/antigravity.rs; {arg} is a file name,
   // command, search pattern…
   activity: {
     thinking: "Thinking…",

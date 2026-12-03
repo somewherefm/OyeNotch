@@ -227,27 +227,9 @@
     },
   },
 
-  // Módulo AI Agents
+  // Módulo AI Agents (Antigravity)
   agents: {
     title: "AI Agents",
-    approveInIsland: {
-      label: "Responder pedidos de permissão na ilha",
-      desc: "Permita ou negue o que o Claude Code pede direto na ilha. Responder no terminal ou no VS Code continua funcionando.",
-    },
-    permission: {
-      title: "{project} quer usar {tool}",
-      compact: "Permitir {tool}?",
-      allow: "Permitir",
-      always: "Sempre permitir",
-      alwaysTitle: "Não perguntar de novo para: {rule}",
-      deny: "Negar",
-      more: "+{n} aguardando",
-      hint: "ou responda no Claude Code",
-    },
-    peekOnWaiting: {
-      label: "Expandir quando um agente pedir sua atenção",
-      desc: "Pedido de permissão ou pergunta aguardando resposta.",
-    },
     peekOnDone: {
       label: "Expandir quando um agente terminar",
     },
@@ -262,7 +244,7 @@
 	  limitsReset: "Limites resetados, você pode usar novamente!"
     },
     now: "Agora",
-    openProject: "Abrir no VS Code",
+    openProject: "Abrir pasta do projeto",
     usage: {
       today: "Hoje",
       todayShort: "hoje",
@@ -369,54 +351,15 @@
     lessThanMinute: "< 1 min",
   },
 
-  // Claude Code
-  claude: {
-    sound: {
-      done: "Som quando o Claude terminar",
-      permission: "Som quando o Claude pedir permissão",
-      default: "Som padrão",
-      test: "Tocar",
-      choose: "Escolher arquivo…",
-      reset: "Usar o padrão",
-    },
-    limitsHint: {
-      loading: "Carregando limites do plano…",
-    },
-    setup: {
-      message: "Status em tempo real e limites do plano via hooks do Claude Code (backup do settings.json é criado).",
-      serverDown: "Servidor local indisponível (porta 47823 ocupada?).",
-      action: "Ativar integração",
-      outdated: "Atualize a integração para responder pedidos de permissão pela ilha.",
-      update: "Atualizar integração",
-    },
-    integration: {
-      title: "Integração",
-      desc: "Hooks HTTP para status em tempo real + statusline para limites do plano. Seu statusline atual continua funcionando. Um backup do {file} é criado a cada alteração.",
-      enable: "Ativar",
-      remove: "Remover",
-      server: "Servidor local :47823",
-      permissions: "Permissões",
-      restart: "Sessões do Claude Code já abertas precisam ser reiniciadas para carregar os hooks.",
-    },
-  },
-
-  // Agente OpenAI Codex
-  codex: {
-    limitsHint: "Os limites do plano aparecem após a próxima resposta do Codex.",
-    limitWindow: "Janela · {time}",
-    integration: {
-      title: "Integração",
-      desc: "Status ao vivo, tokens e limites do plano lidos das sessões do Codex em {dir} (CLI, extensão da IDE e app). Nada para instalar.",
-      found: "Codex encontrado",
-      missing: "Codex não encontrado neste computador",
-    },
-  },
-
   antigravity: {
-    notRunning: "Abra o Antigravity e entre na conta para ver a cota do plano.",
+    notRunning: "Abra o Antigravity Desktop e entre na conta para ver a cota ao vivo.",
+    notRunningStale: "App desktop fechado — mostrando última cota.",
+    desktopNotInstalled: "Antigravity Desktop não encontrado — a cota requer o app desktop.",
     launch: "Abrir Antigravity",
     serviceUnavailable: "O Antigravity está iniciando ou não foi possível ler a cota. Tentando novamente automaticamente.",
-    metricsUnavailable: "O Antigravity informa a cota, mas não estatísticas de tokens ou sessões.",
+    metricsUnavailable: "Antigravity CLI não detectado para estatísticas de tokens.",
+    noTokensToday: "Nenhuma atividade do Antigravity CLI hoje ainda.",
+    staleAsOf: "às {time}",
     window: {
       fiveHour: "5h",
       weekly: "Semanal",
@@ -424,14 +367,18 @@
     },
     integration: {
       title: "Integração",
-      desc: "Cota do plano lida do app em execução. Só os processos desta instalação são inspecionados.",
+      desc: "Cota do plano lida do app desktop (salva com horário quando fechado), mais sessões ao vivo do CLI em ~/.gemini/antigravity-cli.",
       choose: "Procurar…",
-      found: "Antigravity encontrado",
-      missing: "Antigravity não encontrado neste caminho",
+      connected: "Desktop conectado",
+      found: "Desktop encontrado",
+      missing: "Desktop não encontrado neste caminho",
+      cliRunning: "CLI em execução",
+      cliFound: "CLI detectado",
+      cliMissing: "CLI não encontrado",
     },
   },
 
-  // O que uma sessão do Claude está fazendo
+  // O que uma sessão do Antigravity CLI está fazendo
   activity: {
     thinking: "Pensando…",
     run: "Executando {arg}",

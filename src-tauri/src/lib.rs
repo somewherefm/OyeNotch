@@ -26,9 +26,6 @@ use tauri_plugin_global_shortcut::ShortcutState;
 use hub::Hub;
 use providers::Providers;
 
-pub use providers::claude::statusline::BRIDGE_FLAG as STATUSLINE_BRIDGE_FLAG;
-pub use providers::claude::statusline::run_bridge as run_statusline_bridge;
-
 pub fn run() {
     tauri::Builder::default()
         // Must be registered first. Launching the app again opens settings.

@@ -1,13 +1,12 @@
 import type { ComponentType, ReactNode } from "react";
 
 /**
- * Contract every AI agent integration implements (Claude today; Codex,
- * Gemini, … tomorrow). The AI Agents module only talks to this interface.
+ * Contract for the Antigravity agent integration.
  */
 export interface AgentDefinition {
 	id: string;
 	name: string;
-	/** Brand-ish accent used for icons, bars and highlights. */
+	/** Accent color used for icons, bars and highlights. */
 	color: string;
 	Icon: (props: { size: number; state?: AgentStatus }) => ReactNode;
 	/** React hook returning the agent's live snapshot. */
@@ -16,11 +15,9 @@ export interface AgentDefinition {
 	usageUrl?: string;
 	/** Opens the agent's app; double-clicking the compact icon calls it. */
 	openApp?: () => Promise<unknown>;
-	/** Opens a session (e.g. its project in the editor). */
+	/** Opens a session's project folder. */
 	openSession?: (session: AgentSession) => void;
-	/** Answers a session's pending permission request from the island. */
-	decide?: (session: AgentSession, decision: PermissionDecision) => Promise<unknown>;
-	/** Agent-specific block in the settings window (integration setup…). */
+	/** Agent-specific block in the settings window. */
 	SettingsSection?: ComponentType;
 }
 
@@ -45,23 +42,7 @@ export interface AgentSession {
 	prompt?: string | null;
 	/** Project folder (clicking the session opens it). */
 	cwd?: string | null;
-	/** A permission request the island can answer. */
-	permission?: PendingPermission | null;
 }
-
-export interface PendingPermission {
-	id: string;
-	/** Tool name (`Bash`, `Edit`, `mcp__…`). */
-	tool: string;
-	/** The command, file, URL… it's about. */
-	detail: string | null;
-	/** The rules "Always allow" saves (as Claude Code suggests them). */
-	always: string | null;
-	/** Unix ms. */
-	since: number;
-}
-
-export type PermissionDecision = "allow" | "always" | "deny";
 
 export interface UsageLimit {
 	id: string;
@@ -83,27 +64,24 @@ export interface AgentSnapshot {
 	available: boolean;
 	sessions: AgentSession[];
 	limits: UsageLimit[];
+	/** True when `limits` come from the persisted last Desktop reading rather than a live server. */
+	quotaStale?: boolean;
+	/** Unix ms timestamp of the Desktop quota reading (`limits`). Required whenever `quotaStale` is true. */
+	quotaUpdatedAt?: number | null;
 	/** Shown when `limits` is empty. */
 	limitsHint?: string;
 	/** Called (throttled by the backend) while the agent's card is on screen. Must be stable. */
 	refreshLimits?: () => void;
 	tokensToday?: TokenUsage;
-	/** Shown when `tokensToday` is missing (e.g. the agent doesn't report tokens). */
+	/** Shown when `tokensToday` is missing. */
 	metricsHint?: string;
-	/** Tokens and responses per day (last 7, today last) and in the last 5 hours. */
-	usage?: UsageHistory;
 	model?: string | null;
-	/** Call-to-action when the integration needs to be set up. */
+	/** Call-to-action when the Desktop app can be launched for live quota. */
 	setup?: {
 		message: string;
 		actionLabel: string;
 		action: () => Promise<unknown>;
 	};
-}
-
-export interface UsageHistory {
-	daily: { date: string; tokens: number; responses: number }[];
-	last5hTokens: number;
 }
 
 /** A session together with the agent it belongs to. */

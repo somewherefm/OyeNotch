@@ -1,41 +1,23 @@
-import { SparklesIcon } from "lucide-react";
 /**
- * AI Agents module — shows what coding agents are doing.
- *
- * Layout:
- *   common/   agent-agnostic types, formatting and UI (cards, session list…)
- *   claude/   Claude Code integration (one `AgentDefinition`)
- *   codex/    OpenAI Codex integration
- *   antigravity/  Google Antigravity (plan quota only)
- *
- * To support another agent, add a folder exporting an `AgentDefinition` and
- * append it to `agents` below.
+ * AI Agents module — Antigravity-only companion panel showing Desktop plan quota
+ * (with explicit stale timestamp when Desktop is closed) and live Antigravity CLI
+ * (`agy`) sessions, workspace, model, and today's token totals.
  */
+import { SparklesIcon } from "lucide-react";
 import { useSetting } from "../../core/settings";
 import type { IslandModule, ModuleView } from "../../core/types";
 import { antigravityAgent } from "./antigravity";
-import { claudeAgent } from "./claude";
-import { codexAgent } from "./codex";
+import { AntigravitySettings } from "./antigravity/AntigravitySettings";
 import { AgentCompactLeft, AgentCompactRight } from "./common/components/AgentCompact";
 import { AgentsPanel } from "./common/components/AgentsPanel";
-import { AgentsSettings } from "./common/components/AgentsSettings";
 import { StatusGlyph } from "./common/components/StatusGlyph";
 import { useNow } from "./common/format";
-import { pickPrimary } from "./common/primary";
-import type { AgentDefinition, AgentSessionRef, AgentStatus } from "./common/types";
+import type { AgentSessionRef, AgentStatus } from "./common/types";
 import { agentSettings } from "./settings";
-
-const agents: AgentDefinition[] = [claudeAgent, codexAgent, antigravityAgent];
 
 /** How long a finished turn keeps the island's attention. */
 const DONE_VISIBLE_MS = 8_000;
 const RECENT_MS = 30 * 60_000;
-/** Height of the 7-day usage row. */
-const USAGE_CHART = 74;
-/** The permission request card plus the "Now" heading. */
-const PERMISSION_PROMPT = 196;
-/** The agent tabs, when more than one agent is installed. */
-const AGENT_TABS = 34;
 
 const RANK: Record<AgentStatus, number> = { waiting: 0, limitsReset: 1, working: 2, done: 3, idle: 4 };
 const PRIORITY: Record<AgentStatus, number> = { waiting: 90, limitsReset: 80, done: 70, working: 60, idle: 0 };
@@ -45,28 +27,19 @@ export const aiAgentsModule: IslandModule = {
 	title: "agents.title",
 	settingsIcon: <SparklesIcon size={15} />,
 	settings: Object.values(agentSettings),
-	SettingsSection: () => <AgentsSettings agents={agents} />,
-	settingsSectionCards: true,
+	SettingsSection: AntigravitySettings,
 	useView(): ModuleView {
-		const peekOnWaiting = useSetting(agentSettings.peekOnWaiting);
 		const peekOnDone = useSetting(agentSettings.peekOnDone);
 		const peekOnLimitsReset = useSetting(agentSettings.peekOnLimitsReset);
 		const peekOn: Partial<Record<AgentStatus, boolean>> = {
-			waiting: peekOnWaiting,
 			done: peekOnDone,
 			limitsReset: peekOnLimitsReset,
 		};
 
-		// Static list → stable hook order.
-		// biome-ignore lint/correctness/useHookAtTopLevel: the agent list is static, so the hook order is stable
-		const all = agents.map((a) => a.useAgent());
-		// Agents not on this computer stay out of sight (Claude is always shown).
-		const shown = agents.flatMap((agent, i) => (i === 0 || all[i].available ? [{ agent, snapshot: all[i] }] : []));
-		const visible = shown.map((s) => s.agent);
-		const snapshots = shown.map((s) => s.snapshot);
+		const snapshot = antigravityAgent.useAgent();
 
-		const sessions: AgentSessionRef[] = visible
-			.flatMap((agent, i) => snapshots[i].sessions.map((session) => ({ agent, session })))
+		const sessions: AgentSessionRef[] = snapshot.sessions
+			.map((session) => ({ agent: antigravityAgent, session }))
 			.sort((a, b) => RANK[a.session.status] - RANK[b.session.status] || b.session.lastEventAt - a.session.lastEventAt);
 
 		const hasDone = sessions.some((s) => s.session.status === "done");
@@ -75,7 +48,7 @@ export const aiAgentsModule: IslandModule = {
 		const isHot = ({ session: s }: AgentSessionRef) =>
 			s.status === "working" ||
 			s.status === "waiting" ||
-			// Only present while fresh — the agent drops it.
+			// Only present while fresh — the backend drops it.
 			s.status === "limitsReset" ||
 			(s.status === "done" && now - (s.finishedAt ?? 0) < DONE_VISIBLE_MS);
 
@@ -85,32 +58,25 @@ export const aiAgentsModule: IslandModule = {
 			.filter((s) => s.session.status !== "idle" || now - s.session.lastEventAt < RECENT_MS)
 			.slice(0, 4);
 
-		const primary = pickPrimary(visible, snapshots);
-		const asking = sessions.some((s) => s.session.permission && s.agent.decide);
+		// Extra height when multiple quota bars + stale CTA sit together in the card.
+		const extraLimits = Math.max(0, snapshot.limits.length - 1) * 34;
+		const hasStaleCta = !!(snapshot.quotaStale && snapshot.setup && snapshot.limits.length);
 
 		return {
 			active: !!hot,
 			priority: hot ? PRIORITY[hot.session.status] : 0,
-			// A permission to answer: opening the island goes straight to it.
-			attention: asking,
-			icon: <StatusGlyph agent={hot?.agent ?? primary} status={hot?.session.status ?? "idle"} size={18} />,
+			icon: <StatusGlyph agent={antigravityAgent} status={hot?.session.status ?? "idle"} size={18} />,
 			compact: hot && {
 				left: <AgentCompactLeft hot={hot} busyCount={busyCount} />,
 				right: <AgentCompactRight hot={hot} />,
 				width: 340,
 			},
-			expanded: <AgentsPanel agents={visible} snapshots={snapshots} sessions={recent} />,
-			expandedSize: asking
-				? { width: 620, height: PERMISSION_PROMPT + Math.max(1, recent.length) * 30 }
-				: {
-						width: 620,
-						height:
-							236 +
-							Math.max(1, recent.length) * 30 +
-							(snapshots.some((s) => s.usage?.daily.length) ? USAGE_CHART : 0) +
-							(visible.length > 1 ? AGENT_TABS : 0),
-					},
-			// Peek when an agent needs you, just finished or its limits reset (each is a setting).
+			expanded: <AgentsPanel agent={antigravityAgent} snapshot={snapshot} sessions={recent} />,
+			expandedSize: {
+				width: 600,
+				height: Math.min(520, 232 + Math.max(1, recent.length) * 30 + extraLimits + (hasStaleCta ? 32 : 0)),
+			},
+			// Peek when a turn just finished or plan limits reset (each is a setting).
 			activityKey:
 				hot && peekOn[hot.session.status]
 					? `${hot.agent.id}:${hot.session.id}:${hot.session.status}:${hot.session.finishedAt ?? hot.session.lastEventAt}`

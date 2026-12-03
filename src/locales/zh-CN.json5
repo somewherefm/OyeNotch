@@ -241,31 +241,9 @@
     },
   },
 
-  // AI 智能体模块
+  // AI 智能体模块（Antigravity）
   agents: {
     title: "AI 智能体",
-    approveInIsland: {
-      label: "在灵动岛中审批权限请求",
-      desc: "直接在灵动岛中允许或拒绝 Claude Code 请求的权限。终端或 VS Code 中的审批同样继续有效。",
-    },
-    permission: {
-      // {project}: 会话项目目录, {tool}: 工具名称 (Bash, Edit…)
-      title: "{project} 请求使用 {tool}",
-      // {tool}: 工具名称
-      compact: "允许 {tool}？",
-      allow: "允许",
-      always: "总是允许",
-      // {rule}: 规则名称，例如 "Bash(npm test)"
-      alwaysTitle: "不再询问：{rule}",
-      deny: "拒绝",
-      // {n}: 其他等待审批的请求数
-      more: "+{n} 条等待中",
-      hint: "或在 Claude Code 中回答",
-    },
-    peekOnWaiting: {
-      label: "智能体需要注意时展开",
-      desc: "有权限请求或等待您回答的问题。",
-    },
     peekOnDone: {
       label: "智能体完成任务时展开",
     },
@@ -280,7 +258,7 @@
       limitsReset: "限额已重置，可以继续使用！",
     },
     now: "刚刚",
-    openProject: "在 VS Code 中打开",
+    openProject: "打开项目文件夹",
     // 本地转录记录中的 7 天使用情况
     usage: {
       today: "今天",
@@ -393,57 +371,15 @@
     lessThanMinute: "< 1 分钟",
   },
 
-  // Claude Code 智能体
-  claude: {
-    sound: {
-      done: "Claude 完成时的提示音",
-      permission: "Claude 请求权限时的提示音",
-      default: "默认提示音",
-      test: "播放试听",
-      choose: "选择音频文件…",
-      reset: "恢复默认",
-    },
-    limitsHint: {
-      loading: "正在加载套餐限额…",
-    },
-    setup: {
-      message: "通过 Claude Code 钩子实现实时状态与套餐限额监控（会自动先备份 settings.json）。",
-      serverDown: "本地服务不可用（端口 47823 是否被占用？）。",
-      action: "启用集成",
-      outdated: "请更新集成以在灵动岛中直接审批权限请求。",
-      update: "更新集成",
-    },
-    integration: {
-      title: "集成",
-      // {file}: Claude Code 设置文件路径
-      desc: "HTTP 钩子用于实时状态 + 状态栏用于限额监控。您原有的状态栏配置保持有效。每次更改都会为 {file} 创建备份。",
-      enable: "启用",
-      remove: "移除",
-      server: "本地服务 :47823",
-      permissions: "权限",
-      restart: "已打开的 Claude Code 会话需要重启以加载新钩子。",
-    },
-  },
-
-  // OpenAI Codex 智能体
-  codex: {
-    limitsHint: "套餐限额将在 Codex 下次回复后显示。",
-    // {time}: 时间窗口，例如 "5h" 或 "7d"
-    limitWindow: "周期 · {time}",
-    integration: {
-      title: "集成",
-      // {dir}: Codex 会话存储目录
-      desc: "从 {dir} 中的 Codex 会话读取实时状态、Token 消耗和限额（支持 CLI、IDE 插件与桌面应用）。无需额外安装插件。",
-      found: "已检测到 Codex",
-      missing: "在此电脑上未找到 Codex",
-    },
-  },
-
   antigravity: {
-    notRunning: "请打开 Antigravity 并登录，以查看套餐额度。",
+    notRunning: "请打开 Antigravity 桌面应用并登录，以查看实时套餐额度。",
+    notRunningStale: "桌面应用未运行 — 显示上次读取的额度。",
+    desktopNotInstalled: "未找到 Antigravity 桌面应用 — 查看额度需要桌面端。",
     launch: "打开 Antigravity",
     serviceUnavailable: "Antigravity 正在启动，或暂时无法读取额度；正在自动重试。",
-    metricsUnavailable: "Antigravity 提供额度数据，不提供 Token 或会话统计。",
+    metricsUnavailable: "未检测到 Antigravity CLI，暂无 Token 统计。",
+    noTokensToday: "今日暂无 Antigravity CLI 记录。",
+    staleAsOf: "截至 {time}",
     window: {
       fiveHour: "5 小时",
       weekly: "每周",
@@ -451,15 +387,19 @@
     },
     integration: {
       title: "集成",
-      desc: "从正在运行的应用读取套餐额度。仅检查此安装目录下的进程。",
+      desc: "从正在运行的桌面应用读取套餐额度（关闭后保留带时间戳的上次读数），并读取 ~/.gemini/antigravity-cli 中的 CLI 会话。",
       choose: "浏览…",
-      found: "已检测到 Antigravity",
-      missing: "在此路径未找到 Antigravity",
+      connected: "桌面端已连接",
+      found: "已检测到桌面端",
+      missing: "在此路径未找到桌面端",
+      cliRunning: "CLI 运行中",
+      cliFound: "已检测到 CLI",
+      cliMissing: "未检测到 CLI",
     },
   },
 
-  // Claude 会话正在进行的活动
-  // 来源自 src-tauri/src/providers/claude/activity.rs; {arg} 为文件名、命令、搜索关键字等
+  // Antigravity CLI 会话正在进行的活动
+  // 来源自 src-tauri/src/providers/antigravity.rs; {arg} 为文件名、命令、搜索关键字等
   activity: {
     thinking: "思考中…",
     run: "运行 {arg}",

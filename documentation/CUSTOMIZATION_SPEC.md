@@ -173,7 +173,7 @@ Registry order: `src/modules/index.ts`. Default pinned tab bar (`layoutSettings.
 
 | # | Module ID | Enabled by Default | Default Placement | Accent Color | Priority (Active) | Expanded Size (`w × h`) | Key Features & Ambient/Peek Behavior | Desired Action (`Keep` / `Customise` / `Disable`) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `ai-agents` | Yes | Tab bar | Claude `#D97757`, Codex `#8B9CFF`, Antigravity `#388BFD` | `90` waiting, `80` limitsReset, `70` done, `60` working | `620 × dynamic` | Live Claude Code / Codex / Antigravity sessions, usage limits, 7-day chart, inline permission prompts, peeks on events | |
+| 1 | `ai-agents` | Yes | Tab bar | Antigravity `#c4a7e7` (Rosé Pine Iris) | `90` waiting, `80` limitsReset, `70` done, `60` working | `600 × dynamic` | Antigravity-only: live Desktop plan quota (`RetrieveUserQuotaSummary`) with persisted stale fallback explicitly labelled `"as of HH:MM"`, plus live Antigravity CLI (`agy`) sessions, workspaces, model, and today's tokens (read-only from `~/.gemini/antigravity-cli`); Claude Code & Codex removed | |
 | 2 | `clipboard` | Yes | Tab bar (always) | `#FFD60A` | `75` (3s copy flash) | `560 × dynamic` | Last 20 text/image/file items, screenshot hero peek (`20s`), drag out, save to shelf, ignores password managers | |
 | 3 | `clock` | Yes | Tab bar | `#FF453A` | `55` (due event) | `560 × 214–236` | Clock + month calendar + Google Calendar & iCal feed sync, meeting reminders with optional chime & join links | |
 | 4 | `music` | Yes | Tab bar | Dynamic (artwork) | `50` playing / `10` paused | `560 × 176` | SMTC + Spotify/browsers, artwork, seek bar, visualizer, YouTube mirror & PiP pin, peeks on track change | |
@@ -197,7 +197,7 @@ Registry order: `src/modules/index.ts`. Default pinned tab bar (`layoutSettings.
 - **Sandboxed Plugins (`src/core/plugins/`, `packages/plugin-sdk/`):**
   - Supports external/dev plugins loaded via `plugin://` custom protocol with scoped permissions and SDK v1.
 - **Local HTTP API (`src-tauri/src/providers/activities/api.rs`):**
-  - `http://127.0.0.1:5199` (override via `DYNAMIC_ISLAND_PORT`): `POST /notify`, `POST /activity`, `DELETE /activity/{id}`, `GET /status`, `POST /claude/hook`.
+  - `http://127.0.0.1:5199` (override via `DYNAMIC_ISLAND_PORT`): `POST /notify`, `POST /activity`, `DELETE /activity/{id}`, `GET /status` (`POST /claude/hook` removed, returns `410 Gone`).
 - **Supported Locales (`src/locales/`):**
   - `en.json5` (reference — auto-generates `keys.gen.ts`), `pt-BR.json5`, `zh-CN.json5`.
 
@@ -218,7 +218,7 @@ Write your desired changes here and tell the assistant to apply them:
 
 ### Existing Module Tweaks
 - [x] Phase 3 complete: Module layout cleanup (`ai-agents`, `clipboard`, `clock`, `music`, `monitor` pinned in order; `notifications`, `find`, `shelf`, `github` launcher-only; `ask` and `hydration` disabled by default with `Ctrl+Alt+Space` gated on `module.ask.enabled`; `activities` set to `backgroundOnly` with `volume`/`battery`/`bluetooth` off by default while keeping notification, monitor, and local HTTP API `:5199` popups working; Settings Migration v2 preserving `.bak` and personal keys).
-- [ ] Phase 4 pending: AI Agents refactored to Antigravity only (Desktop quota with stale persistence + CLI live sessions).
+- [x] Phase 4 complete: AI Agents refactored to Antigravity only (Claude Code & Codex removed across Rust and frontend; `ClaudeIcon` moved into `ask/`; `POST /claude/hook` returns `410 Gone`; `STATUSLINE_BRIDGE_FLAG` removed; `~/.claude/settings.json` confirmed clean; Antigravity Desktop quota persisted to `antigravity-quota.json` and shown with explicit `"as of HH:MM"` badge when Desktop is closed; live Antigravity CLI sessions, workspaces, model, and today's token counts read-only from `~/.gemini/antigravity-cli`).
 
 ### New Companion Features / Widgets to Build
 - [ ] Phase 5 pending: `dev-cockpit` module (git status, localhost ports via `GetExtendedTcpTable`, build watcher + HTTP API alerts, recent projects).

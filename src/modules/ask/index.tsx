@@ -9,8 +9,8 @@ import { motion } from "motion/react";
 import { useProvider } from "../../core/bridge";
 import { useT } from "../../core/i18n";
 import type { IslandModule, ModuleView } from "../../core/types";
-import { ClaudeIcon } from "../ai-agents/claude/ClaudeIcon";
 import { AskPanel, statusText } from "./components/AskPanel";
+import { ClaudeIcon } from "./components/ClaudeIcon";
 import { ASK_PROVIDER, type AskState, CLAUDE_ORANGE, pendingAttachments } from "./store";
 
 export const askModule: IslandModule = {

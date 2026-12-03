@@ -6,9 +6,12 @@ import { providerAction, useProvider } from "../../../core/bridge";
 import { useT } from "../../../core/i18n";
 import { type AntigravityState, PROVIDER } from "./useAntigravity";
 
-/** Antigravity's exe (the default install unless changed) and whether it was found. */
+/** Antigravity Desktop exe path and live Desktop + CLI (`agy`) detection chips. */
 export function AntigravitySettings() {
-	const state = useProvider<Pick<AntigravityState, "available" | "exe" | "defaultExe">>(PROVIDER);
+	const state =
+		useProvider<
+			Pick<AntigravityState, "desktopAvailable" | "connected" | "cliAvailable" | "cliRunning" | "exe" | "defaultExe">
+		>(PROVIDER);
 	const t = useT();
 
 	// Empty or the default path: back to following the default install.
@@ -21,6 +24,18 @@ export function AntigravitySettings() {
 		const exe = await providerAction<string | null>(PROVIDER, "pickExe");
 		if (exe) save(exe);
 	};
+
+	const desktopLabel = state?.connected
+		? t("antigravity.integration.connected")
+		: state?.desktopAvailable
+			? t("antigravity.integration.found")
+			: t("antigravity.integration.missing");
+
+	const cliLabel = state?.cliRunning
+		? t("antigravity.integration.cliRunning")
+		: state?.cliAvailable
+			? t("antigravity.integration.cliFound")
+			: t("antigravity.integration.cliMissing");
 
 	return (
 		<Block>
@@ -47,9 +62,8 @@ export function AntigravitySettings() {
 				</Button>
 			</form>
 			<Chips>
-				<Chip ok={!!state?.available}>
-					{state?.available ? t("antigravity.integration.found") : t("antigravity.integration.missing")}
-				</Chip>
+				<Chip ok={!!state?.desktopAvailable}>{desktopLabel}</Chip>
+				<Chip ok={!!state?.cliAvailable}>{cliLabel}</Chip>
 			</Chips>
 		</Block>
 	);

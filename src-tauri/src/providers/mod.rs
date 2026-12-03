@@ -1,6 +1,6 @@
 //! Data providers feeding the island.
 //!
-//! A provider owns one source of information (media session, Claude Code, …),
+//! A provider owns one source of information (media session, Antigravity, …),
 //! publishes its state through the [`Hub`] under its `id`, and optionally
 //! handles actions coming from the UI (play/pause, etc).
 //!
@@ -13,9 +13,7 @@ pub mod activities;
 pub mod antigravity;
 pub mod ask;
 pub mod calendar;
-pub mod claude;
 pub mod clipboard;
-pub mod codex;
 pub mod credentials;
 pub mod find;
 pub mod github;
@@ -57,8 +55,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(find::FindProvider::default()),
         Arc::new(shelf::ShelfProvider::default()),
         Arc::new(clipboard::ClipboardProvider::default()),
-        Arc::new(claude::ClaudeProvider::default()),
-        Arc::new(codex::CodexProvider),
         Arc::new(antigravity::AntigravityProvider::default()),
         Arc::new(github::GithubProvider::default()),
         Arc::new(monitor::MonitorProvider::default()),

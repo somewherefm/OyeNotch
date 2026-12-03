@@ -5,7 +5,6 @@
 //! - `POST /activity`        live activity (stays until removed or `duration`)
 //! - `DELETE /activity/{id}` removes an activity
 //! - `GET /status`           current activities and media
-//! - `POST /claude/hook`     raw Claude Code hook payload (same as the hooks server)
 //!
 //! The port is 5199, or `DYNAMIC_ISLAND_PORT` / `WINDOWS_ISLAND_PORT`.
 
@@ -20,8 +19,7 @@ use super::{Activities, Activity, Style};
 use crate::providers::now_ms;
 
 pub const DEFAULT_PORT: u16 = 5199;
-/// Claude Code hook payloads include tool inputs (whole files being written).
-const MAX_BODY: u64 = 8 * 1024 * 1024;
+const MAX_BODY: u64 = 1024 * 1024;
 
 pub fn port() -> u16 {
     ["DYNAMIC_ISLAND_PORT", "WINDOWS_ISLAND_PORT"]
@@ -88,14 +86,7 @@ fn route(activities: &Activities, req: &Request, body: &str) -> (u16, Option<Val
                 ),
             }
         }
-        // 204 keeps curl silent: for UserPromptSubmit, anything a hook prints
-        // would be added to Claude's context.
-        (Method::Post, "/claude/hook") => {
-            if let Ok(v) = serde_json::from_str::<Value>(body) {
-                crate::providers::claude::handle_hook(&v);
-            }
-            (204, None)
-        }
+        (Method::Post, "/claude/hook") => (410, Some(json!({ "error": "endpoint removed" }))),
         (Method::Delete, p) if p.starts_with("/activity/") => {
             let raw = &req
                 .url()
