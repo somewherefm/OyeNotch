@@ -138,6 +138,12 @@ describe("petState", () => {
 		}
 		expect(poseForMood("typing").intervalMs).toBe(130);
 		expect(poseForMood("sleep").intervalMs).toBeGreaterThan(0);
+
+		// Ensure idle, curious, sad, happy, and angry each have a distinct frame sequence.
+		const signatures = new Set(
+			(["sit", "curious", "sad", "happy", "angry"] as const).map((k) => JSON.stringify(PET_POSES[k])),
+		);
+		expect(signatures.size).toBe(5);
 	});
 
 	it("classifies error alerts as angry and clamps walk duration cleanly", () => {

@@ -96,14 +96,14 @@ function moodMotion(mood: PetMood): { animate: TargetAndTransition; transition: 
 		case "curious":
 			return {
 				animate: {
-					scaleX: [1, 1, -1, -1, 1],
+					scaleX: 1,
 					scaleY: 1,
-					x: [-1, -1, 1, 1, -1],
+					x: [-2, 0, 2, 0],
 					y: 0,
-					rotate: [-6, -5, 6, 5, -6],
+					rotate: [-3, 0, 3, 0],
 					opacity: 1,
 				},
-				transition: { duration: 2.6, repeat: Infinity, ease: "easeInOut" },
+				transition: { duration: 2.16, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "shocked":
 		case "alert":
@@ -124,37 +124,37 @@ function moodMotion(mood: PetMood): { animate: TargetAndTransition; transition: 
 				animate: {
 					scaleX: [1, 1.06, 1],
 					scaleY: [1, 0.96, 1],
-					x: [0, -1.8, 1.8, -1.4, 1.4, 0],
+					x: [0, -2, 1.5, -1.6, 1.2, 0],
 					y: 0,
-					rotate: [0, -3, 3, -2, 2, 0],
+					rotate: [0, -3, 2, -2, 1.5, 0],
 					opacity: 1,
 				},
-				transition: { duration: 0.42, repeat: Infinity, ease: "easeInOut" },
+				transition: { duration: 0.36, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "sad":
 			return {
 				animate: {
-					scaleX: [1.05, 1.07, 1.05],
-					scaleY: [0.91, 0.89, 0.91],
-					x: [-0.8, 0.8, -0.8],
+					scaleX: 1.06,
+					scaleY: 0.88,
+					x: [-0.6, 0.6, -0.6],
 					y: 0,
-					rotate: [-4, 4, -4],
-					opacity: [0.92, 0.84, 0.92],
+					rotate: [-2.5, 2.5, -2.5],
+					opacity: [0.86, 0.78, 0.86],
 				},
-				transition: { duration: 2.6, repeat: Infinity, ease: "easeInOut" },
+				transition: { duration: 2.2, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "happy":
 		case "music":
 			return {
 				animate: {
-					scaleX: [1, 1, -1, -1, 1],
+					scaleX: 1,
 					scaleY: 1,
-					x: [-1.5, -1.5, 1.5, 1.5, -1.5],
+					x: [-2, 2, -2],
 					y: 0,
-					rotate: [-6, -4, 6, 4, -6],
+					rotate: [-4, 4, -4],
 					opacity: 1,
 				},
-				transition: { duration: 1.3, repeat: Infinity, ease: "easeInOut" },
+				transition: { duration: 0.64, repeat: Infinity, ease: "easeInOut" },
 			};
 		case "working":
 			return {
@@ -392,6 +392,20 @@ export function DesktopPet({
 				transition={body.transition}
 			>
 				<PetSprite skin={skin} frame={frame} size={size} />
+				{mood === "sad" && (
+					<motion.span
+						aria-hidden="true"
+						className="pointer-events-none absolute rounded-full bg-[#9ccfd8] shadow-[0_0_3px_#9ccfd8]"
+						style={{
+							width: Math.max(2, size * 0.11),
+							height: Math.max(3, size * 0.16),
+							left: size * 0.62,
+							top: size * 0.44,
+						}}
+						animate={{ opacity: [0.35, 1, 0.35] }}
+						transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+					/>
+				)}
 			</motion.span>
 			<PetEmblem mood={mood} size={size} />
 		</motion.div>

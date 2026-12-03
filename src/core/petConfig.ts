@@ -22,12 +22,18 @@ export const PET_POSES = {
 		[6, 0],
 		[7, 0],
 	],
-	yawn: [[3, 2]],
+	yawn: [
+		[3, 2],
+		[3, 3],
+	],
 	sleep: [
 		[2, 0],
 		[2, 1],
 	],
-	happy: [[3, 3]],
+	happy: [
+		[4, 1],
+		[2, 3],
+	],
 	working: [
 		[3, 0],
 		[3, 1],
@@ -52,13 +58,18 @@ export const PET_POSES = {
 		[2, 2],
 		[2, 3],
 	],
-	curious: [[3, 3]],
+	curious: [
+		[4, 0],
+		[3, 3],
+		[2, 2],
+		[3, 3],
+	],
 	shocked: [[7, 3]],
 	angry: [
 		[4, 0],
 		[4, 1],
 	],
-	sad: [[3, 3]],
+	sad: [[3, 2]],
 } as const satisfies Record<string, readonly SpriteFrame[]>;
 
 export type PetPose = keyof typeof PET_POSES;

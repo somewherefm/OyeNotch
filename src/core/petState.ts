@@ -163,12 +163,12 @@ export function poseForMood(mood: PetMood): { pose: PetPose; intervalMs: number;
 			return { pose: "groom", intervalMs: 300, bob: false };
 		case "hud-brightness":
 		case "yawn":
-			return { pose: "yawn", intervalMs: 0, bob: false };
+			return { pose: "yawn", intervalMs: 950, bob: false };
 		case "sleep":
 			return { pose: "sleep", intervalMs: 780, bob: false };
 		case "music":
 		case "happy":
-			return { pose: "happy", intervalMs: 0, bob: false };
+			return { pose: "happy", intervalMs: 320, bob: false };
 		case "typing":
 			return { pose: "typing", intervalMs: 130, bob: false };
 		case "working":
@@ -184,9 +184,9 @@ export function poseForMood(mood: PetMood): { pose: PetPose; intervalMs: number;
 		case "scratch-right":
 			return { pose: "scratchRight", intervalMs: 240, bob: false };
 		case "curious":
-			return { pose: "curious", intervalMs: 0, bob: false };
+			return { pose: "curious", intervalMs: 540, bob: false };
 		case "angry":
-			return { pose: "angry", intervalMs: 180, bob: false };
+			return { pose: "angry", intervalMs: 170, bob: false };
 		case "sad":
 			return { pose: "sad", intervalMs: 0, bob: false };
 		default:
