@@ -22,9 +22,11 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 9** | Phone Bridge (Self-Hosted LAN AirDrop-Style) | **Done** | `fed80e0` |
 | **Phase 10** | Drag-to-Notch Action Zones (Extends Shelf) | **Done** | `eee969c`, `abce657` |
 | **Phase 11** | Wallpaper Changer (Per-Monitor + Rim Palette + Vertical Wave Carousel) | **Done** | `077692d` .. `0312cab` |
-| **Phase 12** | Antigravity Hook Approvals & Live Tool/Pet Reactions | **Done** | *(current)* |
+| **Phase 12** | Antigravity Hook Approvals & Live Tool/Pet Reactions | **Done** | `215a305`, `76a142d` |
 | **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Next** | — |
-| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat | **Pending** | — |
+| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Pending** | — |
+| **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Pending** | — |
+| **Phase 16** | Notch & Pill Size Presets (`Small` / `Medium` / `Large`) | **Pending** | — |
 | **Final** | Polish, Multi-Monitor Verification & Local Build | **Pending** | — |
 
 ---
@@ -229,9 +231,9 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - [x] **Opt-In Hook Installer (`AntigravitySettings.tsx`):** Explicit **Install hooks** / **Uninstall hooks** buttons, JSON preview drawer, backup status chip, **Test card** button, approval scope `<Segmented />`, and Phone Bridge mirror toggle (default OFF; never silently edits `~/.gemini`).
 - [x] **Tests & CI:** Added 5 Rust unit tests (`providers::agy_hooks::tests`) and TwoCode pet reaction tests (`src/core/petState.test.ts`); full CI passed.
 - [x] **Rust Restart Needed:** Yes.
-- [ ] **Desktop Verification:**
-  - Open Settings → AI Agents → click **Test card** to verify the snug Rosé Pine Allow / Deny / CLI card peeks from the notch (and mirrors to Phone Bridge if enabled) and drives the cat's `alert` reaction.
-  - Optionally click **Preview JSON** → **Install hooks**, run a command in `agy` CLI, and confirm real-time pet reactions (`curious` / `typing` / `working` / `alert`) + instant notch Allow / Deny resolution.
+- [x] **Desktop Verification:**
+  - Open Settings → AI Agents → click **Test card** to verify the snug Rosé Pine Allow / Reject card peeks cleanly from the notch (and reveals the full command preview when opened, mirroring to Phone Bridge if enabled) and drives the cat's `alert` reaction.
+  - Optionally click **Preview JSON** → **Install hooks**, run a command in `agy` CLI, and confirm real-time pet reactions (`curious` / `typing` / `working` / `alert`) + instant notch Allow / Reject resolution.
   - Close MyIsland while hooks are installed and confirm `agy` falls back cleanly to its terminal prompt with zero hang, then test **Uninstall hooks** cleanly removes only the `"myisland"` entry.
 
 ---
@@ -253,12 +255,38 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Pending — Run Before Publishing v1.0)
 
-**Goal:** Rebrand the finished app to **OyeNotch** (`oyen` + `notch`) with a custom orange tabby **Oyen** cat as the default desktop pet, right before packaging and publishing **v1.0** once all other phases and chosen Backlog features are done.
+**Goal:** Rebrand the finished app to **OyeNotch** (`oyen` + `notch`) with a custom orange tabby **Oyen** cat as the default desktop pet, right before packaging and publishing **v1.0** once Phases 13, 15, and 16 are complete.
 
 - [ ] **Oyen Default Coat (`oyen.png`):** Create a crisp, high-contrast warm orange tabby coat (`oyen.png`, warm orange fur + cream chest/paws + Rosé Pine Foam `Zz` + Gold sparks) and set `DEFAULT_PET_SKIN = "oyen"` (keeping `rosepine` right beside it as #2).
 - [ ] **OyeNotch Branding & Icons:** Update display names, tray tooltip, Phone Bridge web UI header (`OyeNotch Bridge`), locales, and custom Oyen app/tray icons while preserving GPL-3.0-or-later license and full upstream credits (`HeyyCzer/MyIsland` + `oneko` artists) in `documentation/ABOUT.md`.
 - [ ] **Safe App-Data Migration:** If updating `tauri.conf.json` identifier for v1.0, add a one-time read-only migration from the legacy `%APPDATA%` folder so existing `settings.json`, `shelf.json`, and cached quota files are preserved seamlessly.
 - [ ] **Final v1.0 Verification & Packaging:** Full multi-monitor/DPI/fullscreen/click-through audit, full CI green, and release build (`bun run app:build:local` / v1.0 release).
+
+---
+
+## Phase 15 — Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Animations) (Pending)
+
+**Goal:** Add a launcher-only Rosé Pine `weather` module showing local temperature, condition, hourly/daily outlook, and subtle live ambient weather animations matching current conditions — with zero new dependencies and privacy-first manual city/coordinate selection.
+
+**Design Summary:** Rust fetches free, keyless **Open-Meteo** JSON over the existing `ureq = "3"` crate on a calm 15–30 minute cadence with local disk caching (so startup/offline renders immediately with a timestamp) and manual city search / lat-lon coordinates (no forced GPS or IP geolocation). Frontend renders Rosé Pine ambient CSS/SVG effects inside the expanded weather panel that pause automatically whenever the panel is closed or hidden (`prefers-reduced-motion` respected).
+
+- [ ] **Weather Provider (Rust — `src-tauri/src/providers/weather.rs`):** Query Open-Meteo geocoding (on user search only) and forecast APIs via existing `ureq`, cache last reading to disk with timestamp, map WMO weather codes + day/night flag into semantic scenes (`clear-day`, `clear-night`, `cloudy`, `rain`, `storm`, `snow`, `fog`), and support `°C` / `°F` units (`weather.unit`, `weather.location`).
+- [ ] **Live Rosé Pine Ambient Scene (`src/modules/weather/`):** Slanted Foam (`#9ccfd8`) rain streaks, gentle snowflakes, warm Gold (`#f6c177`) sun glow, occasional muted lightning flashes in storms, drifting mist/clouds when overcast, and subtle Iris (`#c4a7e7`) stars at night — all paused when closed/hidden and respecting `prefers-reduced-motion`.
+- [ ] **Settings & Optional Pet Tie-In:** Configure city/coords, `°C`/`°F`, and ambient animations toggle in Settings → Modules → Weather; optionally let Phase 6 Desktop Pet react subtly to rain/storms.
+- [ ] **Dependencies:** None (reuses existing `ureq = "3"` and `serde_json`).
+
+---
+
+## Phase 16 — Notch & Pill Size Presets (`Small` / `Medium` / `Large`) (Pending)
+
+**Goal:** Let users adjust the resting notch and pill dimensions in Settings → Appearance using 3 clean presets (**Small**, **Medium**, **Large**) with the current `208×28` / `208×36` sizing preserved as **Medium**.
+
+**Design Summary:** Pure frontend geometry update (`src/components/island/geometry.ts`, `src/core/appearance.ts`, `src/core/settings.ts`, `AppearancePage.tsx`) adding a 3-way `<Segmented />` control (`appearance.size`: `"small"` | `"medium"` | `"large"`, default `"medium"`). Scales resting idle shapes, compact pill height/width, `petRoamRangePx`, pet sprite size, and idle clock typography proportionally while leaving expanded module panels (`MAX_HEIGHT = 560`) and the maximized `150×8` sliver untouched.
+
+- [ ] **Size Preset Geometry (`geometry.ts` & `geometry.test.ts`):** Define `Small` (`168×24` dynamic / `168×32` windows, bare `144×30`), `Medium` (current `208×28` dynamic / `208×36` windows, bare `180×34`), and `Large` (`248×34` dynamic / `248×40` windows, bare `216×38`) with proportional corner radii, ear sizes, and `petRoamRangePx`.
+- [ ] **Proportional Pet & Idle Clock Scaling (`IdleClock.tsx`, `Island.tsx`):** Scale resting pet sprite (`20px` / `24px` / `28px`) and idle clock font (`13px` / `15px` / `17px`) cleanly with the selected preset; keep maximized `150×8` sliver and expanded panel sizes unchanged.
+- [ ] **Appearance Settings & Locales (`AppearancePage.tsx`, `en`/`pt-BR`/`zh-CN`):** Add 3-way **Notch & pill size** segmented control (`Small` / `Medium` / `Large`) with live preview and unit tests covering all 3 presets across both `dynamic` and `windows` styles.
+- [ ] **Dependencies:** None (frontend-only).
 
 ---
 
@@ -275,6 +303,4 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - **Mic / Camera In-Use Indicator (Low Priority):** Read-only Windows `CapabilityAccessManager\ConsentStore\{microphone,webcam}` registry check (`LastUsedTimeStop == 0`) to show a tiny privacy dot on the notch when an app uses the mic or webcam. Feasible with zero new crates (Win32 Registry API), kept unscheduled until core phases finish.
 - **External Monitor DDC/CI Brightness (Low Priority):** Optional opt-in polling/control for external displays via `Win32_Devices_Display` (`dxva2` `GetMonitorBrightness` / `SetMonitorBrightness`), deferred from Phase 7 v1 because DDC/CI is slow over I2C, adapter-dependent, and has no push change events.
 - **Native Windows Flyout Suppression Toggle (Recorded Idea Only):** Optional experimental toggle to suppress the native Windows volume/brightness flyout. Not scheduled because Windows 10/11 has no supported public API and HWND/XAML-Island hiding hacks risk breaking across OS updates; Phase 7 leaves the native flyout untouched.
-- **Adaptive Weather Tab (Backlog Idea):** A Rosé Pine `weather` module whose expanded panel (and subtle tab/ambient mood) animates live ambient weather effects matching local conditions — e.g., slanted Foam (`#9ccfd8`) rain streaks when raining, gentle snowflakes when snowing, warm Gold (`#f6c177`) sun glow when clear, occasional muted lightning flashes in storms, drifting mist/clouds when overcast, and subtle Iris (`#c4a7e7`) stars at night. Zero new dependencies: Rust fetches Open-Meteo (free, no API key required) over existing `ureq` on a calm 15–30 min cadence with manual city/coords entry (privacy-first, no forced GPS/IP geolocation) and local disk cache; animations pause automatically whenever the tab is closed or hidden (`prefers-reduced-motion` respected). Optional future tie-in: let the Phase 6 desktop pet react subtly to rain/storms.
-- **Notch & Pill Size Presets (`Small` / `Medium` / `Large`) (Backlog Idea):** Add a 3-way `<Segmented />` size preset (`appearance.size`, default `"medium"`) in Settings → Appearance scaling the resting notch/pill and compact bar (`Small`: `168×24` dynamic / `168×32` windows, `Medium`: current `208×28` / `208×36`, `Large`: `248×34` / `248×40`) while keeping expanded panels (`MAX_HEIGHT = 560`) and the maximized `150×8` sliver unchanged, with `petRoamRangePx`, pet sprite size, and idle clock font derived proportionally from the active preset. Frontend-only, zero new dependencies.
 - **Multi-Pet Species (Dogs, Penguins, etc.) (Backlog / Future Updates):** Extend `petConfig.ts` with a species descriptor (`species`, `gridCols`, `gridRows`, per-species horizontal `poses` map, and coats) so **Dogs**, **Penguins**, and other 32×32 pixel-art companions plug cleanly into the existing Phase 6 state machine (`petState.ts` & `DesktopPet.tsx`) with proper CC0/MIT/custom-art credits in `ABOUT.md`.
