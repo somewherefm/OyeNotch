@@ -5,8 +5,11 @@ import { providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
 import { useT } from "../../../core/i18n";
 import { draggingFiles, useIsland } from "../../../core/island";
+import { useSetting } from "../../../core/settings";
 import { attachFiles, requestAskFocus, useAskEnabled } from "../../ask/store";
 import { SHELF_PROVIDER, type ShelfItem, type ShelfState, shelfAction } from "../actions";
+import { dragSession, shelfSettings } from "../dropModel";
+import { DropZones } from "./DropZones";
 
 const DRAG_THRESHOLD = 5;
 
@@ -14,7 +17,13 @@ const DRAG_THRESHOLD = 5;
 export function ShelfPanel({ state }: { state: ShelfState | undefined }) {
 	const t = useT();
 	const dragging = draggingFiles.use();
+	const session = dragSession.use();
+	const actionZonesOn = useSetting(shelfSettings.actionZones);
 	const items = state?.items ?? [];
+
+	if (dragging && actionZonesOn && session && session.paths.length > 0) {
+		return <DropZones session={session} />;
+	}
 
 	return (
 		<div className="flex h-full flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>

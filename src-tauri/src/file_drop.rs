@@ -6,7 +6,10 @@
 //! showed the "no" cursor. This one is registered on the island window and
 //! every child it has right now, each time a drag comes near (`window.rs`).
 //!
-//! The frontend gets `island://file-drop` events (see `useFileDrop.ts`).
+//! Coordinate-aware for Phase 10: `Enter` sends file paths + directory flag +
+//! initial window-local CSS `(x, y)`, `DragOver` emits throttled `Hover { x, y }`,
+//! and `Drop` emits `(paths, x, y)`. Both `DragLeave` and `Drop` explicitly
+//! restore `WS_EX_NOACTIVATE` via `window::end_file_drag`.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -37,9 +40,23 @@ fn incoming(has_files: bool) -> bool {
 #[derive(Clone, Serialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum DropEvent {
-    Enter,
+    Enter {
+        paths: Vec<String>,
+        #[serde(rename = "hasDir")]
+        has_dir: bool,
+        x: f64,
+        y: f64,
+    },
+    Hover {
+        x: f64,
+        y: f64,
+    },
     Leave,
-    Drop { paths: Vec<String> },
+    Drop {
+        paths: Vec<String>,
+        x: f64,
+        y: f64,
+    },
 }
 
 /// (Re)registers the drop target. Must run on the window's thread.
@@ -88,8 +105,10 @@ mod imp {
     use std::cell::Cell;
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
+    use std::path::Path;
+    use std::time::{Duration, Instant};
 
-    use tauri::{AppHandle, Emitter};
+    use tauri::{AppHandle, Emitter, Manager};
     use windows::Win32::Foundation::POINTL;
     use windows::Win32::System::Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL};
     use windows::Win32::System::Ole::{
@@ -102,11 +121,16 @@ mod imp {
 
     use super::{DropEvent, EVENT, incoming};
 
+    const HOVER_MIN_INTERVAL: Duration = Duration::from_millis(32);
+    const HOVER_MIN_DELTA_PX: f64 = 2.0;
+
     #[implement(IDropTarget)]
     pub struct Target {
         app: AppHandle,
         /// The dragged thing holds files (text, links… aren't taken).
         files: Cell<bool>,
+        last_hover_at: Cell<Option<Instant>>,
+        last_hover_pt: Cell<(f64, f64)>,
     }
 
     impl Target {
@@ -114,11 +138,28 @@ mod imp {
             Self {
                 app,
                 files: Cell::new(false),
+                last_hover_at: Cell::new(None),
+                last_hover_pt: Cell::new((-1.0, -1.0)),
             }
         }
 
         fn emit(&self, event: DropEvent) {
             let _ = self.app.emit(EVENT, event);
+        }
+
+        /// Converts physical screen pixels from OLE `POINTL` into window-local CSS pixels.
+        fn to_css_xy(&self, pt: &POINTL) -> (f64, f64) {
+            let Some(win) = self.app.get_webview_window(crate::window::ISLAND_LABEL) else {
+                return (0.0, 0.0);
+            };
+            let (Ok(origin), Ok(scale)) = (win.outer_position(), win.scale_factor()) else {
+                return (0.0, 0.0);
+            };
+            let scale = if scale > 0.0 { scale } else { 1.0 };
+            (
+                (pt.x as f64 - origin.x as f64) / scale,
+                (pt.y as f64 - origin.y as f64) / scale,
+            )
         }
     }
 
@@ -154,15 +195,25 @@ mod imp {
             &self,
             data: Ref<IDataObject>,
             _keys: MODIFIERKEYS_FLAGS,
-            _pt: &POINTL,
+            pt: &POINTL,
             effect: *mut DROPEFFECT,
         ) -> windows::core::Result<()> {
-            let files = incoming(paths(data).is_some_and(|p| !p.is_empty()));
+            let found = paths(data).filter(|p| !p.is_empty());
+            let files = incoming(found.is_some());
             self.files.set(files);
-            if files {
-                self.emit(DropEvent::Enter);
+            if files && let Some(dropped) = found {
+                let (x, y) = self.to_css_xy(pt);
+                let has_dir = dropped.iter().any(|p| Path::new(p).is_dir());
+                self.last_hover_at.set(Some(Instant::now()));
+                self.last_hover_pt.set((x, y));
+                self.emit(DropEvent::Enter {
+                    paths: dropped,
+                    has_dir,
+                    x,
+                    y,
+                });
             }
-            // Copy: the source keeps its files (the shelf only keeps a reference).
+            // Copy: the source keeps its files (originals are never deleted or moved).
             unsafe {
                 *effect = if files {
                     DROPEFFECT_COPY
@@ -176,11 +227,27 @@ mod imp {
         fn DragOver(
             &self,
             _keys: MODIFIERKEYS_FLAGS,
-            _pt: &POINTL,
+            pt: &POINTL,
             effect: *mut DROPEFFECT,
         ) -> windows::core::Result<()> {
+            let files = self.files.get();
+            if files {
+                let (x, y) = self.to_css_xy(pt);
+                let now = Instant::now();
+                let (lx, ly) = self.last_hover_pt.get();
+                let moved = (x - lx).hypot(y - ly) >= HOVER_MIN_DELTA_PX;
+                let due = self
+                    .last_hover_at
+                    .get()
+                    .is_none_or(|t| now.duration_since(t) >= HOVER_MIN_INTERVAL);
+                if moved && due {
+                    self.last_hover_at.set(Some(now));
+                    self.last_hover_pt.set((x, y));
+                    self.emit(DropEvent::Hover { x, y });
+                }
+            }
             unsafe {
-                *effect = if self.files.get() {
+                *effect = if files {
                     DROPEFFECT_COPY
                 } else {
                     DROPEFFECT_NONE
@@ -190,8 +257,10 @@ mod imp {
         }
 
         fn DragLeave(&self) -> windows::core::Result<()> {
+            self.last_hover_at.set(None);
             if self.files.replace(false) {
                 self.emit(DropEvent::Leave);
+                crate::window::end_file_drag(&self.app);
             }
             Ok(())
         }
@@ -200,16 +269,20 @@ mod imp {
             &self,
             data: Ref<IDataObject>,
             _keys: MODIFIERKEYS_FLAGS,
-            _pt: &POINTL,
+            pt: &POINTL,
             effect: *mut DROPEFFECT,
         ) -> windows::core::Result<()> {
-            if !self.files.replace(false) {
+            self.last_hover_at.set(None);
+            let had_files = self.files.replace(false);
+            crate::window::end_file_drag(&self.app);
+            if !had_files {
                 unsafe { *effect = DROPEFFECT_NONE };
                 return Ok(());
             }
+            let (x, y) = self.to_css_xy(pt);
             match paths(data) {
                 Some(paths) if !paths.is_empty() => {
-                    self.emit(DropEvent::Drop { paths });
+                    self.emit(DropEvent::Drop { paths, x, y });
                     unsafe { *effect = DROPEFFECT_COPY };
                 }
                 _ => {

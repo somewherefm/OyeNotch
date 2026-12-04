@@ -110,20 +110,33 @@ fn set_file_drag(win: &WebviewWindow, on: bool) {
     let Ok(hwnd) = win.hwnd() else {
         return;
     };
-    // The subclass puts `WS_EX_NOACTIVATE` back unless a drag is on.
+    // Explicitly remove WS_EX_NOACTIVATE only while an external drag is active,
+    // and explicitly restore it the instant the drag ends or cancels.
     unsafe {
         let hwnd = HWND(hwnd.0);
-        SetWindowLongW(
-            hwnd,
-            GWL_EXSTYLE,
-            GetWindowLongW(hwnd, GWL_EXSTYLE) & !(WS_EX_NOACTIVATE.0 as i32),
-        );
+        let current = GetWindowLongW(hwnd, GWL_EXSTYLE);
+        let next = if on {
+            current & !(WS_EX_NOACTIVATE.0 as i32)
+        } else {
+            current | (WS_EX_NOACTIVATE.0 as i32)
+        };
+        SetWindowLongW(hwnd, GWL_EXSTYLE, next);
     }
 }
 
 #[cfg(not(windows))]
 fn set_file_drag(_: &WebviewWindow, on: bool) {
     FILE_DRAG.store(on, Ordering::Relaxed);
+}
+
+/// Immediately restores `WS_EX_NOACTIVATE` when OLE reports `DragLeave` or `Drop`
+/// so cancelling a drag outside the window can never leave focus-stealing active.
+pub fn end_file_drag(app: &AppHandle) {
+    if let Some(win) = app.get_webview_window(ISLAND_LABEL) {
+        set_file_drag(&win, false);
+    } else {
+        FILE_DRAG.store(false, Ordering::Relaxed);
+    }
 }
 
 #[cfg(windows)]

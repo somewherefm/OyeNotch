@@ -614,6 +614,29 @@
     clear: "Clear",
     ask: "Ask Claude about this",
     remove: "Remove from the shelf",
+    zones: {
+      headerOne: "Drop 1 item onto an action",
+      headerMany: "Drop {n} items onto an action",
+      safeNote: "Originals are never modified",
+      shelf: "Keep on Shelf",
+      convertWebp: "Convert → WebP",
+      convertPng: "Convert → PNG",
+      convertJpg: "Convert → JPG",
+      zip: "Create Zip",
+      copyPath: "Copy Path",
+      openWith: "Open With…",
+      sendPhone: "Send to Phone",
+    },
+    settings: {
+      actionZones: {
+        label: "Drag-to-notch action zones",
+        desc: "Show file-type-aware drop zones (Convert Image, Zip, Copy Path, Open With, Send to Phone) alongside Shelf when dragging files over the notch.",
+      },
+      imageConvertQuality: {
+        label: "Image convert quality",
+        desc: "Output quality for WebP and JPG conversions (1–100%).",
+      },
+    },
   },
 
   // Clipboard module

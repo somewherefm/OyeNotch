@@ -609,6 +609,29 @@
     clear: "清空",
     ask: "就此文件向 Claude 提问",
     remove: "从暂存架移除",
+    zones: {
+      headerOne: "拖放 1 个项目到操作区",
+      headerMany: "拖放 {n} 个项目到操作区",
+      safeNote: "原文件绝不会被修改或删除",
+      shelf: "放入暂存架",
+      convertWebp: "转换为 WebP",
+      convertPng: "转换为 PNG",
+      convertJpg: "转换为 JPG",
+      zip: "打包为 Zip",
+      copyPath: "复制路径",
+      openWith: "打开方式…",
+      sendPhone: "发送到手机",
+    },
+    settings: {
+      actionZones: {
+        label: "拖拽到刘海操作区",
+        desc: "拖入文件时按类型显示快捷操作区（图片转换、打包 Zip、复制路径、打开方式、发送到手机）。",
+      },
+      imageConvertQuality: {
+        label: "图片转换质量",
+        desc: "转换为 WebP 与 JPG 时的输出画质（1–100%）。",
+      },
+    },
   },
 
   // 剪贴板模块

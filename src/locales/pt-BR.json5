@@ -572,6 +572,29 @@
     clear: "Limpar",
     ask: "Perguntar ao Claude sobre isto",
     remove: "Tirar da prateleira",
+    zones: {
+      headerOne: "Solte 1 item numa ação",
+      headerMany: "Solte {n} itens numa ação",
+      safeNote: "Originais nunca são alterados",
+      shelf: "Guardar no Shelf",
+      convertWebp: "Converter → WebP",
+      convertPng: "Converter → PNG",
+      convertJpg: "Converter → JPG",
+      zip: "Criar Zip",
+      copyPath: "Copiar caminho",
+      openWith: "Abrir com…",
+      sendPhone: "Enviar ao celular",
+    },
+    settings: {
+      actionZones: {
+        label: "Zonas de ação ao arrastar",
+        desc: "Mostra ações por tipo de arquivo (Converter imagem, Zip, Copiar caminho, Abrir com, Enviar ao celular) ao arrastar para o notch.",
+      },
+      imageConvertQuality: {
+        label: "Qualidade de conversão",
+        desc: "Qualidade de saída para conversões WebP e JPG (1–100%).",
+      },
+    },
   },
 
   clipboard: {

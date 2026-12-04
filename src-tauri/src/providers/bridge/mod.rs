@@ -117,7 +117,6 @@ struct RuntimeInfo {
 static HANDLE: OnceLock<Arc<BridgeInner>> = OnceLock::new();
 
 /// Shares local file paths to the paired phone (used by Phase 10's Send to Phone drop zone).
-#[allow(dead_code)] // Used by Phase 10 drag-to-notch Send to Phone action zone
 pub fn share_paths(paths: Vec<String>) -> Result<usize, String> {
     let inner = HANDLE.get().ok_or("phone bridge not started")?;
     let mut added = 0usize;
@@ -131,7 +130,6 @@ pub fn share_paths(paths: Vec<String>) -> Result<usize, String> {
 }
 
 /// Whether the Phone Bridge listener is currently active (used by Phase 10 drop zone visibility).
-#[allow(dead_code)] // Used by Phase 10 drag-to-notch Send to Phone action zone
 pub fn is_running() -> bool {
     HANDLE
         .get()

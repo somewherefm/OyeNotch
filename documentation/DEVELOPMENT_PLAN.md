@@ -176,28 +176,22 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 10 — Drag-to-Notch Action Zones (Extends Shelf) (Pending)
+## Phase 10 — Drag-to-Notch Action Zones (Extends Shelf) (Done)
 
 **Goal:** Upgrade external file drags toward the notch so the island expands into file-type-aware action drop zones alongside the existing Shelf, without breaking any existing Shelf behavior.
 
-**Design Summary:** Extends the existing Win32 OLE `IDropTarget` (`src-tauri/src/file_drop.rs`) and `useIslandFileDrop.ts` so `DragEnter` sends file metadata (count + extensions), `DragOver` emits throttled window-local CSS `(x, y)` coordinates to highlight the hovered zone, and `Drop` emits `(paths, x, y)` to dispatch the targeted action. Dropping on the Shelf zone (or outside specific action tiles) behaves 100% identically to today (staging by reference, OLE drag-out, double-click open). Originals are **never** deleted or modified; outputs are written beside the source with non-clashing names (`photo (1).webp`, `archive (1).zip`).
+**Design Summary:** Extends the existing Win32 OLE `IDropTarget` (`src-tauri/src/file_drop.rs`) and `useIslandFileDrop.ts` so `DragEnter` sends file metadata (paths + `hasDir` + initial CSS `(x, y)`), `DragOver` emits throttled window-local CSS `(x, y)` coordinates to highlight the hovered zone, and `Drop` emits `(paths, x, y)` to dispatch the targeted action. Dropping on the Shelf zone (or outside specific action tiles) behaves 100% identically to today (staging by reference, OLE drag-out, double-click open). Originals are **never** deleted or modified; outputs are written beside the source with non-clashing names (`photo (1).webp`, `archive (1).zip`).
 
-- [ ] **Coordinate-Aware OLE Drop Target (`file_drop.rs`):** Extend `DropEvent` with `Enter { paths }` (or metadata summary), throttled `Hover { x, y }`, and `Drop { paths, x, y }` using `ScreenToClient` / window origin + scale factor; ensure `WS_EX_NOACTIVATE` is always restored cleanly on `DragLeave`, `Drop`, and drag cancel.
-- [ ] **Action Zones UI (Extends `ShelfPanel` / Drag Overlay):** Keep total height `<= MAX_HEIGHT (560)`. Show zones dynamically by dragged file type:
-  - **Shelf** (always shown — exact existing behavior).
-  - **Convert Image** (`PNG` / `WebP` / `JPG` — shown when all dragged files are supported images): convert via frontend `<canvas>` (`createImageBitmap` + `canvas.toBlob`), write non-clashing output next to source via Rust command (zero new dependencies!).
-  - **Zip** (shown for multiple files or folders): create `.zip` next to source using the **`zip = "9"` crate already in `Cargo.toml`** (zero new crates, no PowerShell subprocess!).
-  - **Copy Path** (always shown): copies quoted/newline-separated paths to clipboard with brief confirmation peek.
-  - **Send to Phone** (shown **only** when Phase 9 Phone Bridge is ON): pushes paths to the Phone Bridge PC → Phone list.
-  - **Open With** (shown for single file): invokes Windows `"openas"` dialog via already-enabled `Win32_UI_Shell` (`ShellExecuteW`).
-- [ ] **Likely Files Touched:**
-  - *Rust:* `src-tauri/src/file_drop.rs`, `src-tauri/src/providers/shelf.rs` (zip, non-clashing image write, open-with actions), `src-tauri/src/window.rs` (verify drag-cancel focus restore).
-  - *Frontend:* `src/core/useFileDrop.ts`, `src/components/island/useIslandFileDrop.ts`, `src/modules/shelf/{index.tsx,actions.ts,components/DropZones.tsx,components/ShelfPanel.tsx}`, `src/locales/{en,pt-BR,zh-CN}.json5`.
-- [ ] **Planned Settings Keys:** `shelf.actionZones`, `shelf.imageConvertQuality`.
-- [ ] **Dependencies (Approved — zero new deps):** Reuses existing `zip = "9"` (`deflate`) and `Win32_UI_Shell`; image convert uses frontend WebView2 `<canvas>` (`createImageBitmap` + `toBlob`) with Rust only writing the non-clashing output file. Do **not** promote the transitive `image` crate.
-- [ ] **Security / Privacy Notes:** Never overwrites or deletes originals; rejects symlinks/paths outside valid files when writing outputs; `"openas"` only runs on user-dropped local files.
-- [ ] **Tests & CI:** Rust unit tests for non-clashing output filename generation (`file (1).ext`), zip creation with nested folders (excluding path traversal), and `file_drop` outgoing-drag guard; full CI (`bun run lint`, `bun run build`, `bun test src`, `cargo clippy -- -D warnings`, `cargo test --lib`).
-- [ ] **Rust Restart Needed:** Yes.
+- [x] **Coordinate-Aware OLE Drop Target (`file_drop.rs` & `window.rs`):** Extended `DropEvent` with `Enter { paths, hasDir, x, y }`, throttled `Hover { x, y }` (32ms / 2px), and `Drop { paths, x, y }` mapped to window-local CSS pixels; hardened `set_file_drag` + added `window::end_file_drag` called immediately on `DragLeave` and `Drop` so `WS_EX_NOACTIVATE` and click-through are always cleanly restored on cancel.
+- [x] **Action Zones UI (`DropZones.tsx`, `dropModel.ts`, `ShelfPanel.tsx`, `ShelfSettings.tsx`):** Dynamic Rosé Pine drop-zone grid (`244px` tall, well within `MAX_HEIGHT = 560`) with live cursor hover highlighting:
+  - **Keep on Shelf** (always first & safe fallback).
+  - **Convert → WebP / PNG / JPG** (frontend WebView2 `<canvas>` `createImageBitmap` + `toBlob` in `imageConvert.ts` with Rust writing non-clashing sibling files; zero new crates, never promoted `image`).
+  - **Create Zip** (existing `zip = "9"` `deflate` in `shelf.rs`, handles nested folders & skips symlinks with zero traversal).
+  - **Copy Path** (writes newline-separated paths to clipboard + snug peek).
+  - **Open With…** (Windows `"openas"` via existing `Win32_UI_Shell` `ShellExecuteW` for single regular files).
+  - **Send to Phone** (shown only when Phase 9 Phone Bridge is actively running; pushes files straight to PC → Phone list).
+- [x] **Tests & CI:** Added frontend unit tests (`src/modules/shelf/dropModel.test.ts`) and Rust unit tests (`shelf::tests::generates_non_clashing_output_paths`, `validates_convert_format_allowlist`, `zips_files_and_nested_folders_without_path_traversal`, plus `file_drop::tests::own_drag_is_not_taken_as_incoming`); full CI passed.
+- [x] **Rust Restart Needed:** Yes.
 - [ ] **Desktop Verification:**
   - Drag an image over the notch → zones appear & highlight accurately under cursor → test Convert to WebP/PNG (verify original untouched, new file next to it); drag multiple files → Zip; drag a file → Shelf zone (verify identical staging, OLE drag-out, double-click open).
   - **Explicit Drag-Cancel Focus & Click-Through Verification:** Drag a file in from Explorer until the notch expands into drop zones, then drag back outside the window and release to cancel — confirm `WS_EX_NOACTIVATE` is cleanly restored, the island does not steal focus, and click-through never stays stuck off.
@@ -222,6 +216,20 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - [ ] **Tests & CI:** Frontend unit tests for palette contrast clamping (pure black/white/muddy images still produce legible rim stops); Rust unit tests for image-extension filtering and path validation; full CI (`bun run lint`, `bun run build`, `bun test src`, `cargo clippy -- -D warnings`, `cargo test --lib`).
 - [ ] **Rust Restart Needed:** Yes.
 - [ ] **Desktop Verification:** Pick a local folder of wallpapers, verify smooth scrolling thumbnails, click a wallpaper to apply on target monitor, toggle `Sync outline to wallpaper` and verify ONLY the animated rim updates while the island remains Rosé Pine and Windows theme/accent stays unchanged.
+
+---
+
+## Phase 12 — Antigravity Hook Approvals & Live Tool/Pet Reactions (Pending)
+
+**Goal:** Replicate the best of Coucou (`Louis-CFM/coucou`) and TwoCode (`twocode.nl`) natively for Antigravity (`agy`) — allowing real-time tool/turn telemetry, interactive **Allow / Deny** tool approval cards right inside the notch (and optionally on Phone Bridge), and contextual Desktop Pet reactions while Antigravity reads, edits, runs commands, or waits for approval.
+
+**Design Summary:** Uses Antigravity's native lifecycle hooks (`~/.gemini/config/hooks.json`: `PreToolUse`, `PostToolUse`, `Stop`) with a tiny fail-safe hook helper pointing at our local loopback API (`127.0.0.1:5199/agy/hook`). Installing/uninstalling hooks is strictly **opt-in** with backup/restore; if MyIsland is closed or times out, the hook immediately returns `{ "decision": "ask" }` so `agy` falls back to its normal terminal prompt and never hangs.
+
+- [ ] **Opt-In Loopback Hook Endpoint (`127.0.0.1:5199/agy/hook`):** Accept `SessionStart` / `PreToolUse` / `PostToolUse` / `Stop` JSON payloads; long-poll `PreToolUse` briefly for Allow/Deny decisions with automatic fail-safe fallback to `"ask"`.
+- [ ] **Notch Approval Card & Live Tool Pill:** Render snug Rosé Pine Allow / Deny cards in the notch (showing tool name + command/file preview) and optionally mirror pending approvals to authenticated Phone Bridge sessions when active.
+- [ ] **Desktop Pet Agent Reactions (TwoCode Style):** Drive specific pet moods when Antigravity is reading (`curious`), editing (`typing`), running commands (`working`), or waiting for approval (`alert`).
+- [ ] **Opt-In Hook Installer:** Explicit Settings toggle (default OFF) with preview, backup, and clean uninstall for `~/.gemini/config/hooks.json` (never silently edits `~/.gemini`).
+- [ ] **Dependencies:** None (reuses existing `tiny_http` loopback API and Phase 4/6/9 plumbing).
 
 ---
 
