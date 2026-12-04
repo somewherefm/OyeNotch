@@ -495,23 +495,36 @@ fn add_dir_to_zip(
     Ok(())
 }
 
-/// Opens Windows' native "Open With" dialog for a single existing non-symlink file.
+/// Opens Windows' native "Open With" dialog for a single existing non-symlink file
+/// using `SHOpenWithDialog` on a dedicated STA thread (Windows 11's modern picker
+/// silently fails when invoked from an MTA worker thread via `ShellExecuteW("openas")`).
 #[cfg(windows)]
 fn open_with_dialog(path: &Path) -> Result<(), String> {
-    use windows::Win32::UI::Shell::ShellExecuteW;
-    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-    use windows::core::{HSTRING, w};
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
+    use windows::Win32::UI::Shell::{
+        OAIF_ALLOW_REGISTRATION, OAIF_EXEC, OPENASINFO, SHOpenWithDialog,
+    };
+    use windows::core::{HSTRING, PCWSTR};
 
     if !is_regular_non_symlink(path) {
         return Err("target is not a regular file".into());
     }
-    let file = HSTRING::from(path.as_os_str());
-    unsafe {
-        let res = ShellExecuteW(None, w!("openas"), &file, None, None, SW_SHOWNORMAL);
-        if (res.0 as isize) <= 32 {
-            return Err("could not launch Open With dialog".into());
+    let path_buf = path.to_path_buf();
+    std::thread::spawn(move || unsafe {
+        let init = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let file = HSTRING::from(path_buf.as_os_str());
+        let info = OPENASINFO {
+            pcszFile: PCWSTR(file.as_ptr()),
+            pcszClass: PCWSTR::null(),
+            oaifInFlags: OAIF_ALLOW_REGISTRATION | OAIF_EXEC,
+        };
+        if let Err(e) = SHOpenWithDialog(None, &info) {
+            log::warn!("shelf: SHOpenWithDialog failed: {e}");
         }
-    }
+        if init.is_ok() {
+            CoUninitialize();
+        }
+    });
     Ok(())
 }
 
@@ -594,5 +607,12 @@ mod tests {
         assert_eq!(content, "nested content");
 
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn open_with_rejects_missing_or_directory_paths() {
+        let missing = std::env::temp_dir().join("myisland-nonexistent-open-with.png");
+        assert!(open_with_dialog(&missing).is_err());
+        assert!(open_with_dialog(&std::env::temp_dir()).is_err());
     }
 }
