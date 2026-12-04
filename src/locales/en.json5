@@ -1217,4 +1217,42 @@
       firewallNote: "Plain HTTP over LAN is unencrypted — use only on trusted private Wi-Fi. Windows Defender Firewall may prompt once to allow Private Networks the first time you start the bridge.",
     },
   },
+
+  // Per-monitor Wallpaper Changer + Rim Palette Sync (Phase 11)
+  wallpaper: {
+    title: "Wallpapers",
+    chooseFolder: "Choose wallpaper folder",
+    change: "Change",
+    refresh: "Refresh wallpapers",
+    allMonitors: "All monitors",
+    noImages: "No supported wallpapers found in this folder.",
+    empty: {
+      title: "Pick a wallpaper folder",
+      desc: "Browse local wallpapers in a scrollable grid, apply per monitor, and optionally sync the island outline to your active wallpaper.",
+    },
+    syncRim: {
+      short: "Sync rim",
+      activeBadge: "Synced to wallpaper",
+      appearanceHint: "Outline gradient is synced to your active wallpaper.",
+      disable: "Turn off",
+    },
+    settings: {
+      folder: {
+        label: "Wallpaper folder",
+        desc: "Local folder scanned for wallpapers (.jpg, .jpeg, .png, .webp, .bmp).",
+      },
+      noFolder: "No folder selected yet",
+      targetMonitor: {
+        label: "Target monitor",
+        desc: "Apply clicked wallpapers to all monitors or one specific display.",
+      },
+      syncRim: {
+        label: "Sync outline to wallpaper",
+        desc: "Extract contrast-safe colors from your selected wallpaper for the animated outline only. The island stays Rosé Pine and Windows theme/accent stay untouched.",
+      },
+      extractedColors: {
+        label: "Extracted rim palette",
+      },
+    },
+  },
 }

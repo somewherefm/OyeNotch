@@ -4,6 +4,7 @@
  */
 
 import type { MessageKey } from "./i18n";
+import { resolveWallpaperRim, WALLPAPER_EXTRACTED_COLORS_KEY, WALLPAPER_SYNC_RIM_KEY } from "./palette";
 import {
 	appearanceSettings,
 	GLASS_LEVELS,
@@ -73,10 +74,15 @@ export function useAppearance(): Appearance {
 	const s = useSettings();
 	const style = readSetting(s, appearanceSettings.style) === "windows" ? "windows" : "dynamic";
 	const tabsPosition = readSetting(s, appearanceSettings.tabsPosition) === "top" ? "top" : "bottom";
+	const presetRim = borderColors(
+		readSetting(s, appearanceSettings.border),
+		readSetting(s, appearanceSettings.customColors),
+	);
+	const rim = resolveWallpaperRim(s[WALLPAPER_SYNC_RIM_KEY] === true, s[WALLPAPER_EXTRACTED_COLORS_KEY], presetRim);
 	return {
 		style,
 		tabsPosition,
-		rim: borderColors(readSetting(s, appearanceSettings.border), readSetting(s, appearanceSettings.customColors)),
+		rim,
 		thickness: Math.min(3, Math.max(1, Number(readSetting(s, appearanceSettings.thickness)) || 2)),
 		animate: readSetting(s, appearanceSettings.animate),
 		glow: readSetting(s, appearanceSettings.glow),

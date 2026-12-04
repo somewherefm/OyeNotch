@@ -16,12 +16,15 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 3** | Module Layout Cleanup, Shortcut Gating & Settings Migration v2 | **Done** | `340bbdc` |
 | **Phase 4** | AI Agents — Antigravity CLI (`agy`) Only | **Done** | `e635a97`, `07dd103` |
 | **Phase 5** | Developer Cockpit (`dev-cockpit` + QR Share + Quick Actions) | **Done** | `9303335`, `e34a208` |
-| **Phase 6** | Desktop Pet (Custom State Machine + Selectable Coats) | **Done** | `1500c62`, *(Part B)* |
-| **Phase 7** | Idle-Notch Micro-Gestures + Volume & Brightness HUD | **Next** | — |
-| **Phase 8** | Foreground-App Awareness | **Pending** | — |
-| **Phase 9** | Phone Bridge (Self-Hosted LAN AirDrop-Style) | **Pending** | — |
-| **Phase 10** | Drag-to-Notch Action Zones (Extends Shelf) | **Pending** | — |
-| **Phase 11** | Wallpaper Changer (Per-Monitor + Rim Palette) | **Pending** | — |
+| **Phase 6** | Desktop Pet (Custom State Machine + Selectable Coats) | **Done** | `1500c62` .. `addbb50` |
+| **Phase 7** | Idle-Notch Micro-Gestures + Volume & Brightness HUD | **Done** | `8da9c6e` |
+| **Phase 8** | Foreground-App Awareness | **Done** | `71fa3fd` |
+| **Phase 9** | Phone Bridge (Self-Hosted LAN AirDrop-Style) | **Done** | `fed80e0` |
+| **Phase 10** | Drag-to-Notch Action Zones (Extends Shelf) | **Done** | `eee969c`, `abce657` |
+| **Phase 11** | Wallpaper Changer (Per-Monitor + Rim Palette) | **Done** | *(current)* |
+| **Phase 12** | Antigravity Hook Approvals & Live Tool/Pet Reactions | **Next** | — |
+| **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Pending** | — |
+| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat | **Pending** | — |
 | **Final** | Polish, Multi-Monitor Verification & Local Build | **Pending** | — |
 
 ---
@@ -172,7 +175,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
   - PC → Phone lets the user share files (native picker) or current clipboard text, downloadable/copyable from the paired mobile web UI (`ui.html`).
 - [x] **Tests, Security Self-Review & CI:** Verified all 4 security review vectors (DNS rebinding, cross-origin POST, oversized streamed uploads, path traversal / reserved Windows names) with Rust unit tests (`auth::tests`, `files::tests`, `bridge::tests`); full CI passed.
 - [x] **Rust Restart Needed:** Yes.
-- [ ] **Desktop Verification:** Enable Bridge, allow Windows Firewall on Private networks, scan QR from phone on same Wi-Fi, enter PIN, send text + link + image from phone (verify Shelf/Clipboard + peek, verify file NOT auto-opened), push a PC file and download on phone, verify wrong PIN locks out after 5 tries, verify auto-stop & kill switch immediately close the socket.
+- [x] **Desktop Verification:** Enable Bridge, allow Windows Firewall on Private networks, scan QR from phone on same Wi-Fi, enter PIN, send text + link + image from phone (verify Shelf/Clipboard + peek, verify file NOT auto-opened), push a PC file and download on phone, verify wrong PIN locks out after 5 tries, verify auto-stop & kill switch immediately close the socket.
 
 ---
 
@@ -192,29 +195,24 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
   - **Send to Phone** (shown only when Phase 9 Phone Bridge is actively running; pushes files straight to PC → Phone list).
 - [x] **Tests & CI:** Added frontend unit tests (`src/modules/shelf/dropModel.test.ts`) and Rust unit tests (`shelf::tests::generates_non_clashing_output_paths`, `validates_convert_format_allowlist`, `zips_files_and_nested_folders_without_path_traversal`, plus `file_drop::tests::own_drag_is_not_taken_as_incoming`); full CI passed.
 - [x] **Rust Restart Needed:** Yes.
-- [ ] **Desktop Verification:**
+- [x] **Desktop Verification:**
   - Drag an image over the notch → zones appear & highlight accurately under cursor → test Convert to WebP/PNG (verify original untouched, new file next to it); drag multiple files → Zip; drag a file → Shelf zone (verify identical staging, OLE drag-out, double-click open).
   - **Explicit Drag-Cancel Focus & Click-Through Verification:** Drag a file in from Explorer until the notch expands into drop zones, then drag back outside the window and release to cancel — confirm `WS_EX_NOACTIVATE` is cleanly restored, the island does not steal focus, and click-through never stays stuck off.
 
 ---
 
-## Phase 11 — Wallpaper Changer (Per-Monitor + Rim Palette) (Pending)
+## Phase 11 — Wallpaper Changer (Per-Monitor + Rim Palette) (Done)
 
 **Goal:** Browse a local wallpaper folder as a thumbnail grid inside a scrollable panel, click to apply per-monitor Windows wallpapers, and optionally extract a contrast-safe palette from the chosen image to drive **only** the animated outline gradient (keeping the island Rosé Pine and leaving Windows accent/dark mode untouched).
 
 **Design Summary:** Rust scans a configured local folder for image files and sets wallpapers via the already-available Win32 `IDesktopWallpaper` COM interface (`Win32_UI_Shell`, supports per-monitor targeting) with `SystemParametersInfoW(SPI_SETDESKWALLPAPER)` fallback. Frontend renders a `[data-scroll]` thumbnail grid (`<= MAX_HEIGHT = 560`) and extracts 2–3 vibrant stops via `<canvas>` downsampling + HSL contrast/luminance clamping to feed the animated `Rim` gradient when the user enables wallpaper-synced rim colors.
 
-- [ ] **Wallpaper Provider (Rust):** Scan chosen local folder (cached thumbnails, safe extensions `.jpg`/`.jpeg`/`.png`/`.webp`/`.bmp`), list connected monitors via `IDesktopWallpaper::GetMonitorDevicePathCount` / `GetMonitorDevicePathAt` (fallback: all monitors via `SystemParametersInfoW`), and apply wallpaper per monitor or to all monitors.
-- [ ] **Thumbnail Grid Module:** Launcher-only `wallpaper` module with folder picker, monitor selector (when multi-monitor), lazy thumbnail grid inside `[data-scroll]` container (`expandedSize.height <= 460`, well under `MAX_HEIGHT = 560`).
-- [ ] **Contrast-Safe Rim Palette Extraction (Frontend `<canvas>`):** Extract 2–3 dominant vibrant colors from the selected wallpaper, enforce HSL saturation/luminance bounds (e.g. lightness `48%–82%` so stops stay legible on `#000` and `#191724` without turning washed-out or invisible), and drive ONLY the animated rim stops when `wallpaper.syncRim` is enabled. Island UI tokens stay Rosé Pine; never touches Windows accent color or dark mode.
-- [ ] **Likely Files Touched:**
-  - *Rust:* `src-tauri/src/providers/wallpaper.rs`, `src-tauri/src/providers/mod.rs`.
-  - *Frontend:* `src/core/appearance.ts` (support optional dynamic wallpaper rim stops), `src/core/palette.ts` (canvas extractor + contrast safety clamp), `src/modules/wallpaper/{index.tsx,settings.ts,components/*}`, `src/modules/index.ts`, `src/locales/{en,pt-BR,zh-CN}.json5`.
-- [ ] **Planned Settings Keys:** `wallpaper.folder`, `wallpaper.syncRim`, `wallpaper.extractedColors`, `wallpaper.targetMonitor`.
-- [ ] **Dependencies:** None (`Win32_UI_Shell` with `IDesktopWallpaper` and `Win32_UI_WindowsAndMessaging` with `SystemParametersInfoW` are already enabled in `Cargo.toml`; palette extraction uses `<canvas>` with zero new deps).
-- [ ] **Security / Privacy Notes:** Reads only user-selected local folder; never modifies Windows theme/accent/registry keys outside the standard wallpaper API.
-- [ ] **Tests & CI:** Frontend unit tests for palette contrast clamping (pure black/white/muddy images still produce legible rim stops); Rust unit tests for image-extension filtering and path validation; full CI (`bun run lint`, `bun run build`, `bun test src`, `cargo clippy -- -D warnings`, `cargo test --lib`).
-- [ ] **Rust Restart Needed:** Yes.
+- [x] **Wallpaper Provider (Rust):** Built `src-tauri/src/providers/wallpaper.rs` (registered in `providers/mod.rs`, zero new crates/features) scanning user-selected local folder (`wallpaper.folder`, safe `.jpg`/`.jpeg`/`.png`/`.webp`/`.bmp` allowlist, symlink & path-traversal rejection), generating on-demand cached thumbnails via `IShellItemImageFactory` + `png` (with safe raw fallback), enumerating active displays via `IDesktopWallpaper` paired with EDID friendly names (`display::friendly_monitor_names`), and applying wallpapers per-monitor or across all monitors with `SystemParametersInfoW` fallback.
+- [x] **Thumbnail Grid Module:** Built launcher-only `src/modules/wallpaper/` (`index.tsx`, `types.ts`, `settings.ts`, `thumbs.ts`, `components/WallpaperPanel.tsx`, `components/WallpaperSettings.tsx`) + browser mock (`src/dev/mock/wallpaper.ts`) with folder picker, multi-monitor selector, lazy `IntersectionObserver` + concurrency-limited thumbnail grid inside `[data-scroll]` (`expandedSize.height <= 430`, well under `MAX_HEIGHT = 560`).
+- [x] **Contrast-Safe Rim Palette Extraction (Frontend `<canvas>`):** Built `src/core/palette.ts` extracting 2–3 well-separated vibrant stops via `<canvas>` downsampling with strict HSL bounds (lightness `48%–82%`, saturation `36%–86%`) and wired `resolveWallpaperRim` into `src/core/appearance.ts` and `AppearancePage.tsx` so `wallpaper.syncRim` drives **ONLY** the animated rim gradient while island tokens remain Rosé Pine and Windows theme/accent stay untouched.
+- [x] **Settings & Locales:** Implemented `wallpaper.folder`, `wallpaper.syncRim`, `wallpaper.extractedColors`, and `wallpaper.targetMonitor` across `en`, `pt-BR`, and `zh-CN`.
+- [x] **Tests & CI:** Added `src/core/palette.test.ts` (pure black/white/muddy clamping, multi-hue extraction, monochromatic trio, rim sync resolver) and Rust unit tests (`providers::wallpaper::tests`); full CI passed.
+- [x] **Rust Restart Needed:** Yes.
 - [ ] **Desktop Verification:** Pick a local folder of wallpapers, verify smooth scrolling thumbnails, click a wallpaper to apply on target monitor, toggle `Sync outline to wallpaper` and verify ONLY the animated rim updates while the island remains Rosé Pine and Windows theme/accent stays unchanged.
 
 ---

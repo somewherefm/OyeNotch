@@ -193,6 +193,14 @@ struct DisplayName {
     path: Option<String>,
 }
 
+/// Maps active monitor device paths (`\\?\DISPLAY#...`) to their EDID friendly model names.
+pub(crate) fn friendly_monitor_names() -> Vec<(String, Option<String>)> {
+    display_names()
+        .into_iter()
+        .filter_map(|d| d.path.map(|path| (path, d.friendly)))
+        .collect()
+}
+
 fn from_wide(s: &[u16]) -> String {
     let len = s.iter().position(|&c| c == 0).unwrap_or(s.len());
     String::from_utf16_lossy(&s[..len])

@@ -1128,4 +1128,42 @@
       firewallNote: "HTTP na rede local não é criptografado — use apenas em Wi-Fi privado confiável. O Firewall do Windows pode pedir permissão para Redes Privadas na primeira vez.",
     },
   },
+
+  // Trocador de papel de parede por monitor + sincronização de borda (Fase 11)
+  wallpaper: {
+    title: "Papéis de parede",
+    chooseFolder: "Escolher pasta",
+    change: "Trocar",
+    refresh: "Atualizar papéis de parede",
+    allMonitors: "Todos os monitores",
+    noImages: "Nenhuma imagem compatível encontrada nesta pasta.",
+    empty: {
+      title: "Escolha uma pasta de papéis de parede",
+      desc: "Navegue pelas imagens locais, aplique por monitor e opcionalmente sincronize apenas a borda animada da ilha.",
+    },
+    syncRim: {
+      short: "Sincr. borda",
+      activeBadge: "Sincronizado com papel de parede",
+      appearanceHint: "O gradiente da borda segue o papel de parede ativo.",
+      disable: "Desativar",
+    },
+    settings: {
+      folder: {
+        label: "Pasta de papéis de parede",
+        desc: "Pasta local lida para papéis de parede (.jpg, .jpeg, .png, .webp, .bmp).",
+      },
+      noFolder: "Nenhuma pasta selecionada",
+      targetMonitor: {
+        label: "Monitor de destino",
+        desc: "Aplica o papel de parede em todos os monitores ou em uma tela específica.",
+      },
+      syncRim: {
+        label: "Sincronizar borda com papel de parede",
+        desc: "Extrai cores legíveis do papel de parede apenas para a borda animada. A ilha permanece Rosé Pine e o tema do Windows não é alterado.",
+      },
+      extractedColors: {
+        label: "Paleta extraída da borda",
+      },
+    },
+  },
 }

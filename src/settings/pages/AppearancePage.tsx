@@ -14,6 +14,7 @@ import {
 } from "../../core/appearance";
 import { cn } from "../../core/cn";
 import { useT } from "../../core/i18n";
+import { resolveWallpaperRim, WALLPAPER_EXTRACTED_COLORS_KEY, WALLPAPER_SYNC_RIM_KEY } from "../../core/palette";
 import { PET_POSES, PET_SKINS, petSettings } from "../../core/petSkins";
 import {
 	appearanceSettings,
@@ -44,7 +45,11 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 	const border = readSetting(values, appearanceSettings.border);
 	const custom = readSetting(values, appearanceSettings.customColors);
 	const thickness = readSetting(values, appearanceSettings.thickness);
-	const rim = borderColors(border, custom);
+	const syncWallpaperRim = values[WALLPAPER_SYNC_RIM_KEY] === true;
+	const extractedRim = values[WALLPAPER_EXTRACTED_COLORS_KEY];
+	const presetRim = borderColors(border, custom);
+	const rim = resolveWallpaperRim(syncWallpaperRim, extractedRim, presetRim);
+	const wallpaperRimActive = syncWallpaperRim && rim !== presetRim;
 	const windows = style === "windows";
 	const hidden = values[ISLAND_HIDDEN_KEY] === true;
 
@@ -79,9 +84,11 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 				<Block>
 					<Row label={t("appearance.border.label")} desc={t("appearance.border.desc")}>
 						<span className="text-[13px] text-text-dim">
-							{border === "custom"
-								? t("appearance.preset.custom")
-								: t(BORDER_PRESETS.find((p) => p.id === border)?.name ?? "appearance.preset.none")}
+							{wallpaperRimActive
+								? t("wallpaper.syncRim.activeBadge")
+								: border === "custom"
+									? t("appearance.preset.custom")
+									: t(BORDER_PRESETS.find((p) => p.id === border)?.name ?? "appearance.preset.none")}
 						</span>
 					</Row>
 					<div className="flex flex-wrap gap-1.5">
@@ -91,19 +98,45 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 								fill={swatchBackground(p.colors)}
 								outlined={!p.colors.length}
 								title={t(p.name)}
-								selected={border === p.id}
-								onPick={() => setSetting(appearanceSettings.border, p.id)}
+								selected={!wallpaperRimActive && border === p.id}
+								onPick={() => {
+									if (syncWallpaperRim) setSetting(WALLPAPER_SYNC_RIM_KEY, false);
+									setSetting(appearanceSettings.border, p.id);
+								}}
 							/>
 						))}
 						<Swatch
 							fill={swatchBackground(custom)}
 							title={t("appearance.preset.custom")}
-							selected={border === "custom"}
-							onPick={() => setSetting(appearanceSettings.border, "custom")}
+							selected={!wallpaperRimActive && border === "custom"}
+							onPick={() => {
+								if (syncWallpaperRim) setSetting(WALLPAPER_SYNC_RIM_KEY, false);
+								setSetting(appearanceSettings.border, "custom");
+							}}
 							edit
 						/>
 					</div>
-					{border === "custom" &&
+					{wallpaperRimActive && (
+						<div className="flex items-center justify-between gap-2 rounded-lg bg-white/4 px-2.5 py-1.5 text-[12px] text-text-dim">
+							<div className="flex items-center gap-2">
+								<span className="flex items-center gap-1">
+									{rim.map((c) => (
+										<span key={c} className="size-2.5 rounded-full ring-1 ring-white/20" style={{ background: c }} />
+									))}
+								</span>
+								<span>{t("wallpaper.syncRim.appearanceHint")}</span>
+							</div>
+							<button
+								type="button"
+								className="cursor-pointer rounded-md bg-white/8 px-2 py-0.5 text-[11px] font-semibold text-text transition-colors hover:bg-white/14"
+								onClick={() => setSetting(WALLPAPER_SYNC_RIM_KEY, false)}
+							>
+								{t("wallpaper.syncRim.disable")}
+							</button>
+						</div>
+					)}
+					{!wallpaperRimActive &&
+						border === "custom" &&
 						[0, 1].map((index) => (
 							<div key={index} className="flex flex-col gap-1">
 								<Desc>{t(index ? "appearance.custom.end" : "appearance.custom.start")}</Desc>

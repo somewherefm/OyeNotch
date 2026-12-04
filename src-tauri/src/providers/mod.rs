@@ -25,6 +25,7 @@ pub mod notifications;
 pub mod process;
 pub mod shelf;
 pub mod shortcuts;
+pub mod wallpaper;
 
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -63,6 +64,7 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(github::GithubProvider::default()),
         Arc::new(monitor::MonitorProvider::default()),
         Arc::new(calendar::CalendarProvider::default()),
+        Arc::new(wallpaper::WallpaperProvider::default()),
         Arc::new(shortcuts::ShortcutsProvider::default()),
     ]
 }

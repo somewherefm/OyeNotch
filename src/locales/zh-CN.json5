@@ -1195,4 +1195,42 @@
       firewallNote: "局域网 HTTP 传输未加密，请仅在受信任的私密 Wi-Fi 下使用。首次开启时 Windows 防火墙可能会提示允许专用网络访问。",
     },
   },
+
+  // 分屏壁纸切换 + 流光边框取色（第 11 阶段）
+  wallpaper: {
+    title: "壁纸切换",
+    chooseFolder: "选择壁纸文件夹",
+    change: "更换",
+    refresh: "刷新壁纸列表",
+    allMonitors: "所有显示器",
+    noImages: "该文件夹中未找到受支持的壁纸图片。",
+    empty: {
+      title: "选择一个本地壁纸文件夹",
+      desc: "在可滚动网格中浏览本地壁纸，按显示器一键切换，并可选择仅将壁纸主色同步到流光边框。",
+    },
+    syncRim: {
+      short: "同步边框",
+      activeBadge: "已同步壁纸配色",
+      appearanceHint: "当前流光边框渐变正跟随已选壁纸自动取色。",
+      disable: "关闭",
+    },
+    settings: {
+      folder: {
+        label: "壁纸文件夹",
+        desc: "扫描本地图片作为壁纸（支持 .jpg、.jpeg、.png、.webp、.bmp）。",
+      },
+      noFolder: "尚未选择文件夹",
+      targetMonitor: {
+        label: "目标显示器",
+        desc: "将点击的壁纸应用到全部显示器或指定单个屏幕。",
+      },
+      syncRim: {
+        label: "流光边框同步壁纸配色",
+        desc: "从所选壁纸提取高对比度配色，仅驱动动态流光边框；灵动岛保持 Rosé Pine 风格，且不修改 Windows 系统主题与强调色。",
+      },
+      extractedColors: {
+        label: "已提取的边框配色",
+      },
+    },
+  },
 }
