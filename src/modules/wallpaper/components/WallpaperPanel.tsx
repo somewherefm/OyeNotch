@@ -333,7 +333,7 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 			)}
 
 			{(state?.error || actionError) && (
-				<div className="shrink-0 rounded-lg bg-err/14 px-2.5 py-1.5 text-[11.5px] text-err">
+				<div className="shrink-0 rounded-lg bg-danger/14 px-2.5 py-1.5 text-[11.5px] text-danger">
 					{actionError ?? state?.error}
 				</div>
 			)}

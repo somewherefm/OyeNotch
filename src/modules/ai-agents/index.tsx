@@ -66,7 +66,7 @@ export const aiAgentsModule: IslandModule = {
 
 		// Extra height when multiple quota bars or an active approval card sit in the panel.
 		const extraLimits = Math.max(0, snapshot.limits.length - 2) * 24;
-		const approvalExtraHeight = firstApproval ? 124 : 0;
+		const approvalExtraHeight = firstApproval ? 148 : 0;
 		const peekTitle =
 			hot?.session.status === "limitsReset"
 				? t("agents.status.limitsReset")
@@ -125,12 +125,12 @@ export const aiAgentsModule: IslandModule = {
 						</div>
 					</div>
 				) : undefined,
-			peekSize: hasApproval ? { width: 440, height: 126 } : hot ? { width: 400, height: 84 } : undefined,
+			peekSize: hasApproval ? { width: 420, height: 78 } : hot ? { width: 400, height: 84 } : undefined,
 			peekSticky: hasApproval,
 			expanded: <AgentsPanel agent={antigravityAgent} snapshot={snapshot} sessions={recent} />,
 			expandedSize: {
 				width: 600,
-				height: Math.min(520, 192 + Math.max(1, recent.length) * 28 + extraLimits + approvalExtraHeight),
+				height: Math.min(540, 192 + Math.max(1, recent.length) * 28 + extraLimits + approvalExtraHeight),
 			},
 			// Peek when an approval arrives, a turn finishes, or plan limits reset.
 			activityKey: hasApproval

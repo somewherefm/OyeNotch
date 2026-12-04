@@ -91,25 +91,31 @@ export function AntigravitySettings() {
 			</Block>
 
 			<Block>
-				<Row label={t("antigravity.hooks.title")} desc={t("antigravity.hooks.desc")}>
-					<div className="flex items-center gap-1.5">
-						<Button type="button" disabled={hookBusy} onClick={() => void providerAction(PROVIDER, "testApproval")}>
-							<SparklesIcon size={13} />
-							<span>{t("antigravity.hooks.testButton")}</span>
+				<Row label={t("antigravity.hooks.title")} desc={t("antigravity.hooks.desc")} />
+
+				<div className="flex flex-wrap items-center gap-2">
+					{hooks?.installed ? (
+						<Button type="button" disabled={hookBusy} onClick={() => void toggleInstall(false)}>
+							<Trash2Icon size={13} />
+							<span>{t("antigravity.hooks.uninstall")}</span>
 						</Button>
-						{hooks?.installed ? (
-							<Button type="button" disabled={hookBusy} onClick={() => void toggleInstall(false)}>
-								<Trash2Icon size={13} />
-								<span>{t("antigravity.hooks.uninstall")}</span>
-							</Button>
-						) : (
-							<Button type="button" disabled={hookBusy} onClick={() => void toggleInstall(true)}>
-								<ShieldCheckIcon size={13} />
-								<span>{t("antigravity.hooks.install")}</span>
-							</Button>
-						)}
-					</div>
-				</Row>
+					) : (
+						<Button type="button" variant="primary" disabled={hookBusy} onClick={() => void toggleInstall(true)}>
+							<ShieldCheckIcon size={13} />
+							<span>{t("antigravity.hooks.install")}</span>
+						</Button>
+					)}
+					<Button type="button" disabled={hookBusy} onClick={() => void providerAction(PROVIDER, "testApproval")}>
+						<SparklesIcon size={13} />
+						<span>{t("antigravity.hooks.testButton")}</span>
+					</Button>
+					{hooks?.previewJson && (
+						<Button type="button" onClick={() => setShowPreview((v) => !v)}>
+							<CodeIcon size={13} />
+							<span>{showPreview ? t("antigravity.hooks.hidePreview") : t("antigravity.hooks.showPreview")}</span>
+						</Button>
+					)}
+				</div>
 
 				<Chips>
 					<Chip ok={!!hooks?.installed}>
@@ -124,21 +130,9 @@ export function AntigravitySettings() {
 					</div>
 				)}
 
-				{hookError && <div className="rounded-lg bg-err/15 px-3 py-1.5 text-[12px] text-err">{hookError}</div>}
+				{hookError && <div className="rounded-lg bg-danger/15 px-3 py-1.5 text-[12px] text-danger">{hookError}</div>}
 
-				<div className="flex items-center justify-between gap-2">
-					<Desc>{t("antigravity.hooks.failsafeNote")}</Desc>
-					{hooks?.previewJson && (
-						<button
-							type="button"
-							className="flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-white/6 px-2 py-1 text-[11px] font-semibold text-text-dim transition-colors hover:bg-white/12 hover:text-text"
-							onClick={() => setShowPreview((v) => !v)}
-						>
-							<CodeIcon size={12} />
-							<span>{showPreview ? t("antigravity.hooks.hidePreview") : t("antigravity.hooks.showPreview")}</span>
-						</button>
-					)}
-				</div>
+				<Desc>{t("antigravity.hooks.failsafeNote")}</Desc>
 
 				{showPreview && hooks?.previewJson && (
 					<pre className="max-h-44 overflow-auto rounded-lg bg-black/45 p-2.5 font-mono text-[10.5px] leading-relaxed text-text-dim ring-1 ring-white/8">
@@ -147,18 +141,21 @@ export function AntigravitySettings() {
 				)}
 			</Block>
 
-			<Row label={t(hookSettings.approvalMode.label)} desc={t(hookSettings.approvalMode.description)}>
-				<Segmented<HookApprovalMode>
-					options={[
-						{ value: "commands", label: t("antigravity.hooks.mode.commands") },
-						{ value: "writes_and_commands", label: t("antigravity.hooks.mode.writes") },
-						{ value: "all", label: t("antigravity.hooks.mode.all") },
-						{ value: "telemetry_only", label: t("antigravity.hooks.mode.telemetry") },
-					]}
-					value={approvalMode}
-					onChange={(v) => setSetting(hookSettings.approvalMode, v)}
-				/>
-			</Row>
+			<Block>
+				<Row label={t(hookSettings.approvalMode.label)} desc={t(hookSettings.approvalMode.description)} />
+				<div>
+					<Segmented<HookApprovalMode>
+						options={[
+							{ value: "commands", label: t("antigravity.hooks.mode.commands") },
+							{ value: "writes_and_commands", label: t("antigravity.hooks.mode.writes") },
+							{ value: "all", label: t("antigravity.hooks.mode.all") },
+							{ value: "telemetry_only", label: t("antigravity.hooks.mode.telemetry") },
+						]}
+						value={approvalMode}
+						onChange={(v) => setSetting(hookSettings.approvalMode, v)}
+					/>
+				</div>
+			</Block>
 
 			<ToggleRow def={hookSettings.mirrorToPhone} value={mirrorToPhone} />
 		</>

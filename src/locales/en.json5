@@ -412,7 +412,7 @@
       showPreview: "Preview JSON",
       hidePreview: "Hide JSON",
       allow: "Allow",
-      deny: "Deny",
+      deny: "Reject",
       askCli: "CLI",
       askCliDesc: "Fall back to Antigravity's terminal prompt",
       // {tool}: Antigravity tool name

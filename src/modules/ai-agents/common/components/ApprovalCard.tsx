@@ -1,14 +1,15 @@
 import { CheckIcon, ShieldAlertIcon, TerminalIcon, XIcon } from "lucide-react";
 import { useState } from "react";
-import { cn } from "../../../../core/cn";
 import { useT } from "../../../../core/i18n";
 import { useNow } from "../format";
 import type { ApprovalDecision, PendingApproval } from "../types";
 
 /**
- * Snug Rosé Pine approval card for Antigravity `PreToolUse` hooks.
- * Rendered both inside the notch peek and at the top of the expanded panel so
- * Allow / Deny / CLI fallback work with one click in either state.
+ * Antigravity `PreToolUse` approval UI:
+ * - `compact` (minimized notch peek): clean single-row notification with tool
+ *   name, project/timer, and Allow / Reject buttons — no cramped command box.
+ * - full (`expanded` panel): shows the complete command/file preview alongside
+ *   Allow, Reject, and CLI fallback buttons.
  */
 export function ApprovalCard({
 	approval,
@@ -38,13 +39,56 @@ export function ApprovalCard({
 		}
 	};
 
+	if (compact) {
+		return (
+			<div data-no-drag className="flex h-full items-center justify-between gap-2.5 px-1">
+				<div className="flex min-w-0 flex-1 items-center gap-2.5">
+					<span className="grid size-9 flex-none place-items-center rounded-full bg-warn/18 text-warn">
+						<ShieldAlertIcon size={17} />
+					</span>
+					<div className="flex min-w-0 flex-1 flex-col">
+						<div className="flex items-center gap-1.5">
+							<span className="truncate font-mono text-[13px] font-bold text-text">{approval.toolName}</span>
+							{extraCount > 0 && (
+								<span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-text-dim">
+									+{extraCount}
+								</span>
+							)}
+						</div>
+						<span className="truncate text-[11.5px] text-text-dim tabular-nums">
+							{approval.project} · {remainingSec}s
+						</span>
+					</div>
+				</div>
+
+				<div className="flex shrink-0 items-center gap-1.5">
+					<button
+						type="button"
+						disabled={busy}
+						onClick={(e) => void decide(e, "allow")}
+						className="flex cursor-pointer items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-[12px] font-bold text-[#191724] transition-opacity hover:opacity-90 disabled:opacity-50"
+					>
+						<CheckIcon size={13} strokeWidth={3} />
+						<span>{t("antigravity.hooks.allow")}</span>
+					</button>
+					<button
+						type="button"
+						disabled={busy}
+						onClick={(e) => void decide(e, "deny")}
+						className="flex cursor-pointer items-center gap-1 rounded-full bg-danger/20 px-3 py-1.5 text-[12px] font-bold text-danger transition-colors hover:bg-danger/30 disabled:opacity-50"
+					>
+						<XIcon size={13} strokeWidth={3} />
+						<span>{t("antigravity.hooks.deny")}</span>
+					</button>
+				</div>
+			</div>
+		);
+	}
+
 	return (
 		<div
 			data-no-drag
-			className={cn(
-				"flex flex-col gap-2 rounded-2xl border border-accent/35 bg-card/95",
-				compact ? "h-full justify-between px-3 py-2.5" : "px-3.5 py-3 shadow-[0_0_24px_-12px_rgba(196,167,231,0.5)]",
-			)}
+			className="flex flex-col gap-2.5 rounded-2xl border border-accent/35 bg-card/95 px-3.5 py-3 shadow-[0_0_24px_-12px_rgba(196,167,231,0.5)]"
 		>
 			<div className="flex items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-1.5">
@@ -62,7 +106,7 @@ export function ApprovalCard({
 				<span className="shrink-0 font-mono text-[11px] text-text-faint tabular-nums">{remainingSec}s</span>
 			</div>
 
-			<div className="truncate rounded-lg bg-black/45 px-2.5 py-1.5 font-mono text-[11.5px] text-text ring-1 ring-white/8">
+			<div className="line-clamp-2 break-all rounded-lg bg-black/45 px-2.5 py-2 font-mono text-[11.5px] leading-snug text-text ring-1 ring-white/8">
 				{approval.preview}
 			</div>
 
@@ -80,7 +124,7 @@ export function ApprovalCard({
 					type="button"
 					disabled={busy}
 					onClick={(e) => void decide(e, "deny")}
-					className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-err/18 px-3 py-1.5 text-[12px] font-bold text-err transition-colors hover:bg-err/28 disabled:opacity-50"
+					className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-danger/20 px-3 py-1.5 text-[12px] font-bold text-danger transition-colors hover:bg-danger/30 disabled:opacity-50"
 				>
 					<XIcon size={13} strokeWidth={3} />
 					<span>{t("antigravity.hooks.deny")}</span>
