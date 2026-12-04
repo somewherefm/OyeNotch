@@ -78,8 +78,19 @@ impl WallpaperCtx {
     }
 
     fn refresh(&self) {
+        self.refresh_with_override(None);
+    }
+
+    fn refresh_with_override(&self, applied: Option<(Option<&str>, &str)>) {
         let folder = self.configured_folder();
-        let monitors = list_wallpaper_monitors();
+        let mut monitors = list_wallpaper_monitors();
+        // `IDesktopWallpaper::SetWallpaper` commits asynchronously in Explorer, so an
+        // immediate `GetWallpaper` read can still report the previous image. Stamp the
+        // newly applied path onto matching monitor(s) right away so the active check
+        // never lags one wallpaper behind.
+        if let Some((target, path)) = applied {
+            apply_monitor_override(&mut monitors, target, path);
+        }
         let (items, error) = match folder.as_deref() {
             Some(dir) => match scan_folder(Path::new(dir)) {
                 Ok(list) => (list, None),
@@ -132,7 +143,7 @@ impl WallpaperCtx {
             .filter(|m| !m.is_empty() && !m.eq_ignore_ascii_case("all"));
 
         set_desktop_wallpaper(&clean_path, target)?;
-        self.refresh();
+        self.refresh_with_override(Some((target, &clean_path)));
         Ok(())
     }
 }
@@ -205,6 +216,16 @@ impl Provider for WallpaperProvider {
                 Ok(Value::Null)
             }
             _ => Err(format!("{ID}: unknown action '{action}'")),
+        }
+    }
+}
+
+/// Updates `current_wallpaper` on the targeted monitor (or all monitors when
+/// `target` is `None`) right after a successful `SetWallpaper` call.
+fn apply_monitor_override(monitors: &mut [WallpaperMonitor], target: Option<&str>, path: &str) {
+    for mon in monitors.iter_mut() {
+        if target.is_none_or(|id| mon.id.eq_ignore_ascii_case(id)) {
+            mon.current_wallpaper = Some(path.to_string());
         }
     }
 }
@@ -684,5 +705,47 @@ mod tests {
         assert_eq!(items[2].ext, "jpg");
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn overrides_applied_monitor_wallpaper_immediately() {
+        let mut monitors = vec![
+            WallpaperMonitor {
+                id: r"\\?\DISPLAY#MON1".into(),
+                label: "Display 1".into(),
+                width: 2560,
+                height: 1440,
+                primary: true,
+                current_wallpaper: Some(r"C:\walls\old.jpg".into()),
+            },
+            WallpaperMonitor {
+                id: r"\\?\DISPLAY#MON2".into(),
+                label: "Display 2".into(),
+                width: 1920,
+                height: 1080,
+                primary: false,
+                current_wallpaper: Some(r"C:\walls\old2.jpg".into()),
+            },
+        ];
+
+        apply_monitor_override(&mut monitors, Some(r"\\?\display#mon2"), r"C:\walls\new.png");
+        assert_eq!(
+            monitors[0].current_wallpaper.as_deref(),
+            Some(r"C:\walls\old.jpg")
+        );
+        assert_eq!(
+            monitors[1].current_wallpaper.as_deref(),
+            Some(r"C:\walls\new.png")
+        );
+
+        apply_monitor_override(&mut monitors, None, r"C:\walls\all.webp");
+        assert_eq!(
+            monitors[0].current_wallpaper.as_deref(),
+            Some(r"C:\walls\all.webp")
+        );
+        assert_eq!(
+            monitors[1].current_wallpaper.as_deref(),
+            Some(r"C:\walls\all.webp")
+        );
     }
 }

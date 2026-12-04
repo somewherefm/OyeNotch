@@ -27,11 +27,6 @@ function folderLabel(folder: string): string {
 	return parts[parts.length - 1] || folder;
 }
 
-function stripExtension(name: string): string {
-	const dot = name.lastIndexOf(".");
-	return dot > 0 ? name.slice(0, dot) : name;
-}
-
 export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 	const t = useT();
 	const syncRim = useSetting(wallpaperSettings.syncRim);
@@ -318,7 +313,7 @@ function WallpaperTile({
 		<button
 			ref={ref}
 			type="button"
-			title={item.name}
+			aria-label={item.name}
 			onClick={onSelect}
 			className={cn(
 				"group relative aspect-video w-full cursor-pointer overflow-hidden rounded-lg bg-white/5 text-left transition-all duration-150",
@@ -337,10 +332,6 @@ function WallpaperTile({
 					<ImageIcon size={18} />
 				</div>
 			)}
-
-			<div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2 pt-4 pb-1">
-				<span className="block truncate text-[10.5px] font-medium text-white/90">{stripExtension(item.name)}</span>
-			</div>
 
 			{applying && (
 				<span className="absolute inset-0 grid place-items-center bg-black/55 text-accent">
