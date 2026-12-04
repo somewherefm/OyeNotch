@@ -264,3 +264,4 @@ Write your desired changes here and tell the assistant to apply them:
 | Backlog | `hud.externalBrightnessDdc` | *(Unscheduled)* | Optional external monitor DDC/CI brightness polling/control (`Win32_Devices_Display`) | |
 | Backlog | `hud.suppressNativeFlyout` | *(Unscheduled)* | Recorded idea only: experimental native Windows volume/brightness flyout suppression (not scheduled; Phase 7 leaves native flyout untouched) | |
 | Backlog | `weather.*` | *(Unscheduled)* | Adaptive Weather tab with live Rosé Pine weather animations (rain, snow, sun glow, lightning, clouds, starry night) via zero-key Open-Meteo + `ureq` and manual location | |
+| Backlog | `appearance.size` | `"medium"` *(Unscheduled)* | 3-preset resting notch/pill & compact size (`"small"` \| `"medium"` \| `"large"`) with proportional pet sprite/roam & clock scaling; expanded panels and `150×8` maximized sliver unchanged | |
