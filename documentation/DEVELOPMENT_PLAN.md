@@ -233,6 +233,32 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
+## Phase 13 — Multi-Agent Switcher: Antigravity, Claude Code & Codex (App + CLI) (Pending)
+
+**Goal:** Support all three coding-agent ecosystems — **Antigravity (App & CLI)**, **Claude Code (App & CLI)**, and **Codex (App & CLI)** — while keeping the exact clean single-provider Rosé Pine UI and single AI Agents tab bar slot.
+
+**Design Summary:** Only **one active provider** is tracked at a time (chosen in **Settings → AI Agents**, default `"antigravity"`), so unselected providers burn zero background CPU/RAM. Restores and modernizes upstream's Claude Code (`~/.claude/projects/`) and Codex (`~/.codex/sessions/`) Rust watchers from git history with our Rosé Pine single-card design + persisted stale-timestamp quota fallback, and extends Antigravity to watch Desktop/IDE transcript folders (`~/.gemini/antigravity/`, `~/.gemini/antigravity-ide/`) alongside CLI (`~/.gemini/antigravity-cli/`). Keeps hook installation strictly opt-in and plugs into Phase 12's shared hook-approval card.
+
+- [ ] **Active Provider Selector (`agents.activeProvider`, `agents.surface`):** Switch between `antigravity` | `claude` | `codex` (and optional `auto` | `cli` | `app` surface filter) in Settings → AI Agents; cleanly stops the previous watcher and starts only the selected one.
+- [ ] **Antigravity (CLI + App/IDE):** Extend existing `providers/antigravity.rs` to also scan `~/.gemini/antigravity/` and `~/.gemini/antigravity-ide/` alongside `~/.gemini/antigravity-cli/` while sharing `agy usage --json` + cached fallback.
+- [ ] **Claude Code (CLI + App Code Sessions):** Restore and Rosé-Pine-style `providers/claude` watching `~/.claude/projects/` + usage/quota with stale-badge persistence; hooks strictly opt-in (never silently edits `~/.claude/settings.json`).
+- [ ] **Codex (CLI + App/IDE):** Restore and Rosé-Pine-style `providers/codex` watching `~/.codex/sessions/` JSONL rollouts + rate-limit/usage display with stale-badge persistence.
+- [ ] **Single-Slot UI Preservation:** Keep our exact single-provider `AgentCard`, `AgentsPanel`, `LimitBar`, snug `400×84` completion peek, and single tab bar slot adapting dynamically to whichever provider is active.
+- [ ] **Dependencies:** None.
+
+---
+
+## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Pending — Run Before Publishing v1.0)
+
+**Goal:** Rebrand the finished app to **OyeNotch** (`oyen` + `notch`) with a custom orange tabby **Oyen** cat as the default desktop pet, right before packaging and publishing **v1.0** once all other phases and chosen Backlog features are done.
+
+- [ ] **Oyen Default Coat (`oyen.png`):** Create a crisp, high-contrast warm orange tabby coat (`oyen.png`, warm orange fur + cream chest/paws + Rosé Pine Foam `Zz` + Gold sparks) and set `DEFAULT_PET_SKIN = "oyen"` (keeping `rosepine` right beside it as #2).
+- [ ] **OyeNotch Branding & Icons:** Update display names, tray tooltip, Phone Bridge web UI header (`OyeNotch Bridge`), locales, and custom Oyen app/tray icons while preserving GPL-3.0-or-later license and full upstream credits (`HeyyCzer/MyIsland` + `oneko` artists) in `documentation/ABOUT.md`.
+- [ ] **Safe App-Data Migration:** If updating `tauri.conf.json` identifier for v1.0, add a one-time read-only migration from the legacy `%APPDATA%` folder so existing `settings.json`, `shelf.json`, and cached quota files are preserved seamlessly.
+- [ ] **Final v1.0 Verification & Packaging:** Full multi-monitor/DPI/fullscreen/click-through audit, full CI green, and release build (`bun run app:build:local` / v1.0 release).
+
+---
+
 ## Final — Verification, Polish & Local Packaging (Pending)
 
 - [ ] Verify multi-monitor placement, DPI scaling, maximized/fullscreen behavior, click-through hit rects, drag-and-drop, and frosted glass across all modules.
@@ -248,3 +274,4 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - **Native Windows Flyout Suppression Toggle (Recorded Idea Only):** Optional experimental toggle to suppress the native Windows volume/brightness flyout. Not scheduled because Windows 10/11 has no supported public API and HWND/XAML-Island hiding hacks risk breaking across OS updates; Phase 7 leaves the native flyout untouched.
 - **Adaptive Weather Tab (Backlog Idea):** A Rosé Pine `weather` module whose expanded panel (and subtle tab/ambient mood) animates live ambient weather effects matching local conditions — e.g., slanted Foam (`#9ccfd8`) rain streaks when raining, gentle snowflakes when snowing, warm Gold (`#f6c177`) sun glow when clear, occasional muted lightning flashes in storms, drifting mist/clouds when overcast, and subtle Iris (`#c4a7e7`) stars at night. Zero new dependencies: Rust fetches Open-Meteo (free, no API key required) over existing `ureq` on a calm 15–30 min cadence with manual city/coords entry (privacy-first, no forced GPS/IP geolocation) and local disk cache; animations pause automatically whenever the tab is closed or hidden (`prefers-reduced-motion` respected). Optional future tie-in: let the Phase 6 desktop pet react subtly to rain/storms.
 - **Notch & Pill Size Presets (`Small` / `Medium` / `Large`) (Backlog Idea):** Add a 3-way `<Segmented />` size preset (`appearance.size`, default `"medium"`) in Settings → Appearance scaling the resting notch/pill and compact bar (`Small`: `168×24` dynamic / `168×32` windows, `Medium`: current `208×28` / `208×36`, `Large`: `248×34` / `248×40`) while keeping expanded panels (`MAX_HEIGHT = 560`) and the maximized `150×8` sliver unchanged, with `petRoamRangePx`, pet sprite size, and idle clock font derived proportionally from the active preset. Frontend-only, zero new dependencies.
+- **Multi-Pet Species (Dogs, Penguins, etc.) (Backlog / Future Updates):** Extend `petConfig.ts` with a species descriptor (`species`, `gridCols`, `gridRows`, per-species horizontal `poses` map, and coats) so **Dogs**, **Penguins**, and other 32×32 pixel-art companions plug cleanly into the existing Phase 6 state machine (`petState.ts` & `DesktopPet.tsx`) with proper CC0/MIT/custom-art credits in `ABOUT.md`.

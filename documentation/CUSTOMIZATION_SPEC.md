@@ -230,6 +230,8 @@ Write your desired changes here and tell the assistant to apply them:
 - [x] Phase 10 complete: Drag-to-notch action zones extending Shelf (`src-tauri/src/file_drop.rs`, `shelf.rs`, `window.rs`, `src/modules/shelf/{dropModel.ts,imageConvert.ts,components/DropZones.tsx,components/ShelfSettings.tsx}`) — coordinate-aware OLE `Enter`/`Hover`/`Drop` with explicit `WS_EX_NOACTIVATE` restore on `DragLeave`/`Drop`, Keep on Shelf fallback, WebView2 `<canvas>` image conversion (`WebP`/`PNG`/`JPG`, non-clashing sibling files, zero new crates), `zip = "9"` archive creation, Copy Path, Windows `"openas"` Open With, and conditional Send to Phone when Bridge is ON.
 - [ ] Phase 11 pending: Wallpaper changer (local folder grid, per-monitor `IDesktopWallpaper`, contrast-safe palette extraction driving rim gradient only).
 - [ ] Phase 12 pending: Antigravity Hook Approvals & Live Tool/Pet Reactions (Coucou + TwoCode style via opt-in fail-safe `hooks.json` → `127.0.0.1:5199/agy/hook`, notch Allow/Deny cards, optional Phone Bridge approval mirror, live pet reactions).
+- [ ] Phase 13 pending: Multi-Agent Switcher — Antigravity (App & CLI), Claude Code (App & CLI), and Codex (App & CLI) using the single-provider Rosé Pine UI; only 1 active provider tracked on the tab bar, switched in Settings.
+- [ ] Phase 14 pending (Pre-v1.0): Rebrand to **OyeNotch** (`oyen` + `notch`) with orange tabby **Oyen** default pet coat, custom tray/app icons, GPL-3.0 + upstream credits preserved, and safe `%APPDATA%` migration right before publishing v1.0 (after all other planned phases & chosen backlogs are complete).
 
 ---
 
@@ -265,3 +267,6 @@ Write your desired changes here and tell the assistant to apply them:
 | Backlog | `hud.suppressNativeFlyout` | *(Unscheduled)* | Recorded idea only: experimental native Windows volume/brightness flyout suppression (not scheduled; Phase 7 leaves native flyout untouched) | |
 | Backlog | `weather.*` | *(Unscheduled)* | Adaptive Weather tab with live Rosé Pine weather animations (rain, snow, sun glow, lightning, clouds, starry night) via zero-key Open-Meteo + `ureq` and manual location | |
 | Backlog | `appearance.size` | `"medium"` *(Unscheduled)* | 3-preset resting notch/pill & compact size (`"small"` \| `"medium"` \| `"large"`) with proportional pet sprite/roam & clock scaling; expanded panels and `150×8` maximized sliver unchanged | |
+| Phase 13 | `agents.activeProvider` | `"antigravity"` | Single active AI agent shown in tab bar & watched in background (`"antigravity"` \| `"claude"` \| `"codex"`), supporting App & CLI | |
+| Phase 14 | *(OyeNotch v1.0 Rebrand)* | `"oyen"` | Rebrand app to **OyeNotch** with custom orange tabby `oyen.png` default pet coat right before v1.0 publish (after all backlogs are done) | |
+| Backlog | `pet.species` | `"cat"` *(Future updates)* | Multi-pet species support (dogs, penguins, etc.) using species-scoped horizontal pose maps on top of `petState.ts` | |
