@@ -28,7 +28,7 @@ export const wallpaperModule: IslandModule = {
 			accent: WALLPAPER_ACCENT,
 			icon: <ImageIcon size={15} color={WALLPAPER_ACCENT} />,
 			expanded: <WallpaperPanel state={state} />,
-			expandedSize: hasFolder ? { width: 590, height: multiMonitor ? 430 : 400 } : { width: 520, height: 220 },
+			expandedSize: hasFolder ? { width: 500, height: multiMonitor ? 426 : 396 } : { width: 500, height: 220 },
 		};
 	},
 };

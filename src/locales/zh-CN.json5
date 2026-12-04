@@ -1214,6 +1214,10 @@
       appearanceHint: "当前流光边框渐变正跟随已选壁纸自动取色。",
       disable: "关闭",
     },
+    carousel: {
+      hint: "滚轮或 ↑↓ 浏览 · 点击或回车应用",
+      applied: "当前壁纸",
+    },
     settings: {
       folder: {
         label: "壁纸文件夹",

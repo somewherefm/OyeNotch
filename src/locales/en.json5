@@ -1236,6 +1236,10 @@
       appearanceHint: "Outline gradient is synced to your active wallpaper.",
       disable: "Turn off",
     },
+    carousel: {
+      hint: "Scroll or ↑↓ · Click or Enter to apply",
+      applied: "Active wallpaper",
+    },
     settings: {
       folder: {
         label: "Wallpaper folder",

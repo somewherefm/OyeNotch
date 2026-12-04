@@ -758,6 +758,8 @@ export type MessageKey =
 	| "wallpaper.syncRim.activeBadge"
 	| "wallpaper.syncRim.appearanceHint"
 	| "wallpaper.syncRim.disable"
+	| "wallpaper.carousel.hint"
+	| "wallpaper.carousel.applied"
 	| "wallpaper.settings.folder.label"
 	| "wallpaper.settings.folder.desc"
 	| "wallpaper.settings.noFolder"

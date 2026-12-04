@@ -1,5 +1,7 @@
 import {
 	CheckIcon,
+	ChevronDownIcon,
+	ChevronUpIcon,
 	FolderOpenIcon,
 	ImageIcon,
 	LoaderCircleIcon,
@@ -7,15 +9,21 @@ import {
 	RefreshCwIcon,
 	SparklesIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
 import { useT } from "../../../core/i18n";
 import { extractPaletteFromDataUrl } from "../../../core/palette";
 import { setSetting, useSetting } from "../../../core/settings";
+import { cardPose, signedOffset, stepIndex, VISIBLE_RADIUS } from "../carouselModel";
 import { wallpaperSettings } from "../settings";
 import { getCachedThumb, requestThumb } from "../thumbs";
 import { WALLPAPER_PROVIDER, type WallpaperItem, type WallpaperState } from "../types";
+
+const WAVE_SPRING = { type: "spring" as const, stiffness: 360, damping: 30, mass: 0.78 };
+const WHEEL_COOLDOWN_MS = 95;
+const WHEEL_THRESHOLD_PX = 16;
 
 function normalizePath(p: string | null | undefined): string {
 	return (p ?? "").replace(/^\\\\\?\\/, "").toLowerCase();
@@ -36,6 +44,11 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 	const [applyingPath, setApplyingPath] = useState<string | null>(null);
 	const [actionError, setActionError] = useState<string | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
+	const [focusedIndex, setFocusedIndex] = useState(0);
+
+	const wheelAccumRef = useRef(0);
+	const lastWheelAtRef = useRef(0);
+	const initializedFolderRef = useRef<string | null>(null);
 
 	const monitors = state?.monitors ?? [];
 	const items = state?.items ?? [];
@@ -60,7 +73,31 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 		return set;
 	}, [monitors, targetMonitor]);
 
-	const syncPaletteForItem = async (item: WallpaperItem) => {
+	// Center the currently active wallpaper when opening a folder, and clamp if item count shrinks.
+	useEffect(() => {
+		if (!folder || items.length === 0) {
+			initializedFolderRef.current = null;
+			setFocusedIndex(0);
+			return;
+		}
+		if (initializedFolderRef.current !== folder) {
+			initializedFolderRef.current = folder;
+			const activeIdx = items.findIndex((i) => activePaths.has(normalizePath(i.path)));
+			setFocusedIndex(Math.max(activeIdx, 0));
+			return;
+		}
+		setFocusedIndex((prev) => Math.max(0, Math.min(items.length - 1, prev)));
+	}, [folder, items, activePaths]);
+
+	const step = useCallback(
+		(delta: number) => {
+			if (items.length <= 1) return;
+			setFocusedIndex((prev) => stepIndex(prev, delta, items.length));
+		},
+		[items.length],
+	);
+
+	const syncPaletteForItem = useCallback(async (item: WallpaperItem) => {
 		try {
 			const dataUrl = getCachedThumb(item) ?? (await requestThumb(item));
 			if (!dataUrl) return;
@@ -71,30 +108,80 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 		} catch {
 			// Palette extraction is optional visual polish; never fail wallpaper apply.
 		}
-	};
+	}, []);
 
-	const handleApply = async (item: WallpaperItem) => {
-		if (applyingPath) return;
-		setActionError(null);
-		setApplyingPath(item.path);
-		try {
-			await providerAction(WALLPAPER_PROVIDER, "apply", {
-				path: item.path,
-				monitor: targetMonitor,
-			});
-			await syncPaletteForItem(item);
-		} catch (e) {
-			setActionError(e instanceof Error ? e.message : String(e));
-		} finally {
-			setApplyingPath(null);
-		}
+	const handleApply = useCallback(
+		async (item: WallpaperItem) => {
+			if (applyingPath) return;
+			setActionError(null);
+			setApplyingPath(item.path);
+			try {
+				await providerAction(WALLPAPER_PROVIDER, "apply", {
+					path: item.path,
+					monitor: targetMonitor,
+				});
+				await syncPaletteForItem(item);
+			} catch (e) {
+				setActionError(e instanceof Error ? e.message : String(e));
+			} finally {
+				setApplyingPath(null);
+			}
+		},
+		[applyingPath, targetMonitor, syncPaletteForItem],
+	);
+
+	// Keyboard scrubbing: Up/Down (or Left/Right), Enter/Space to apply, 1-9 to jump.
+	useEffect(() => {
+		if (!folder || items.length === 0) return;
+		const onKeyDown = (e: KeyboardEvent) => {
+			const tag = (e.target as HTMLElement | null)?.tagName;
+			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+			if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+				e.preventDefault();
+				step(1);
+			} else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+				e.preventDefault();
+				step(-1);
+			} else if (e.key === "Enter" || e.key === " ") {
+				const current = items[focusedIndex];
+				if (current) {
+					e.preventDefault();
+					void handleApply(current);
+				}
+			} else if (e.key >= "1" && e.key <= "9") {
+				const idx = Number(e.key) - 1;
+				if (idx < items.length) {
+					e.preventDefault();
+					setFocusedIndex(idx);
+				}
+			}
+		};
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, [folder, items, focusedIndex, step, handleApply]);
+
+	const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+		if (items.length <= 1) return;
+		e.stopPropagation();
+		const now = performance.now();
+		if (now - lastWheelAtRef.current < WHEEL_COOLDOWN_MS) return;
+
+		const dominant = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+		wheelAccumRef.current += dominant;
+		if (Math.abs(wheelAccumRef.current) < WHEEL_THRESHOLD_PX) return;
+
+		const dir = wheelAccumRef.current > 0 ? 1 : -1;
+		wheelAccumRef.current = 0;
+		lastWheelAtRef.current = now;
+		step(dir);
 	};
 
 	const handleToggleSyncRim = async () => {
 		const next = !syncRim;
 		setSetting(wallpaperSettings.syncRim, next);
 		if (next && extractedColors.length < 2 && items.length > 0) {
-			const activeItem = items.find((i) => activePaths.has(normalizePath(i.path))) ?? items[0];
+			const activeItem = items.find((i) => activePaths.has(normalizePath(i.path))) ?? items[focusedIndex] ?? items[0];
 			if (activeItem) await syncPaletteForItem(activeItem);
 		}
 	};
@@ -108,6 +195,26 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 			setRefreshing(false);
 		}
 	};
+
+	// Preload nearby thumbnails around the focused wallpaper for zero-flicker scrubbing.
+	const visibleEntries = useMemo(() => {
+		const out: { item: WallpaperItem; index: number; offset: number }[] = [];
+		for (let i = 0; i < items.length; i++) {
+			const offset = signedOffset(i, focusedIndex, items.length);
+			if (Math.abs(offset) <= VISIBLE_RADIUS + 1) {
+				out.push({ item: items[i], index: i, offset });
+			}
+		}
+		return out;
+	}, [items, focusedIndex]);
+
+	useEffect(() => {
+		for (const entry of visibleEntries) {
+			if (!getCachedThumb(entry.item)) {
+				void requestThumb(entry.item);
+			}
+		}
+	}, [visibleEntries]);
 
 	if (!folder) {
 		return (
@@ -131,8 +238,11 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 		);
 	}
 
+	const focusedItem = items[focusedIndex];
+	const focusedIsActive = focusedItem ? activePaths.has(normalizePath(focusedItem.path)) : false;
+
 	return (
-		<div className="flex size-full min-h-0 flex-col gap-2">
+		<div className="flex size-full min-h-0 flex-col gap-1.5">
 			{/* Top toolbar: folder info, actions, and Rim Sync toggle */}
 			<div className="flex shrink-0 items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-1.5">
@@ -143,7 +253,7 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 						onClick={() => void providerAction(WALLPAPER_PROVIDER, "open_folder")}
 					>
 						<FolderOpenIcon size={12} className="shrink-0 text-accent" />
-						<span className="max-w-36 truncate">{folderLabel(folder)}</span>
+						<span className="max-w-32 truncate">{folderLabel(folder)}</span>
 						<span className="shrink-0 text-[10.5px] font-normal text-text-dim">{items.length}</span>
 					</button>
 					<button
@@ -228,24 +338,70 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 				</div>
 			)}
 
-			{/* Thumbnail grid inside `[data-scroll]` so wheel scrolls thumbnails instead of switching tabs */}
+			{/* Vertical wave carousel inside `[data-scroll]` so wheel scrubs wallpapers instead of switching tabs */}
 			{items.length === 0 ? (
 				<div className="flex flex-1 flex-col items-center justify-center gap-1.5 text-center text-[12px] text-text-dim">
 					<span>{t("wallpaper.noImages")}</span>
 					<span className="text-[11px] text-text-faint">.jpg · .jpeg · .png · .webp · .bmp</span>
 				</div>
 			) : (
-				<div data-scroll className="min-h-0 flex-1 overflow-y-auto">
-					<div className="grid grid-cols-3 gap-2.5 p-1">
-						{items.map((item) => (
-							<WallpaperTile
+				<div
+					data-scroll
+					onWheel={handleWheel}
+					className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden select-none"
+					style={{ perspective: "920px" }}
+				>
+					{/* Centered 3D vertical wave stack */}
+					<div className="relative flex size-full items-center justify-center">
+						{visibleEntries.map(({ item, index, offset }) => (
+							<CarouselCard
 								key={item.path}
 								item={item}
+								offset={offset}
 								active={activePaths.has(normalizePath(item.path))}
 								applying={applyingPath === item.path}
-								onSelect={() => void handleApply(item)}
+								onClick={() => {
+									if (offset === 0) void handleApply(item);
+									else setFocusedIndex(index);
+								}}
+								onDoubleClick={() => {
+									setFocusedIndex(index);
+									void handleApply(item);
+								}}
 							/>
 						))}
+					</div>
+
+					{/* Subtle right-side vertical navigation rail */}
+					{items.length > 1 && (
+						<div className="absolute right-1.5 z-40 flex flex-col items-center gap-1.5">
+							<button
+								type="button"
+								aria-label="Previous wallpaper"
+								className="grid size-6 cursor-pointer place-items-center rounded-full bg-white/8 text-text-dim transition-colors hover:bg-white/16 hover:text-text"
+								onClick={() => step(-1)}
+							>
+								<ChevronUpIcon size={13} />
+							</button>
+							<span className="font-mono text-[10.5px] text-text-dim tabular-nums">
+								{focusedIndex + 1}/{items.length}
+							</span>
+							<button
+								type="button"
+								aria-label="Next wallpaper"
+								className="grid size-6 cursor-pointer place-items-center rounded-full bg-white/8 text-text-dim transition-colors hover:bg-white/16 hover:text-text"
+								onClick={() => step(1)}
+							>
+								<ChevronDownIcon size={13} />
+							</button>
+						</div>
+					)}
+
+					{/* Subtle bottom interaction cue */}
+					<div className="pointer-events-none absolute inset-x-0 bottom-0.5 z-40 flex items-center justify-center">
+						<span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[10.5px] font-medium text-text-dim backdrop-blur-sm">
+							{focusedIsActive ? t("wallpaper.carousel.applied") : t("wallpaper.carousel.hint")}
+						</span>
 					</div>
 				</div>
 			)}
@@ -253,20 +409,24 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 	);
 }
 
-function WallpaperTile({
+function CarouselCard({
 	item,
+	offset,
 	active,
 	applying,
-	onSelect,
+	onClick,
+	onDoubleClick,
 }: {
 	item: WallpaperItem;
+	offset: number;
 	active: boolean;
 	applying: boolean;
-	onSelect: () => void;
+	onClick: () => void;
+	onDoubleClick: () => void;
 }) {
-	const ref = useRef<HTMLButtonElement>(null);
 	const [thumb, setThumb] = useState<string | null>(() => getCachedThumb(item) ?? null);
-	const [visible, setVisible] = useState(false);
+	const pose = cardPose(offset);
+	const isCenter = offset === 0;
 
 	useEffect(() => {
 		const cached = getCachedThumb(item);
@@ -274,32 +434,6 @@ function WallpaperTile({
 			setThumb(cached);
 			return;
 		}
-		setThumb(null);
-	}, [item]);
-
-	useEffect(() => {
-		if (thumb || visible) return;
-		const el = ref.current;
-		if (!el) return;
-		if (typeof IntersectionObserver === "undefined") {
-			setVisible(true);
-			return;
-		}
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((e) => e.isIntersecting)) {
-					setVisible(true);
-					observer.disconnect();
-				}
-			},
-			{ rootMargin: "120px" },
-		);
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, [thumb, visible]);
-
-	useEffect(() => {
-		if (!visible || thumb) return;
 		let cancelled = false;
 		void requestThumb(item).then((url) => {
 			if (!cancelled && url) setThumb(url);
@@ -307,17 +441,36 @@ function WallpaperTile({
 		return () => {
 			cancelled = true;
 		};
-	}, [visible, thumb, item]);
+	}, [item]);
 
 	return (
-		<button
-			ref={ref}
+		<motion.button
 			type="button"
 			aria-label={item.name}
-			onClick={onSelect}
+			onClick={onClick}
+			onDoubleClick={onDoubleClick}
+			initial={false}
+			animate={{
+				y: pose.y,
+				scale: pose.scale,
+				rotateX: pose.rotateX,
+				opacity: pose.opacity,
+			}}
+			transition={WAVE_SPRING}
+			style={{
+				zIndex: pose.zIndex,
+				transformStyle: "preserve-3d",
+				pointerEvents: pose.visible ? "auto" : "none",
+			}}
 			className={cn(
-				"group relative aspect-video w-full cursor-pointer overflow-hidden rounded-lg bg-white/5 text-left transition-all duration-150",
-				active ? "ring-2 ring-accent ring-offset-1 ring-offset-black/80" : "ring-1 ring-white/10 hover:ring-accent/65",
+				"group absolute aspect-video w-[304px] cursor-pointer overflow-hidden rounded-xl bg-white/6 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.85)] transition-shadow duration-150",
+				active && isCenter
+					? "ring-2 ring-accent ring-offset-2 ring-offset-[#191724]"
+					: active
+						? "ring-2 ring-accent/75"
+						: isCenter
+							? "ring-1 ring-white/28 hover:ring-accent/80"
+							: "ring-1 ring-white/10 hover:ring-white/25",
 			)}
 		>
 			{thumb ? (
@@ -325,25 +478,28 @@ function WallpaperTile({
 					src={thumb}
 					alt={item.name}
 					draggable={false}
-					className="size-full object-cover transition-transform duration-200 group-hover:scale-105"
+					className={cn(
+						"size-full object-cover transition-transform duration-200",
+						isCenter && "group-hover:scale-[1.03]",
+					)}
 				/>
 			) : (
 				<div className="grid size-full place-items-center bg-white/4 text-text-faint">
-					<ImageIcon size={18} />
+					<ImageIcon size={22} />
 				</div>
 			)}
 
 			{applying && (
 				<span className="absolute inset-0 grid place-items-center bg-black/55 text-accent">
-					<LoaderCircleIcon size={18} className="animate-spin" />
+					<LoaderCircleIcon size={22} className="animate-spin" />
 				</span>
 			)}
 
 			{active && !applying && (
-				<span className="absolute top-1.5 right-1.5 grid size-4.5 place-items-center rounded-full bg-accent text-black shadow-sm">
-					<CheckIcon size={11} strokeWidth={3} />
+				<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-accent text-black shadow-md">
+					<CheckIcon size={12} strokeWidth={3} />
 				</span>
 			)}
-		</button>
+		</motion.button>
 	);
 }

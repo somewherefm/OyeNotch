@@ -1147,6 +1147,10 @@
       appearanceHint: "O gradiente da borda segue o papel de parede ativo.",
       disable: "Desativar",
     },
+    carousel: {
+      hint: "Role ou ↑↓ · Clique ou Enter para aplicar",
+      applied: "Papel de parede ativo",
+    },
     settings: {
       folder: {
         label: "Pasta de papéis de parede",
