@@ -235,8 +235,8 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 					<span className="text-[11px] text-text-faint">.jpg · .jpeg · .png · .webp · .bmp</span>
 				</div>
 			) : (
-				<div data-scroll className="min-h-0 flex-1 overflow-y-auto pr-1">
-					<div className="grid grid-cols-3 gap-2 pb-1">
+				<div data-scroll className="min-h-0 flex-1 overflow-y-auto">
+					<div className="grid grid-cols-3 gap-2.5 p-1">
 						{items.map((item) => (
 							<WallpaperTile
 								key={item.path}
