@@ -1125,4 +1125,51 @@
       },
     },
   },
+
+  // 局域网手机桥接（第 9 阶段）
+  phoneBridge: {
+    title: "手机桥接",
+    start: "开启手机桥接",
+    stop: "停止桥接",
+    bridgeOn: "桥接已开启",
+    pairedCount: "已配对 {n} 台",
+    autoStopIn: "{time} 后自动关闭",
+    scanToPair: "扫码并输入 PIN",
+    refreshPin: "重置 PIN 并断开现有会话",
+    noLanIp: "未检测到私有局域网 IP",
+    lanHttpHint: "仅限受信任私密 Wi-Fi · 明文 HTTP",
+    offDesc: "在同一局域网下通过二维码与 6 位 PIN 配对手机，实现链接、文本与文件的双向互传。",
+    securityNote: "默认关闭 · 空闲自动停止 · 接收文件存入专属文件夹并暂存至文件架，绝不自动打开或执行。",
+    lockedBanner: "PIN 连续输错 5 次，已锁定 5 分钟。",
+    sendToPhone: "发送到手机",
+    shareFile: "文件",
+    shareClipboard: "剪贴板",
+    outgoingEmpty: "分享本地文件或剪贴板文本后，即可在配对手机页面直接下载或复制。",
+    received: "已接收",
+    incomingEmpty: "手机发来的文件会进入文件架，链接与文本会进入剪贴板历史。",
+    stagedOnShelf: "已暂存文件架",
+    inClipboard: "已入剪贴板",
+    openFolder: "文件夹",
+    copy: "复制",
+    openLink: "打开链接",
+    settings: {
+      port: {
+        label: "局域网桥接端口",
+        desc: "仅在开启手机桥接时绑定的独立 TCP 端口（1024–65535）。",
+      },
+      autoStop: {
+        label: "空闲自动停止",
+        desc: "无操作达到设定分钟数后自动停止监听并注销会话（5–60 分钟）。",
+      },
+      maxFileMb: {
+        label: "单文件上传上限",
+        desc: "超过此大小的手机上传将被流式拒绝（1–500 MB）。",
+      },
+      downloadDir: {
+        label: "接收文件保存目录",
+        desc: "手机发送文件的专属保存目录（绝不自动打开或执行）。",
+      },
+      firewallNote: "局域网 HTTP 传输未加密，请仅在受信任的私密 Wi-Fi 下使用。首次开启时 Windows 防火墙可能会提示允许专用网络访问。",
+    },
+  },
 }

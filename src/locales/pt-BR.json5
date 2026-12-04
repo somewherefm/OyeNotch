@@ -1058,4 +1058,51 @@
       },
     },
   },
+
+  // Ponte de Celular na LAN (Fase 9)
+  phoneBridge: {
+    title: "Phone Bridge",
+    start: "Iniciar Phone Bridge",
+    stop: "Parar ponte",
+    bridgeOn: "Ponte LIGADA",
+    pairedCount: "{n} pareado",
+    autoStopIn: "para em {time}",
+    scanToPair: "Escaneie e digite o PIN",
+    refreshPin: "Gerar novo PIN e desconectar sessões",
+    noLanIp: "Nenhum IP de rede local detectado",
+    lanHttpHint: "Apenas Wi-Fi privado · HTTP simples",
+    offDesc: "Pareie seu celular no Wi-Fi privado com QR + PIN de 6 dígitos para enviar links, textos e arquivos nos dois sentidos.",
+    securityNote: "Desligado por padrão · Para automaticamente por inatividade · Arquivos recebidos nunca são abertos automaticamente.",
+    lockedBanner: "PIN bloqueado por 5 min após 5 tentativas inválidas.",
+    sendToPhone: "Enviar ao celular",
+    shareFile: "Arquivo",
+    shareClipboard: "Área de transf.",
+    outgoingEmpty: "Compartilhe um arquivo ou texto para baixar no celular pareado.",
+    received: "Recebidos",
+    incomingEmpty: "Arquivos vão para o Shelf; links e textos vão para o Histórico de área de transferência.",
+    stagedOnShelf: "no Shelf",
+    inClipboard: "na área de transf.",
+    openFolder: "Pasta",
+    copy: "Copiar",
+    openLink: "Abrir link",
+    settings: {
+      port: {
+        label: "Porta do LAN Bridge",
+        desc: "Porta TCP separada usada apenas enquanto o Phone Bridge está ligado (1024–65535).",
+      },
+      autoStop: {
+        label: "Parar após inatividade",
+        desc: "Desliga a ponte e revoga sessões automaticamente após minutos ociosos (5–60).",
+      },
+      maxFileMb: {
+        label: "Tamanho máximo de upload",
+        desc: "Rejeita uploads do celular maiores que este limite (1–500 MB).",
+      },
+      downloadDir: {
+        label: "Pasta de arquivos recebidos",
+        desc: "Pasta dedicada onde os arquivos do celular são salvos (nunca executados automaticamente).",
+      },
+      firewallNote: "HTTP na rede local não é criptografado — use apenas em Wi-Fi privado confiável. O Firewall do Windows pode pedir permissão para Redes Privadas na primeira vez.",
+    },
+  },
 }

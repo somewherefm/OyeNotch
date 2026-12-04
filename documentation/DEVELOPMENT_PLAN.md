@@ -148,37 +148,30 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 9 — Phone Bridge (Self-Hosted LAN AirDrop-Style) (Pending)
+## Phase 9 — Phone Bridge (Self-Hosted LAN AirDrop-Style) (Done)
 
 **Goal:** Let you pair your phone over local Wi-Fi with one QR scan and send links, text, and files bidirectionally (Phone → PC into Shelf/Clipboard with peek; PC → Phone via a clean mobile web page), with strong LAN-only security guardrails.
 
 **Design Summary:** Runs a **separate, opt-in `tiny_http` listener** (disabled by default; existing `127.0.0.1:5199` API remains strictly loopback-only) bound to `0.0.0.0:<port>` only while active, with an auto-stop inactivity timer and a persistent `"Bridge ON"` badge + one-click kill switch in the island. Reuses Phase 5's shared QR component for pairing and serves a mobile-friendly HTML/JS page directly from Rust (using a `<textarea>` form for Phone → PC text because mobile browsers gate `navigator.clipboard` behind HTTPS).
 
-- [ ] **Opt-In LAN Listener (`tiny_http`):** Separate `src-tauri/src/providers/bridge/` provider, disabled by default, manual Start/Stop toggle + auto-stop after configurable idle duration (default 15 min).
-- [ ] **Pairing & Auth Flow (QR + PIN Only):** Generate a cryptographically random 6-digit PIN (`getrandom`) and QR URL (`http://<lan-ip>:<port>/?pair`) using Phase 5's shared zero-dependency QR component. **No manual "type the PC's IP" path is advertised in the UI.** Submitting the PIN issues a 256-bit `HttpOnly; SameSite=Strict` session token; direct URL access still validates `remote_addr`, `Host`, and `Origin` and can never bypass PIN auth.
-- [ ] **Mandatory Security Checklist:**
-  - [ ] Reject non-private source IPs (`req.remote_addr()` must be RFC 1918 `10/8`, `172.16/12`, `192.168/16`, or loopback `127/8`).
-  - [ ] Validate `Host` header against local IP/port and reject cross-origin `Origin` headers (no wildcard CORS — blocks DNS rebinding / drive-by POSTs).
-  - [ ] Rate-limit PIN attempts (e.g. 5 failures → 5-minute lockout + island warning).
-  - [ ] Enforce per-file size limit (default 50 MB), total upload count/session quota, and streaming writes to disk (never buffer entire uploads in RAM).
-  - [ ] Sanitize filenames strictly (strip path separators, `..`, control chars, Windows reserved names `CON`/`NUL`/`PRN`/`COM1`–`COM9`, deduplicate collisions).
-  - [ ] Save uploads into one dedicated folder (`Downloads\MyIsland Bridge\` by default) and **NEVER** auto-open or auto-execute them.
-  - [ ] Serve PC → Phone downloads with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
-  - [ ] Persistent `"Bridge ON"` indicator + one-click kill switch in the island.
-  - [ ] Strictly isolated from command execution and Phase 5 Quick Actions (zero hooks or endpoints to run commands).
-- [ ] **Incoming & Outgoing UX:**
-  - Phone → PC files land in the dedicated folder, get staged onto the existing **Shelf** (`shelf.rs`), and fire a peek via `activities`.
-  - Phone → PC links/text land in **Clipboard** history (`clipboard`) with a peek and one-click Copy / Open Link (explicit user click only).
-  - PC → Phone list lets the user pick/push files or clipboard items from the island so the paired phone page can download/copy them.
-- [ ] **Honest Limitations & Firewall Handling:** Plain HTTP on LAN is **not encrypted** (PIN = pairing auth, not transport encryption; intended for trusted private Wi-Fi only). Document Windows Defender Firewall's one-time Private Network prompt on first enable (never silently alter firewall rules).
-- [ ] **Likely Files Touched:**
-  - *Rust:* `src-tauri/src/providers/bridge/{mod.rs,auth.rs,http.rs,files.rs,ui.html}`, `src-tauri/src/providers/mod.rs`, `src-tauri/src/providers/shelf.rs` (helper to stage paths), `src-tauri/src/providers/clipboard/mod.rs` (helper to push text item).
-  - *Frontend:* `src/modules/phone-bridge/{index.tsx,settings.ts,types.ts,components/*}`, `src/modules/index.ts`, `src/locales/{en,pt-BR,zh-CN}.json5`.
-- [ ] **Planned Settings Keys:** `bridge.enabled`, `bridge.port`, `bridge.autoStopMinutes`, `bridge.downloadDir`, `bridge.maxFileMb`.
-- [ ] **Dependencies:** None (reuses existing `tiny_http`, `getrandom`, `sha2`, `base64`, and Phase 5's zero-dep `src/core/qr.ts`).
-- [ ] **Tests & CI:** Rust unit tests for private-IP allowlist, `Host`/`Origin` validation, PIN rate-limit & lockout, filename sanitization (traversal + Windows reserved names), size-limit rejection, and auto-stop expiry; full CI (`bun run lint`, `bun run build`, `bun test src`, `cargo clippy -- -D warnings`, `cargo test --lib`).
-- [ ] **Pre-Enable Security Self-Review Gate:** Before the user turns the bridge on for the first time, run a short security self-review covering (1) DNS rebinding (`Host` header mismatch rejected), (2) cross-origin POST (`Origin` mismatch rejected, no wildcard CORS), (3) oversized uploads (streamed abort at `maxFileMb` cap without RAM bloat), and (4) path traversal / Windows reserved filenames (`../`, `..\\`, `CON`, `NUL`, etc.).
-- [ ] **Rust Restart Needed:** Yes.
+- [x] **Opt-In LAN Listener (`tiny_http`):** Built `src-tauri/src/providers/bridge/` (`auth.rs`, `files.rs`, `http.rs`, `ui.html`, `mod.rs`), disabled by default, manual Start/Stop toggle + auto-stop after configurable idle duration (`5–60` min, default `15` min).
+- [x] **Pairing & Auth Flow (QR + PIN Only):** Generates a cryptographically random 6-digit PIN (`getrandom`, rejection-sampled) and QR URL (`http://<lan-ip>:<port>/?pair`) rendered with Phase 5's zero-dep `<QrCode />`. **No manual-IP entry path is advertised in the UI.** Valid PIN issues a 256-bit `HttpOnly; SameSite=Strict` session cookie; direct URL access still passes `remote_addr`, `Host`, and `Origin` checks and requires PIN auth.
+- [x] **Mandatory Security Checklist:**
+  - [x] Reject non-private source IPs (`is_allowed_remote_ip`: RFC 1918 + loopback only).
+  - [x] Validate `Host` header against local IP/port and reject cross-origin `Origin` / cross-site `Sec-Fetch-Site` headers (zero wildcard CORS).
+  - [x] Rate-limit PIN attempts (5 failures → 5-minute lockout + island warning peek).
+  - [x] Enforce per-file size limit (`bridge.maxFileMb`, default 50 MB), per-session upload count cap (`50`), and 64 KB constant-RAM streaming writes to `.part` files (immediate abort + cleanup on overflow).
+  - [x] Sanitize filenames strictly (`sanitize_filename`: strips path separators, `..`, control chars, Windows forbidden chars & reserved device names `CON`/`NUL`/`PRN`/`COM1`–`COM9`/`LPT1`–`LPT9`, deduplicates collisions).
+  - [x] Save uploads into dedicated folder (`Downloads\MyIsland Bridge\` by default) and **NEVER** auto-open or auto-execute them.
+  - [x] Serve PC → Phone downloads by opaque ID with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
+  - [x] Persistent `"Bridge ON"` ambient indicator + top status bar + one-click kill switch in `phone-bridge`.
+  - [x] Strictly isolated from command execution and Phase 5 Quick Actions (zero command routes).
+- [x] **Incoming & Outgoing UX:**
+  - Phone → PC files save to `downloadDir`, stage onto Shelf (`shelf::stage_paths`), and fire a snug peek via `activities`.
+  - Phone → PC links/text push into Clipboard history (`clipboard::push_text`), fire a snug peek, and offer explicit one-click Copy / Open Link (`http://`/`https://` only).
+  - PC → Phone lets the user share files (native picker) or current clipboard text, downloadable/copyable from the paired mobile web UI (`ui.html`).
+- [x] **Tests, Security Self-Review & CI:** Verified all 4 security review vectors (DNS rebinding, cross-origin POST, oversized streamed uploads, path traversal / reserved Windows names) with Rust unit tests (`auth::tests`, `files::tests`, `bridge::tests`); full CI passed.
+- [x] **Rust Restart Needed:** Yes.
 - [ ] **Desktop Verification:** Enable Bridge, allow Windows Firewall on Private networks, scan QR from phone on same Wi-Fi, enter PIN, send text + link + image from phone (verify Shelf/Clipboard + peek, verify file NOT auto-opened), push a PC file and download on phone, verify wrong PIN locks out after 5 tries, verify auto-stop & kill switch immediately close the socket.
 
 ---

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>MyIsland Phone Bridge</title>
+<style>
+  :root {
+    --base: #191724;
+    --surface: #1f1d2e;
+    --overlay: #26233a;
+    --muted: #6e6a86;
+    --subtle: #908caa;
+    --text: #e0def4;
+    --love: #eb6f92;
+    --gold: #f6c177;
+    --rose: #ebbcba;
+    --foam: #9ccfd8;
+    --iris: #c4a7e7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--base);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 18px 14px 36px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; }
+  .dot { width: 9px; height: 9px; border-radius: 99px; background: var(--foam); box-shadow: 0 0 10px var(--foam); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--overlay);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); }
+  p.hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--subtle); }
+  input[type="text"], input[type="tel"], textarea {
+    width: 100%;
+    border: 1px solid var(--overlay);
+    background: var(--base);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 11px 13px;
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--iris); }
+  .pin-input {
+    text-align: center;
+    font-size: 26px;
+    letter-spacing: 0.35em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  button, .file-btn {
+    border: none;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity .15s, transform .1s;
+  }
+  button:active, .file-btn:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .btn-primary { background: var(--iris); color: #191724; }
+  .btn-ghost { background: var(--overlay); color: var(--text); padding: 7px 12px; font-size: 12.5px; }
+  .btn-danger { background: rgba(235, 111, 146, 0.16); color: var(--love); padding: 7px 12px; font-size: 12.5px; }
+  .file-btn {
+    background: rgba(196, 167, 231, 0.14);
+    color: var(--iris);
+    border: 1px dashed rgba(196, 167, 231, 0.45);
+    width: 100%;
+    padding: 18px 14px;
+  }
+  .file-btn input { display: none; }
+  .status { font-size: 13px; min-height: 18px; color: var(--foam); }
+  .status.err { color: var(--love); }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item {
+    background: var(--base);
+    border: 1px solid var(--overlay);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .item-info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .item-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item a {
+    text-decoration: none;
+    background: rgba(156, 207, 216, 0.16);
+    color: var(--foam);
+    padding: 7px 11px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span><span>MyIsland Bridge</span></div>
+    <button id="logoutBtn" class="btn-danger hidden" type="button">Disconnect</button>
+  </header>
+
+  <section id="pairView" class="card hidden">
+    <h2>Pair with PC</h2>
+    <p class="hint">Enter the 6-digit PIN shown inside your MyIsland notch to connect on this private Wi-Fi network.</p>
+    <form id="pairForm" style="display:flex;flex-direction:column;gap:10px;">
+      <input id="pinInput" class="pin-input" type="tel" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required />
+      <button id="pairBtn" class="btn-primary" type="submit">Connect</button>
+    </form>
+    <div id="pairStatus" class="status"></div>
+  </section>
+
+  <div id="appView" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+    <section class="card">
+      <h2>Send Text or Link to PC</h2>
+      <form id="textForm" style="display:flex;flex-direction:column;gap:10px;">
+        <textarea id="textInput" rows="3" placeholder="Paste a link or note to send to your PC clipboard…"></textarea>
+        <button id="textBtn" class="btn-primary" type="submit">Send to PC</button>
+      </form>
+      <div id="textStatus" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>Send Files to PC</h2>
+      <label class="file-btn">
+        <span id="fileLabel">Tap to pick photos or files</span>
+        <input id="fileInput" type="file" multiple />
+      </label>
+      <p id="fileLimitHint" class="hint"></p>
+      <div id="fileStatus" class="status"></div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h2>From PC</h2>
+        <button id="refreshBtn" class="btn-ghost" type="button">Refresh</button>
+      </div>
+      <div id="pcList" class="list"></div>
+      <p id="pcEmpty" class="hint">Nothing shared from your PC yet. Share files or clipboard text from the Phone Bridge tab in MyIsland.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let maxFileMb = 50;
+  let pollTimer = null;
+
+  function showStatus(el, msg, isErr) {
+    el.textContent = msg || "";
+    el.className = isErr ? "status err" : "status";
+  }
+
+  function formatBytes(n) {
+    if (!n || n < 1024) return (n || 0) + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+    return (n / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function showPair(msg, isErr) {
+    $("appView").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden");
+    $("pairView").classList.remove("hidden");
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (msg) showStatus($("pairStatus"), msg, isErr);
+  }
+
+  function showApp() {
+    $("pairView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    $("logoutBtn").classList.remove("hidden");
+    if (!pollTimer) pollTimer = setInterval(() => loadState(true), 3000);
+  }
+
+  function renderPcItems(items) {
+    const list = $("pcList");
+    list.textContent = "";
+    if (!items || !items.length) {
+      $("pcEmpty").classList.remove("hidden");
+      return;
+    }
+    $("pcEmpty").classList.add("hidden");
+    for (const item of items) {
+      const row = document.createElement("div");
+      row.className = "item";
+
+      const info = document.createElement("div");
+      info.className = "item-info";
+      const title = document.createElement("div");
+      title.className = "item-title";
+      title.textContent = item.label || item.name || "Shared item";
+      const sub = document.createElement("div");
+      sub.className = "item-sub";
+      sub.textContent = item.kind === "file" ? formatBytes(item.size) : (item.text || "");
+      info.appendChild(title);
+      info.appendChild(sub);
+      row.appendChild(info);
+
+      if (item.kind === "file") {
+        const link = document.createElement("a");
+        link.href = "/api/shared/" + encodeURIComponent(item.id);
+        link.download = item.name || "download";
+        link.textContent = "Download";
+        row.appendChild(link);
+      } else {
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn-ghost";
+        copyBtn.textContent = "Copy";
+        copyBtn.onclick = () => {
+          const ta = document.createElement("textarea");
+          ta.value = item.text || "";
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { document.execCommand("copy"); copyBtn.textContent = "Copied!"; } catch {}
+          document.body.removeChild(ta);
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1400);
+        };
+        row.appendChild(copyBtn);
+      }
+      list.appendChild(row);
+    }
+  }
+
+  async function loadState(silent) {
+    try {
+      const res = await fetch("/api/state", { credentials: "same-origin" });
+      if (res.status === 401) {
+        showPair(silent ? "Session expired. Enter PIN again." : "", false);
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json();
+      maxFileMb = data.maxFileMb || 50;
+      $("fileLimitHint").textContent = "Max " + maxFileMb + " MB per file · Saved to MyIsland Bridge folder";
+      showApp();
+      renderPcItems(data.items || []);
+    } catch {
+      if (!silent) showPair("Bridge unreachable. Make sure it is turned on.", true);
+    }
+  }
+
+  $("pairForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pin = $("pinInput").value.trim();
+    if (!pin) return;
+    $("pairBtn").disabled = true;
+    showStatus($("pairStatus"), "Checking PIN…", false);
+    try {
+      const res = await fetch("/api/pair", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        $("pinInput").value = "";
+        showStatus($("pairStatus"), "", false);
+        await loadState(false);
+      } else {
+        showStatus($("pairStatus"), data.error || "Invalid PIN", true);
+      }
+    } catch {
+      showStatus($("pairStatus"), "Connection failed", true);
+    } finally {
+      $("pairBtn").disabled = false;
+    }
+  });
+
+  $("textForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = $("textInput").value;
+    if (!text.trim()) return;
+    $("textBtn").disabled = true;
+    showStatus($("textStatus"), "Sending…", false);
+    try {
+      const res = await fetch("/api/text", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) return showPair("Session expired.", true);
+      if (res.ok) {
+        $("textInput").value = "";
+        showStatus($("textStatus"), "Sent to PC clipboard!", false);
+      } else {
+        showStatus($("textStatus"), data.error || "Send failed", true);
+      }
+    } catch {
+      showStatus($("textStatus"), "Connection failed", true);
+    } finally {
+      $("textBtn").disabled = false;
+    }
+  });
+
+  $("fileInput").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const maxBytes = maxFileMb * 1024 * 1024;
+    let sent = 0;
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (file.size > maxBytes) {
+        showStatus($("fileStatus"), file.name + " exceeds " + maxFileMb + " MB limit.", true);
+        continue;
+      }
+      showStatus($("fileStatus"), "Uploading (" + (i + 1) + "/" + files.length + "): " + file.name, false);
+      try {
+        const res = await fetch("/api/upload?name=" + encodeURIComponent(file.name), {
+          method: "POST",
+          credentials: "same-origin",
+          body: file,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) { showPair("Session expired.", true); return; }
+        if (res.ok) {
+          sent++;
+        } else {
+          showStatus($("fileStatus"), data.error || "Upload failed", true);
+          e.target.value = "";
+          return;
+        }
+      } catch {
+        showStatus($("fileStatus"), "Upload interrupted", true);
+        e.target.value = "";
+        return;
+      }
+    }
+    e.target.value = "";
+    if (sent > 0) {
+      showStatus($("fileStatus"), "Sent " + sent + (sent === 1 ? " file" : " files") + " to PC Shelf!", false);
+    }
+  });
+
+  $("refreshBtn").addEventListener("click", () => loadState(false));
+  $("logoutBtn").addEventListener("click", async () => {
+    await fetch("/api/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    showPair("Disconnected.", false);
+  });
+
+  loadState(false);
+})();
+</script>
+</body>
+</html>

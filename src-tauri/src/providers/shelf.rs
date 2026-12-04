@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -99,6 +99,23 @@ pub struct ShelfProvider {
     ctx: Mutex<Option<Arc<Ctx>>>,
 }
 
+static HANDLE: OnceLock<Arc<Ctx>> = OnceLock::new();
+
+/// Stages local file paths onto the Shelf from another provider (e.g. Phone Bridge).
+pub fn stage_paths(new: Vec<String>) {
+    let Some(ctx) = HANDLE.get() else {
+        return;
+    };
+    {
+        let mut paths = ctx.paths.lock().unwrap();
+        for p in new.into_iter().rev() {
+            paths.retain(|q| !q.eq_ignore_ascii_case(&p));
+            paths.insert(0, p);
+        }
+    }
+    ctx.commit();
+}
+
 impl Provider for ShelfProvider {
     fn id(&self) -> &'static str {
         ID
@@ -122,6 +139,7 @@ impl Provider for ShelfProvider {
             thumbs: Mutex::default(),
         });
         *self.ctx.lock().unwrap() = Some(ctx.clone());
+        let _ = HANDLE.set(ctx.clone());
         ctx.commit();
         // Notice files deleted or moved meanwhile.
         std::thread::spawn(move || {

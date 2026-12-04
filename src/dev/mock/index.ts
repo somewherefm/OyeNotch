@@ -17,6 +17,7 @@ import { logCall, type Mock } from "./kit";
 import { monitor } from "./monitor";
 import { music } from "./music";
 import { notifications } from "./notifications";
+import { phoneBridge } from "./phoneBridge";
 import { pluginsMock } from "./plugins";
 import { shelf } from "./shelf";
 import { system } from "./system";
@@ -27,6 +28,7 @@ export const mocks: Mock[] = [
 	music,
 	antigravity,
 	devCockpit,
+	phoneBridge,
 	activities,
 	notifications,
 	clipboard,

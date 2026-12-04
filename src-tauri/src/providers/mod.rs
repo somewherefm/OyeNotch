@@ -12,6 +12,7 @@
 pub mod activities;
 pub mod antigravity;
 pub mod ask;
+pub mod bridge;
 pub mod calendar;
 pub mod clipboard;
 pub mod credentials;
@@ -58,6 +59,7 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(clipboard::ClipboardProvider::default()),
         Arc::new(antigravity::AntigravityProvider::default()),
         Arc::new(dev_cockpit::DevCockpitProvider::default()),
+        Arc::new(bridge::BridgeProvider::default()),
         Arc::new(github::GithubProvider::default()),
         Arc::new(monitor::MonitorProvider::default()),
         Arc::new(calendar::CalendarProvider::default()),

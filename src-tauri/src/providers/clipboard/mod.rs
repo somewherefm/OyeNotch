@@ -13,7 +13,7 @@ mod os;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, UNIX_EPOCH};
 
 use base64::Engine;
@@ -462,6 +462,28 @@ pub struct ClipboardProvider {
     ctx: Mutex<Option<Arc<Ctx>>>,
 }
 
+static HANDLE: OnceLock<Arc<Ctx>> = OnceLock::new();
+
+/// Pushes text received from another provider (e.g. Phone Bridge) directly into
+/// Clipboard history without overwriting the active OS clipboard until clicked.
+pub fn push_text(text: String, source: &str) {
+    let Some(ctx) = HANDLE.get() else {
+        return;
+    };
+    if text.trim().is_empty() || !ctx.enabled() {
+        return;
+    }
+    ctx.add(
+        Copied {
+            clip: Clip::Text(text),
+            screenshot: false,
+            source: Some(source.to_string()),
+            own: false,
+        },
+        true,
+    );
+}
+
 impl Provider for ClipboardProvider {
     fn id(&self) -> &'static str {
         ID
@@ -484,6 +506,7 @@ impl Provider for ClipboardProvider {
             next_id: AtomicU64::new(1),
         });
         *self.ctx.lock().unwrap() = Some(ctx.clone());
+        let _ = HANDLE.set(ctx.clone());
         ctx.publish();
         std::thread::spawn(move || watch(ctx));
     }

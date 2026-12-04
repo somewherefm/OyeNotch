@@ -1147,4 +1147,51 @@
       },
     },
   },
+
+  // Self-hosted LAN Phone Bridge (Phase 9)
+  phoneBridge: {
+    title: "Phone Bridge",
+    start: "Start Phone Bridge",
+    stop: "Stop Bridge",
+    bridgeOn: "Bridge ON",
+    pairedCount: "{n} paired",
+    autoStopIn: "auto-stop {time}",
+    scanToPair: "Scan & Enter PIN",
+    refreshPin: "Regenerate PIN & disconnect sessions",
+    noLanIp: "No private LAN IP detected",
+    lanHttpHint: "Private Wi-Fi only · Plain HTTP",
+    offDesc: "Pair your phone over private Wi-Fi via QR + 6-digit PIN to send links, text, and files both ways.",
+    securityNote: "Disabled by default · Auto-stops on inactivity · Incoming files are staged on Shelf and never auto-opened.",
+    lockedBanner: "PIN locked for 5 min after 5 failed attempts.",
+    sendToPhone: "Send to Phone",
+    shareFile: "File",
+    shareClipboard: "Clipboard",
+    outgoingEmpty: "Share a file or clipboard snippet to make it downloadable on your paired phone.",
+    received: "Received",
+    incomingEmpty: "Files land on Shelf; links and text land in Clipboard.",
+    stagedOnShelf: "staged on Shelf",
+    inClipboard: "in Clipboard",
+    openFolder: "Folder",
+    copy: "Copy",
+    openLink: "Open link",
+    settings: {
+      port: {
+        label: "LAN Bridge port",
+        desc: "Separate TCP port used only while Phone Bridge is turned on (1024–65535).",
+      },
+      autoStop: {
+        label: "Auto-stop after inactivity",
+        desc: "Automatically stops the bridge and revokes sessions after idle minutes (5–60).",
+      },
+      maxFileMb: {
+        label: "Max upload file size",
+        desc: "Rejects single phone uploads larger than this limit (1–500 MB).",
+      },
+      downloadDir: {
+        label: "Incoming files folder",
+        desc: "Dedicated folder where files from your phone are saved (never auto-opened or executed).",
+      },
+      firewallNote: "Plain HTTP over LAN is unencrypted — use only on trusted private Wi-Fi. Windows Defender Firewall may prompt once to allow Private Networks the first time you start the bridge.",
+    },
+  },
 }

@@ -11,6 +11,7 @@ import { hydrationModule } from "./hydration";
 import { monitorModule } from "./monitor";
 import { musicModule } from "./music";
 import { notificationsModule } from "./notifications";
+import { phoneBridgeModule } from "./phone-bridge";
 import { shelfModule } from "./shelf";
 
 /**
@@ -28,6 +29,7 @@ export const modules: IslandModule[] = [
 	musicModule,
 	monitorModule,
 	devCockpitModule,
+	phoneBridgeModule,
 	notificationsModule,
 	findModule,
 	shelfModule,
