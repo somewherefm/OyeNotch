@@ -125,7 +125,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - [x] **Settings & Locales:** Added `gestures.*` and `hud.*` cards in `src/settings/pages/BehaviorPage.tsx` and localized `en`, `pt-BR`, and `zh-CN` (`system.brightness.title`, `gestures.*`, `hud.*`).
 - [x] **Tests & CI:** Added frontend unit tests in `src/core/gestures.test.ts` (wheel volume clamping, 110ms hover-open suppression sliding window, Option C → Option A fallback) and Rust unit tests (`music::volume::tests`, `activities::brightness::tests`, `activities::tests`); full CI passed.
 - [x] **Rust Restart Needed:** Yes.
-- [ ] **Desktop Verification:**
+- [x] **Desktop Verification:**
   - Scroll over collapsed notch (both normal idle and maximized `150×8` sliver) → confirm volume changes smoothly, liquid-fill HUD + pet reaction appear (and fall back cleanly to bar-only when pet is off), HUD auto-dismisses after ~1.5s, and **explicitly verify scrolling NEVER triggers the 110ms hover-open**.
   - Middle-click toggles music; right-click opens Settings (and if using the single-item menu popover, **explicitly verify its hit rects stay in sync with `useHitRects`** so clicking "Open Settings" never falls through or mis-triggers `press-outside`).
   - Hardware volume & brightness keys trigger the HUD (Iris / Gold / Love); fullscreen video keeps HUD hidden.
@@ -144,7 +144,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - [x] **Idle Mini-View & Maximized Behavior (Option 2):** Added `dev` (git branch + dirty count) and `media` (compact track + playback dot) mini-views in `IdleClock.tsx`, suppressed pet bubbles in `quiet`, preselected `dev-cockpit` / `music` on click-open in `useIslandController.ts`, kept maximized `150×8` plain `#000` by default, and added opt-in per-context `context.keepPillWhenMaximized` toggles (default OFF).
 - [x] **Tests & CI:** Added `src/core/foregroundContext.test.ts` + Rust `window::tests::foreground_tracker_debounces_rapid_switches` + updated `geometry.test.ts`; full CI passed.
 - [x] **Rust Restart Needed:** Yes.
-- [ ] **Desktop Verification:** Switch between Windows Terminal / VS Code (`dev`), Spotify (`media`), and PowerPoint / fullscreen video (`quiet`), verifying expected mini-view/default tab behavior and confirming maximized sliver behaves per chosen option.
+- [x] **Desktop Verification:** Switch between Windows Terminal / VS Code (`dev`), Spotify (`media`), and PowerPoint / fullscreen video (`quiet`), verifying expected mini-view/default tab behavior and confirming maximized sliver behaves per chosen option.
 
 ---
 
@@ -245,3 +245,4 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - **Mic / Camera In-Use Indicator (Low Priority):** Read-only Windows `CapabilityAccessManager\ConsentStore\{microphone,webcam}` registry check (`LastUsedTimeStop == 0`) to show a tiny privacy dot on the notch when an app uses the mic or webcam. Feasible with zero new crates (Win32 Registry API), kept unscheduled until core phases finish.
 - **External Monitor DDC/CI Brightness (Low Priority):** Optional opt-in polling/control for external displays via `Win32_Devices_Display` (`dxva2` `GetMonitorBrightness` / `SetMonitorBrightness`), deferred from Phase 7 v1 because DDC/CI is slow over I2C, adapter-dependent, and has no push change events.
 - **Native Windows Flyout Suppression Toggle (Recorded Idea Only):** Optional experimental toggle to suppress the native Windows volume/brightness flyout. Not scheduled because Windows 10/11 has no supported public API and HWND/XAML-Island hiding hacks risk breaking across OS updates; Phase 7 leaves the native flyout untouched.
+- **Adaptive Weather Tab (Backlog Idea):** A Rosé Pine `weather` module whose expanded panel (and subtle tab/ambient mood) animates live ambient weather effects matching local conditions — e.g., slanted Foam (`#9ccfd8`) rain streaks when raining, gentle snowflakes when snowing, warm Gold (`#f6c177`) sun glow when clear, occasional muted lightning flashes in storms, drifting mist/clouds when overcast, and subtle Iris (`#c4a7e7`) stars at night. Zero new dependencies: Rust fetches Open-Meteo (free, no API key required) over existing `ureq` on a calm 15–30 min cadence with manual city/coords entry (privacy-first, no forced GPS/IP geolocation) and local disk cache; animations pause automatically whenever the tab is closed or hidden (`prefers-reduced-motion` respected). Optional future tie-in: let the Phase 6 desktop pet react subtly to rain/storms.
