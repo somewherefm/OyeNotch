@@ -78,6 +78,34 @@ export const antigravityState = provider("antigravity", {
 	model: "Gemini 4 Neon (High)" as string | null,
 	sessions: antigravitySessions,
 	tokensToday: { input: 64_200, output: 18_400, cacheRead: 420_000, cacheWrite: 0, messages: 24 },
+	pendingApprovals: [] as {
+		id: string;
+		conversationId: string;
+		project: string;
+		cwd: string | null;
+		toolName: string;
+		category: string;
+		preview: string;
+		createdAt: number;
+		expiresAt: number;
+		isTest: boolean;
+	}[],
+	liveTool: null as {
+		conversationId: string;
+		project: string;
+		toolName: string;
+		category: string;
+		preview: string;
+		inProgress: boolean;
+		updatedAt: number;
+	} | null,
+	hooks: {
+		installed: false,
+		hooksPath: String.raw`C:\Users\me\.gemini\config\hooks.json`,
+		hasBackup: false,
+		port: 5199,
+		previewJson: '{\n  "myisland": { "enabled": true }\n}',
+	},
 });
 
 const setQuotaMode = (mode: string) => {
@@ -151,6 +179,36 @@ export const antigravity = defineMock({
 			openProject: () => {},
 			pickExe: () => String.raw`D:\Tools\agy\agy.exe`,
 			setExe: (exe) => antigravityState.set((s) => ({ ...s, exe: (exe as string | null) ?? DEFAULT_CLI })),
+			installHooks: () =>
+				antigravityState.set((s) => ({ ...s, hooks: { ...s.hooks, installed: true, hasBackup: true } })),
+			uninstallHooks: () => antigravityState.set((s) => ({ ...s, hooks: { ...s.hooks, installed: false } })),
+			testApproval: () => {
+				const t = Date.now();
+				antigravityState.set((s) => ({
+					...s,
+					pendingApprovals: [
+						{
+							id: `test-${t}`,
+							conversationId: "ag-1",
+							project: "MyIsland",
+							cwd: null,
+							toolName: "run_command",
+							category: "command",
+							preview: "cargo test --lib  (test preview)",
+							createdAt: t,
+							expiresAt: t + 30_000,
+							isTest: true,
+						},
+					],
+				}));
+			},
+			resolveApproval: (payload) => {
+				const id = (payload as { id?: string } | undefined)?.id;
+				antigravityState.set((s) => ({
+					...s,
+					pendingApprovals: s.pendingApprovals.filter((p) => p.id !== id),
+				}));
+			},
 		},
 	},
 });

@@ -116,6 +116,22 @@
     flex-shrink: 0;
   }
   .hidden { display: none !important; }
+  .approval-card {
+    border-color: rgba(196, 167, 231, 0.45);
+    box-shadow: 0 0 24px -10px rgba(196, 167, 231, 0.45);
+  }
+  .approval-preview {
+    background: var(--base);
+    border: 1px solid var(--overlay);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .approval-actions { display: flex; gap: 8px; }
+  .approval-actions button { flex: 1; padding: 10px 12px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -136,6 +152,14 @@
   </section>
 
   <div id="appView" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+    <section id="approvalCard" class="card approval-card hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h2 style="color:var(--iris);">Antigravity Approval</h2>
+        <span id="approvalMeta" class="hint" style="font-size:12px;"></span>
+      </div>
+      <div id="approvalList" class="list"></div>
+    </section>
+
     <section class="card">
       <h2>Send Text or Link to PC</h2>
       <form id="textForm" style="display:flex;flex-direction:column;gap:10px;">
@@ -195,7 +219,79 @@
     $("pairView").classList.add("hidden");
     $("appView").classList.remove("hidden");
     $("logoutBtn").classList.remove("hidden");
-    if (!pollTimer) pollTimer = setInterval(() => loadState(true), 3000);
+    if (!pollTimer) pollTimer = setInterval(() => loadState(true), 2000);
+  }
+
+  function renderApprovals(approvals) {
+    const card = $("approvalCard");
+    const list = $("approvalList");
+    list.textContent = "";
+    if (!approvals || !approvals.length) {
+      card.classList.add("hidden");
+      return;
+    }
+    card.classList.remove("hidden");
+    $("approvalMeta").textContent = approvals.length === 1 ? "1 pending" : approvals.length + " pending";
+    for (const ap of approvals) {
+      const box = document.createElement("div");
+      box.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+
+      const head = document.createElement("div");
+      head.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;";
+      const tool = document.createElement("strong");
+      tool.style.color = "var(--gold)";
+      tool.textContent = ap.toolName || "tool";
+      const proj = document.createElement("span");
+      proj.style.color = "var(--subtle)";
+      proj.textContent = ap.project || "Antigravity";
+      head.appendChild(tool);
+      head.appendChild(proj);
+      box.appendChild(head);
+
+      const prev = document.createElement("div");
+      prev.className = "approval-preview";
+      prev.textContent = ap.preview || ap.toolName || "";
+      box.appendChild(prev);
+
+      const actions = document.createElement("div");
+      actions.className = "approval-actions";
+
+      const sendDecision = async (decision) => {
+        for (const b of actions.querySelectorAll("button")) b.disabled = true;
+        await fetch("/api/approval", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: ap.id, decision }),
+        }).catch(() => {});
+        loadState(true);
+      };
+
+      const allowBtn = document.createElement("button");
+      allowBtn.type = "button";
+      allowBtn.className = "btn-primary";
+      allowBtn.textContent = "Allow";
+      allowBtn.onclick = () => sendDecision("allow");
+
+      const denyBtn = document.createElement("button");
+      denyBtn.type = "button";
+      denyBtn.className = "btn-danger";
+      denyBtn.textContent = "Deny";
+      denyBtn.onclick = () => sendDecision("deny");
+
+      const askBtn = document.createElement("button");
+      askBtn.type = "button";
+      askBtn.className = "btn-ghost";
+      askBtn.style.flex = "0 0 auto";
+      askBtn.textContent = "CLI";
+      askBtn.onclick = () => sendDecision("ask");
+
+      actions.appendChild(allowBtn);
+      actions.appendChild(denyBtn);
+      actions.appendChild(askBtn);
+      box.appendChild(actions);
+      list.appendChild(box);
+    }
   }
 
   function renderPcItems(items) {
@@ -263,6 +359,7 @@
       maxFileMb = data.maxFileMb || 50;
       $("fileLimitHint").textContent = "Max " + maxFileMb + " MB per file · Saved to MyIsland Bridge folder";
       showApp();
+      renderApprovals(data.approvals || []);
       renderPcItems(data.items || []);
     } catch {
       if (!silent) showPair("Bridge unreachable. Make sure it is turned on.", true);

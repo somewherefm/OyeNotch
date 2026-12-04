@@ -57,6 +57,23 @@ export interface ChoreoStep {
 
 export type PetHudReactionKind = "volume" | "mute" | "brightness";
 export type PetAlertKind = "shocked" | "angry";
+export type AgentPetMood = "alert" | "curious" | "typing" | "working";
+
+/** Maps live Antigravity hook telemetry & approvals into TwoCode-style pet reactions. */
+export function classifyAgentToolMood(
+	pendingApprovals: number,
+	liveTool: { category: string; inProgress: boolean } | null | undefined,
+	sessionsWorking: boolean,
+): AgentPetMood | null {
+	if (pendingApprovals > 0) return "alert";
+	if (liveTool?.inProgress) {
+		if (liveTool.category === "reading") return "curious";
+		if (liveTool.category === "editing") return "typing";
+		return "working";
+	}
+	if (sessionsWorking) return "working";
+	return null;
+}
 
 interface HudReaction {
 	kind: PetHudReactionKind;
@@ -133,6 +150,7 @@ interface MoodInputs {
 	osSleeping: boolean;
 	musicPlaying: boolean;
 	agentWorking: boolean;
+	agentMood?: AgentPetMood | null;
 	choreoMood: PetMood;
 }
 
@@ -142,12 +160,14 @@ export function resolvePetMood(input: MoodInputs): PetMood {
 	if (input.hudReaction === "mute") return "hud-mute";
 	if (input.hudReaction === "volume") return "hud-volume";
 	if (input.hudReaction === "brightness") return "hud-brightness";
+	if (input.agentMood === "alert") return "alert";
 	if (input.alertKind === "angry") return "angry";
 	if (input.alertKind === "shocked") return "shocked";
 	if (input.typing) return "typing";
 	if (input.sleepTransition !== null) return "yawn";
 	if (input.osSleeping) return "sleep";
 	if (input.musicPlaying) return "music";
+	if (input.agentMood) return input.agentMood;
 	if (input.agentWorking) return "working";
 	return input.choreoMood;
 }
@@ -387,6 +407,7 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 
 	const musicPlaying = !!(music?.available && music?.playing);
 	const agentWorking = !!ag?.sessions.some((s) => s.status === "working");
+	const agentMood = classifyAgentToolMood(ag?.pendingApprovals?.length ?? 0, ag?.liveTool, agentWorking);
 	const choreoPaused =
 		!active ||
 		typing ||
@@ -394,6 +415,7 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 		sleepTransition !== null ||
 		musicPlaying ||
 		agentWorking ||
+		agentMood !== null ||
 		alertKind !== null ||
 		hudKind !== null;
 
@@ -448,6 +470,7 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 		osSleeping,
 		musicPlaying,
 		agentWorking,
+		agentMood,
 		choreoMood,
 	});
 

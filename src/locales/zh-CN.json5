@@ -394,6 +394,38 @@
       quotaCached: "已缓存额度",
       quotaUnavailable: "额度不可用",
     },
+    hooks: {
+      title: "实时钩子与灵动岛审批",
+      desc: "按需启用 Antigravity 生命周期钩子（`~/.gemini/config/hooks.json`），支持实时工具动态、桌宠联动反应与灵动岛内允许 / 拒绝卡片。",
+      install: "安装钩子",
+      uninstall: "卸载钩子",
+      testButton: "测试卡片",
+      statusInstalled: "已安装钩子",
+      statusOff: "未安装钩子",
+      backupSaved: "已备份原配置",
+      failsafeNote: "防卡死设计：若 MyIsland 未运行或超时，钩子会立即返回 `ask` 交还终端提示，绝不阻塞 agy；安装时会自动备份原 hooks.json 并保留其它钩子。",
+      showPreview: "预览 JSON",
+      hidePreview: "收起 JSON",
+      allow: "允许",
+      deny: "拒绝",
+      askCli: "终端",
+      askCliDesc: "交回 Antigravity 终端确认",
+      approvePill: "审批 {tool}？",
+      approvalMode: {
+        label: "灵动岛审批范围",
+        desc: "选择哪些 Antigravity 工具调用会弹出灵动岛允许 / 拒绝审批卡片。",
+      },
+      mode: {
+        commands: "仅命令",
+        writes: "写入与命令",
+        all: "全部工具",
+        telemetry: "仅实时状态",
+      },
+      mirrorToPhone: {
+        label: "同步审批到手机桥接",
+        desc: "当手机桥接开启时，同时在已配对手机网页上显示待审批卡片。",
+      },
+    },
   },
 
   // Antigravity CLI 会话正在进行的活动

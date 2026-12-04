@@ -35,6 +35,8 @@ export interface ModuleView {
 	peek?: ReactNode;
 	/** Size in px for `peek` (defaults to `expandedSize`). */
 	peekSize?: { width: number; height: number };
+	/** Keeps the `peek` banner open until cleared (e.g. an interactive tool approval card). */
+	peekSticky?: boolean;
 	/** Small controls in the tab bar, next to the gear, while this tab is open (e.g. volume). */
 	tabBarExtra?: ReactNode;
 	/**

@@ -11,6 +11,7 @@ import { antigravityAgent } from "./antigravity";
 import { AntigravitySettings } from "./antigravity/AntigravitySettings";
 import { AgentCompactLeft, AgentCompactRight } from "./common/components/AgentCompact";
 import { AgentsPanel } from "./common/components/AgentsPanel";
+import { ApprovalCard } from "./common/components/ApprovalCard";
 import { StatusGlyph } from "./common/components/StatusGlyph";
 import { useNow } from "./common/format";
 import type { AgentSessionRef, AgentStatus } from "./common/types";
@@ -39,6 +40,9 @@ export const aiAgentsModule: IslandModule = {
 		};
 
 		const snapshot = antigravityAgent.useAgent();
+		const pendingApprovals = snapshot.pendingApprovals ?? [];
+		const firstApproval = pendingApprovals[0];
+		const liveTool = snapshot.liveTool;
 
 		const sessions: AgentSessionRef[] = snapshot.sessions
 			.map((session) => ({ agent: antigravityAgent, session }))
@@ -60,8 +64,9 @@ export const aiAgentsModule: IslandModule = {
 			.filter((s) => s.session.status !== "idle" || now - s.session.lastEventAt < RECENT_MS)
 			.slice(0, 4);
 
-		// Extra height when multiple quota bars sit in the left card.
+		// Extra height when multiple quota bars or an active approval card sit in the panel.
 		const extraLimits = Math.max(0, snapshot.limits.length - 2) * 24;
+		const approvalExtraHeight = firstApproval ? 124 : 0;
 		const peekTitle =
 			hot?.session.status === "limitsReset"
 				? t("agents.status.limitsReset")
@@ -70,40 +75,67 @@ export const aiAgentsModule: IslandModule = {
 					: t("agents.status.working");
 		const peekSub = hot?.session.summary || hot?.session.title || snapshot.model || undefined;
 
+		const compactOverride = firstApproval
+			? t("antigravity.hooks.approvePill", { tool: firstApproval.toolName })
+			: liveTool?.inProgress
+				? `${liveTool.toolName}: ${liveTool.preview}`
+				: null;
+
+		const hasApproval = !!firstApproval && !!snapshot.resolveApproval;
+		const active = !!hot || hasApproval;
+		const priority = hasApproval ? 96 : hot ? PRIORITY[hot.session.status] : 0;
+
 		return {
-			active: !!hot,
-			priority: hot ? PRIORITY[hot.session.status] : 0,
-			icon: <StatusGlyph agent={antigravityAgent} status={hot?.session.status ?? "idle"} size={18} />,
+			active,
+			priority,
+			attention: hasApproval,
+			icon: (
+				<StatusGlyph
+					agent={antigravityAgent}
+					status={hasApproval ? "waiting" : (hot?.session.status ?? "idle")}
+					size={18}
+				/>
+			),
 			compact: hot && {
-				left: <AgentCompactLeft hot={hot} busyCount={busyCount} />,
+				left: <AgentCompactLeft hot={hot} busyCount={busyCount} overrideLabel={compactOverride} />,
 				right: <AgentCompactRight hot={hot} />,
 				width: 340,
 			},
-			peek: hot ? (
-				<div className="flex h-full items-center gap-3 px-1">
-					<span className="grid size-10 flex-none place-items-center rounded-full bg-accent/18 text-accent">
-						<StatusGlyph agent={antigravityAgent} status={hot.session.status} size={20} />
-					</span>
-					<div className="flex min-w-0 flex-1 flex-col">
-						<div className="flex items-center gap-2">
-							<span className="truncate text-[14px] font-bold text-text">{antigravityAgent.name}</span>
-							<span className="rounded-full bg-accent/18 px-2 py-0.5 text-[11px] font-semibold text-accent">
-								{peekTitle}
-							</span>
+			peek:
+				hasApproval && firstApproval && snapshot.resolveApproval ? (
+					<ApprovalCard
+						approval={firstApproval}
+						extraCount={pendingApprovals.length - 1}
+						compact
+						onDecide={snapshot.resolveApproval}
+					/>
+				) : hot ? (
+					<div className="flex h-full items-center gap-3 px-1">
+						<span className="grid size-10 flex-none place-items-center rounded-full bg-accent/18 text-accent">
+							<StatusGlyph agent={antigravityAgent} status={hot.session.status} size={20} />
+						</span>
+						<div className="flex min-w-0 flex-1 flex-col">
+							<div className="flex items-center gap-2">
+								<span className="truncate text-[14px] font-bold text-text">{antigravityAgent.name}</span>
+								<span className="rounded-full bg-accent/18 px-2 py-0.5 text-[11px] font-semibold text-accent">
+									{peekTitle}
+								</span>
+							</div>
+							{peekSub && <span className="truncate text-[12px] text-text-dim">{peekSub}</span>}
 						</div>
-						{peekSub && <span className="truncate text-[12px] text-text-dim">{peekSub}</span>}
 					</div>
-				</div>
-			) : undefined,
-			peekSize: hot ? { width: 400, height: 84 } : undefined,
+				) : undefined,
+			peekSize: hasApproval ? { width: 440, height: 126 } : hot ? { width: 400, height: 84 } : undefined,
+			peekSticky: hasApproval,
 			expanded: <AgentsPanel agent={antigravityAgent} snapshot={snapshot} sessions={recent} />,
 			expandedSize: {
 				width: 600,
-				height: Math.min(480, 192 + Math.max(1, recent.length) * 28 + extraLimits),
+				height: Math.min(520, 192 + Math.max(1, recent.length) * 28 + extraLimits + approvalExtraHeight),
 			},
-			// Peek when a turn just finished or plan limits reset (each is a setting).
-			activityKey:
-				hot && peekOn[hot.session.status]
+			// Peek when an approval arrives, a turn finishes, or plan limits reset.
+			activityKey: hasApproval
+				? `approval:${firstApproval.id}`
+				: hot && peekOn[hot.session.status]
 					? `${hot.agent.id}:${hot.session.id}:${hot.session.status}:${hot.session.finishedAt ?? hot.session.lastEventAt}`
 					: undefined,
 		};

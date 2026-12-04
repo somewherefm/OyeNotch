@@ -7,7 +7,7 @@
 //! runs out (the volume level, "headphones connected"…). One without an expiry
 //! stays until it is removed (a download, a build…).
 
-mod api;
+pub(crate) mod api;
 mod battery;
 mod bluetooth;
 mod brightness;

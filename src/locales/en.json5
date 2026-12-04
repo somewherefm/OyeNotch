@@ -399,6 +399,39 @@
       quotaCached: "Quota cached",
       quotaUnavailable: "Quota unavailable",
     },
+    hooks: {
+      title: "Live Hooks & Notch Approvals",
+      desc: "Opt-in Antigravity lifecycle hooks (`~/.gemini/config/hooks.json`) for real-time tool pills, pet reactions, and Allow / Deny cards in the notch.",
+      install: "Install hooks",
+      uninstall: "Uninstall hooks",
+      testButton: "Test card",
+      statusInstalled: "Hooks installed",
+      statusOff: "Hooks not installed",
+      backupSaved: "Backup saved",
+      failsafeNote: "Fail-safe: if MyIsland is closed or times out, hooks return `ask` immediately so agy never hangs. Installing backs up existing hooks.json and preserves other hooks.",
+      showPreview: "Preview JSON",
+      hidePreview: "Hide JSON",
+      allow: "Allow",
+      deny: "Deny",
+      askCli: "CLI",
+      askCliDesc: "Fall back to Antigravity's terminal prompt",
+      // {tool}: Antigravity tool name
+      approvePill: "Approve {tool}?",
+      approvalMode: {
+        label: "Notch approval scope",
+        desc: "Which Antigravity tool calls pause for an interactive Allow / Deny card in the notch.",
+      },
+      mode: {
+        commands: "Commands",
+        writes: "Writes & cmds",
+        all: "All tools",
+        telemetry: "Live only",
+      },
+      mirrorToPhone: {
+        label: "Mirror approvals to Phone Bridge",
+        desc: "When Phone Bridge is turned on, show pending Antigravity approvals on your paired phone too.",
+      },
+    },
   },
 
   // What an Antigravity CLI session is doing. Kinds come from

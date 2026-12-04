@@ -10,6 +10,7 @@
 //!   3. add a matching frontend module in `src/modules/<name>/`.
 
 pub mod activities;
+pub mod agy_hooks;
 pub mod antigravity;
 pub mod ask;
 pub mod bridge;

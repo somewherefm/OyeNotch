@@ -212,12 +212,45 @@ fn handle_request(inner: &Arc<BridgeInner>, mut req: Request, lan_ip: &str, port
     match (method, path) {
         (Method::Get, "/api/state") => {
             let (max_file_mb, items) = inner.phone_state_snapshot();
+            let approvals = if crate::providers::agy_hooks::mirror_to_phone_enabled(inner.hub.app()) {
+                crate::providers::agy_hooks::pending_approvals()
+            } else {
+                Vec::new()
+            };
             respond_json(
                 req,
                 200,
-                json!({ "maxFileMb": max_file_mb, "items": items }),
+                json!({ "maxFileMb": max_file_mb, "items": items, "approvals": approvals }),
                 vec![],
             );
+        }
+        (Method::Post, "/api/approval") => {
+            if !crate::providers::agy_hooks::mirror_to_phone_enabled(inner.hub.app()) {
+                return respond_json(
+                    req,
+                    403,
+                    json!({ "error": "approval mirroring disabled" }),
+                    vec![],
+                );
+            }
+            let body = match read_limited_string(&mut req, MAX_PAIR_BODY) {
+                Ok(b) => b,
+                Err(e) => return respond_json(req, 400, json!({ "error": e }), vec![]),
+            };
+            let parsed = serde_json::from_str::<serde_json::Value>(&body).ok();
+            let id = parsed
+                .as_ref()
+                .and_then(|v| v["id"].as_str())
+                .unwrap_or_default();
+            let decision = parsed
+                .as_ref()
+                .and_then(|v| v["decision"].as_str())
+                .and_then(crate::providers::agy_hooks::ApprovalDecision::parse);
+            let Some(decision) = decision else {
+                return respond_json(req, 400, json!({ "error": "invalid decision" }), vec![]);
+            };
+            let resolved = crate::providers::agy_hooks::resolve_approval(id, decision);
+            respond_json(req, 200, json!({ "ok": resolved }), vec![]);
         }
         (Method::Post, "/api/text") => {
             let body = match read_limited_string(&mut req, MAX_TEXT_BODY) {

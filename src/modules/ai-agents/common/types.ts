@@ -60,6 +60,39 @@ export interface TokenUsage {
 	messages: number;
 }
 
+export type ApprovalDecision = "allow" | "deny" | "ask";
+
+export interface PendingApproval {
+	id: string;
+	conversationId: string;
+	project: string;
+	cwd: string | null;
+	toolName: string;
+	category: string;
+	preview: string;
+	createdAt: number;
+	expiresAt: number;
+	isTest: boolean;
+}
+
+export interface LiveToolState {
+	conversationId: string;
+	project: string;
+	toolName: string;
+	category: string;
+	preview: string;
+	inProgress: boolean;
+	updatedAt: number;
+}
+
+export interface HookInstallStatus {
+	installed: boolean;
+	hooksPath: string;
+	hasBackup: boolean;
+	port: number;
+	previewJson: string;
+}
+
 export interface AgentSnapshot {
 	available: boolean;
 	sessions: AgentSession[];
@@ -76,6 +109,12 @@ export interface AgentSnapshot {
 	/** Shown when `tokensToday` is missing. */
 	metricsHint?: string;
 	model?: string | null;
+	/** Pending interactive hook approvals waiting on the user. */
+	pendingApprovals?: PendingApproval[];
+	/** Live hook tool event (driving compact pill + TwoCode pet reactions). */
+	liveTool?: LiveToolState | null;
+	/** Resolves a pending hook approval (`allow` | `deny` | `ask`). */
+	resolveApproval?: (id: string, decision: ApprovalDecision) => Promise<unknown>;
 	/** Call-to-action when the Desktop app can be launched for live quota. */
 	setup?: {
 		message: string;

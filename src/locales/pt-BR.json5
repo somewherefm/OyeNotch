@@ -374,6 +374,38 @@
       quotaCached: "Cota em cache",
       quotaUnavailable: "Cota indisponível",
     },
+    hooks: {
+      title: "Hooks ao vivo e aprovações na ilha",
+      desc: "Hooks opcionais do Antigravity (`~/.gemini/config/hooks.json`) para ferramentas ao vivo, reações do pet e cartões Permitir / Negar na ilha.",
+      install: "Instalar hooks",
+      uninstall: "Remover hooks",
+      testButton: "Testar cartão",
+      statusInstalled: "Hooks instalados",
+      statusOff: "Hooks não instalados",
+      backupSaved: "Backup salvo",
+      failsafeNote: "À prova de travamento: se o MyIsland estiver fechado ou expirar, o hook retorna `ask` imediatamente para o agy nunca travar.",
+      showPreview: "Ver JSON",
+      hidePreview: "Ocultar JSON",
+      allow: "Permitir",
+      deny: "Negar",
+      askCli: "CLI",
+      askCliDesc: "Voltar ao prompt do terminal do Antigravity",
+      approvePill: "Aprovar {tool}?",
+      approvalMode: {
+        label: "Escopo de aprovação na ilha",
+        desc: "Quais chamadas de ferramenta do Antigravity pausam para aprovação interativa na ilha.",
+      },
+      mode: {
+        commands: "Comandos",
+        writes: "Edições e cmds",
+        all: "Todas",
+        telemetry: "Só ao vivo",
+      },
+      mirrorToPhone: {
+        label: "Espelhar aprovações no Phone Bridge",
+        desc: "Quando o Phone Bridge estiver ligado, mostra aprovações pendentes no celular pareado.",
+      },
+    },
   },
 
   // O que uma sessão do Antigravity CLI está fazendo

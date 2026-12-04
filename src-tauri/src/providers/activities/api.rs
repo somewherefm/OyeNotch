@@ -42,6 +42,24 @@ pub fn serve(activities: Activities) {
     for mut req in server.incoming_requests() {
         let mut body = String::new();
         let _ = req.as_reader().take(MAX_BODY).read_to_string(&mut body);
+        let path = req
+            .url()
+            .split('?')
+            .next()
+            .unwrap_or("")
+            .trim_end_matches('/')
+            .to_lowercase();
+        // `POST /agy/hook` can long-poll on `PreToolUse` approval; run on its own
+        // thread so `/notify`, `/status`, and parallel tool calls are never blocked.
+        if *req.method() == Method::Post && path == "/agy/hook" {
+            let app = activities.app().clone();
+            std::thread::spawn(move || {
+                let (status, payload) =
+                    crate::providers::agy_hooks::handle_hook_payload(&body, &app);
+                respond(req, status, Some(payload));
+            });
+            continue;
+        }
         let (status, payload) = route(&activities, &req, &body);
         respond(req, status, payload);
     }
@@ -105,7 +123,7 @@ fn route(activities: &Activities, req: &Request, body: &str) -> (u16, Option<Val
             404,
             Some(json!({
                 "error": "route not found",
-                "routes": ["GET /status", "POST /notify", "POST /activity", "DELETE /activity/{id}"],
+                "routes": ["GET /status", "POST /notify", "POST /activity", "DELETE /activity/{id}", "POST /agy/hook"],
             })),
         ),
     }

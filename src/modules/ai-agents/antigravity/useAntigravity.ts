@@ -1,6 +1,16 @@
 import { providerAction, useProvider } from "../../../core/bridge";
 import { type MessageKey, type Translate, useT } from "../../../core/i18n";
-import type { AgentSession, AgentSnapshot, AgentStatus, TokenUsage, UsageLimit } from "../common/types";
+import type {
+	AgentSession,
+	AgentSnapshot,
+	AgentStatus,
+	ApprovalDecision,
+	HookInstallStatus,
+	LiveToolState,
+	PendingApproval,
+	TokenUsage,
+	UsageLimit,
+} from "../common/types";
 
 interface CliActivity {
 	kind: string;
@@ -39,11 +49,16 @@ export interface AntigravityState {
 	model: string | null;
 	sessions: RawCliSession[];
 	tokensToday: TokenUsage | null;
+	pendingApprovals?: PendingApproval[];
+	liveTool?: LiveToolState | null;
+	hooks?: HookInstallStatus;
 }
 
 export const PROVIDER = "antigravity";
 
 const refreshLimits = () => void providerAction(PROVIDER, "refreshLimits").catch(() => {});
+const resolveApproval = (id: string, decision: ApprovalDecision) =>
+	providerAction(PROVIDER, "resolveApproval", { id, decision });
 
 /** Antigravity CLI (`agy`) live quota, sessions, workspaces, model, and today's tokens. */
 export function useAntigravity(): AgentSnapshot {
@@ -102,6 +117,9 @@ export function useAntigravity(): AgentSnapshot {
 		tokensToday: state.tokensToday ?? undefined,
 		metricsHint: state.cliAvailable ? t("antigravity.noTokensToday") : t("antigravity.metricsUnavailable"),
 		model: state.model,
+		pendingApprovals: state.pendingApprovals ?? [],
+		liveTool: state.liveTool ?? null,
+		resolveApproval,
 	};
 }
 

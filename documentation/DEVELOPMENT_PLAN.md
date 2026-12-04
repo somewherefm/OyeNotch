@@ -21,9 +21,9 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 8** | Foreground-App Awareness | **Done** | `71fa3fd` |
 | **Phase 9** | Phone Bridge (Self-Hosted LAN AirDrop-Style) | **Done** | `fed80e0` |
 | **Phase 10** | Drag-to-Notch Action Zones (Extends Shelf) | **Done** | `eee969c`, `abce657` |
-| **Phase 11** | Wallpaper Changer (Per-Monitor + Rim Palette) | **Done** | *(current)* |
-| **Phase 12** | Antigravity Hook Approvals & Live Tool/Pet Reactions | **Next** | — |
-| **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Pending** | — |
+| **Phase 11** | Wallpaper Changer (Per-Monitor + Rim Palette + Vertical Wave Carousel) | **Done** | `077692d` .. `0312cab` |
+| **Phase 12** | Antigravity Hook Approvals & Live Tool/Pet Reactions | **Done** | *(current)* |
+| **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Next** | — |
 | **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat | **Pending** | — |
 | **Final** | Polish, Multi-Monitor Verification & Local Build | **Pending** | — |
 
@@ -213,21 +213,26 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - [x] **Settings & Locales:** Implemented `wallpaper.folder`, `wallpaper.syncRim`, `wallpaper.extractedColors`, and `wallpaper.targetMonitor` across `en`, `pt-BR`, and `zh-CN`.
 - [x] **Tests & CI:** Added `src/core/palette.test.ts` (pure black/white/muddy clamping, multi-hue extraction, monochromatic trio, rim sync resolver) and Rust unit tests (`providers::wallpaper::tests`); full CI passed.
 - [x] **Rust Restart Needed:** Yes.
-- [ ] **Desktop Verification:** Pick a local folder of wallpapers, verify smooth scrolling thumbnails, click a wallpaper to apply on target monitor, toggle `Sync outline to wallpaper` and verify ONLY the animated rim updates while the island remains Rosé Pine and Windows theme/accent stays unchanged.
+- [x] **Desktop Verification:** Pick a local folder of wallpapers, verify smooth scrolling thumbnails, click a wallpaper to apply on target monitor, toggle `Sync outline to wallpaper` and verify ONLY the animated rim updates while the island remains Rosé Pine and Windows theme/accent stays unchanged.
 
 ---
 
-## Phase 12 — Antigravity Hook Approvals & Live Tool/Pet Reactions (Pending)
+## Phase 12 — Antigravity Hook Approvals & Live Tool/Pet Reactions (Done)
 
 **Goal:** Replicate the best of Coucou (`Louis-CFM/coucou`) and TwoCode (`twocode.nl`) natively for Antigravity (`agy`) — allowing real-time tool/turn telemetry, interactive **Allow / Deny** tool approval cards right inside the notch (and optionally on Phone Bridge), and contextual Desktop Pet reactions while Antigravity reads, edits, runs commands, or waits for approval.
 
-**Design Summary:** Uses Antigravity's native lifecycle hooks (`~/.gemini/config/hooks.json`: `PreToolUse`, `PostToolUse`, `Stop`) with a tiny fail-safe hook helper pointing at our local loopback API (`127.0.0.1:5199/agy/hook`). Installing/uninstalling hooks is strictly **opt-in** with backup/restore; if MyIsland is closed or times out, the hook immediately returns `{ "decision": "ask" }` so `agy` falls back to its normal terminal prompt and never hangs.
+**Design Summary:** Uses Antigravity's native lifecycle hooks (`~/.gemini/config/hooks.json`: `SessionStart`, `PreToolUse`, `PostToolUse`, `Stop`) with a fail-safe `curl.exe` command pointing at our local loopback API (`127.0.0.1:5199/agy/hook`, handled off-thread so long-poll approvals never block `/notify` or `/status`). Installing/uninstalling hooks is strictly **opt-in** with one-time backup (`hooks.json.myisland.bak`) and clean merge/removal preserving all other hooks; if MyIsland is closed or times out (45s server / 50s curl / 55s hook), the hook immediately returns `{ "decision": "ask" }` so `agy` falls back to its normal terminal prompt and never hangs.
 
-- [ ] **Opt-In Loopback Hook Endpoint (`127.0.0.1:5199/agy/hook`):** Accept `SessionStart` / `PreToolUse` / `PostToolUse` / `Stop` JSON payloads; long-poll `PreToolUse` briefly for Allow/Deny decisions with automatic fail-safe fallback to `"ask"`.
-- [ ] **Notch Approval Card & Live Tool Pill:** Render snug Rosé Pine Allow / Deny cards in the notch (showing tool name + command/file preview) and optionally mirror pending approvals to authenticated Phone Bridge sessions when active.
-- [ ] **Desktop Pet Agent Reactions (TwoCode Style):** Drive specific pet moods when Antigravity is reading (`curious`), editing (`typing`), running commands (`working`), or waiting for approval (`alert`).
-- [ ] **Opt-In Hook Installer:** Explicit Settings toggle (default OFF) with preview, backup, and clean uninstall for `~/.gemini/config/hooks.json` (never silently edits `~/.gemini`).
-- [ ] **Dependencies:** None (reuses existing `tiny_http` loopback API and Phase 4/6/9 plumbing).
+- [x] **Opt-In Loopback Hook Endpoint & Broker (`src-tauri/src/providers/agy_hooks.rs`, `activities/api.rs`, `antigravity.rs`):** Added `POST 127.0.0.1:5199/agy/hook` (spawned per request so long-polling never blocks the API loop), `HookBroker` with immediate Hub republish callback, configurable approval gate (`commands` / `writes_and_commands` / `all` / `telemetry_only`), safe non-executing `testApproval` trigger, and fail-safe 45s timeout fallback to `"ask"`.
+- [x] **Notch Approval Card, Live Tool Pill & Phone Bridge Mirror (`ApprovalCard.tsx`, `AgentCompact.tsx`, `AgentsPanel.tsx`, `ai-agents/index.tsx`, `usePeek.ts`, `bridge/{http.rs,ui.html}`):** Added `peekSticky` on `ModuleView` so snug `440×126` Rosé Pine Allow / Deny / CLI approval cards stay visible until answered (or mirrored to authenticated Phone Bridge sessions when `agents.hooks.mirrorToPhone` is enabled), plus live tool compact labels.
+- [x] **Desktop Pet Agent Reactions (TwoCode Style — `petState.ts`):** Added `classifyAgentToolMood` mapping live Antigravity tool categories to `curious` (reading/searching), `typing` (editing/writing), `working` (commands), and `alert` (pending approval, taking priority over music/sleep).
+- [x] **Opt-In Hook Installer (`AntigravitySettings.tsx`):** Explicit **Install hooks** / **Uninstall hooks** buttons, JSON preview drawer, backup status chip, **Test card** button, approval scope `<Segmented />`, and Phone Bridge mirror toggle (default OFF; never silently edits `~/.gemini`).
+- [x] **Tests & CI:** Added 5 Rust unit tests (`providers::agy_hooks::tests`) and TwoCode pet reaction tests (`src/core/petState.test.ts`); full CI passed.
+- [x] **Rust Restart Needed:** Yes.
+- [ ] **Desktop Verification:**
+  - Open Settings → AI Agents → click **Test card** to verify the snug Rosé Pine Allow / Deny / CLI card peeks from the notch (and mirrors to Phone Bridge if enabled) and drives the cat's `alert` reaction.
+  - Optionally click **Preview JSON** → **Install hooks**, run a command in `agy` CLI, and confirm real-time pet reactions (`curious` / `typing` / `working` / `alert`) + instant notch Allow / Deny resolution.
+  - Close MyIsland while hooks are installed and confirm `agy` falls back cleanly to its terminal prompt with zero hang, then test **Uninstall hooks** cleanly removes only the `"myisland"` entry.
 
 ---
 

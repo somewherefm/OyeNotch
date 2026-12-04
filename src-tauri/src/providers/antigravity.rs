@@ -1009,10 +1009,43 @@ impl AntigravityProvider {
         self.ensure_quota_loaded(hub);
         let exe = cli_executable(hub);
         let cli_bin_found = exe.is_file();
-        let cli = {
+        let mut cli = {
             let mut cache = self.token_cache.lock().unwrap();
             read_cli_snapshot(&mut cache)
         };
+        let pending_approvals = super::agy_hooks::pending_approvals();
+        let live_tool = super::agy_hooks::live_tool_snapshot();
+        let hooks_status = super::agy_hooks::hook_status(super::activities::api::port());
+
+        // Reflect any live pending hook approval immediately in the session list so
+        // the notch peaks right away even before transcript polling ticks.
+        for approval in &pending_approvals {
+            if let Some(existing) = cli.sessions.iter_mut().find(|s| s.id == approval.conversation_id) {
+                existing.status = "waiting";
+                existing.last_event_at = existing.last_event_at.max(approval.created_at);
+            } else {
+                cli.sessions.insert(
+                    0,
+                    CliSession {
+                        id: approval.conversation_id.clone(),
+                        project: approval.project.clone(),
+                        cwd: approval.cwd.clone(),
+                        status: "waiting",
+                        activity: Some(CliActivity {
+                            kind: "running",
+                            arg: Some(approval.preview.clone()),
+                        }),
+                        turn_started_at: Some(approval.created_at),
+                        finished_at: None,
+                        last_event_at: approval.created_at,
+                        model: cli.model.clone(),
+                        summary: Some(approval.preview.clone()),
+                        prompt: None,
+                    },
+                );
+            }
+        }
+
         let now = now_ms();
         let (quota_snap, limits_reset_at) = {
             let mut st = self.quota.lock().unwrap();
@@ -1028,7 +1061,7 @@ impl AntigravityProvider {
         hub.publish(
             self.id(),
             json!({
-                "available": cli.available || cli_bin_found || !quota_snap.limits.is_empty(),
+                "available": cli.available || cli_bin_found || !quota_snap.limits.is_empty() || !pending_approvals.is_empty(),
                 "cliAvailable": cli.available || cli_bin_found,
                 "cliRunning": cli.running,
                 "exe": exe,
@@ -1043,9 +1076,12 @@ impl AntigravityProvider {
                 "model": cli.model,
                 "sessions": cli.sessions,
                 "tokensToday": cli.tokens_today,
+                "pendingApprovals": pending_approvals,
+                "liveTool": live_tool,
+                "hooks": hooks_status,
             }),
         );
-        cli.running
+        cli.running || !pending_approvals.is_empty()
     }
 }
 
@@ -1056,6 +1092,13 @@ impl Provider for AntigravityProvider {
 
     fn start(self: Arc<Self>, hub: Arc<Hub>) {
         let _ = self.hub.set(hub.clone());
+
+        // Hook events republish immediately without waiting for the 3s file poll.
+        let hook_self = self.clone();
+        let hook_hub = hub.clone();
+        super::agy_hooks::set_change_notifier(Arc::new(move || {
+            hook_self.publish(&hook_hub);
+        }));
 
         // Fast thread: pure local file telemetry (sessions, activity, tokens today).
         let fast_self = self.clone();
@@ -1145,6 +1188,33 @@ impl Provider for AntigravityProvider {
                         .map_err(|e| format!("couldn't open folder: {e}"))?;
                 }
                 Ok(Value::Null)
+            }
+            "resolveApproval" => {
+                let id = payload["id"]
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .ok_or("missing approval id")?;
+                let decision = payload["decision"]
+                    .as_str()
+                    .and_then(super::agy_hooks::ApprovalDecision::parse)
+                    .ok_or("invalid approval decision")?;
+                let resolved = super::agy_hooks::resolve_approval(id, decision);
+                Ok(json!({ "resolved": resolved }))
+            }
+            "installHooks" => {
+                let status = super::agy_hooks::install_hooks(super::activities::api::port())?;
+                self.publish(hub);
+                Ok(serde_json::to_value(status).unwrap_or(Value::Null))
+            }
+            "uninstallHooks" => {
+                let status = super::agy_hooks::uninstall_hooks(super::activities::api::port())?;
+                self.publish(hub);
+                Ok(serde_json::to_value(status).unwrap_or(Value::Null))
+            }
+            "testApproval" => {
+                let id = super::agy_hooks::trigger_test_approval();
+                Ok(json!({ "id": id }))
             }
             _ => Err(format!("antigravity: unsupported action '{action}'")),
         }

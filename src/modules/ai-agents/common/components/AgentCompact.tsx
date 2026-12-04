@@ -8,20 +8,29 @@ import type { AgentSessionRef } from "../types";
 import { StatusGlyph } from "./StatusGlyph";
 
 /** Left slot of the compact pill: animated Antigravity glyph + what it's doing. */
-export function AgentCompactLeft({ hot, busyCount }: { hot: AgentSessionRef; busyCount: number }) {
+export function AgentCompactLeft({
+	hot,
+	busyCount,
+	overrideLabel,
+}: {
+	hot: AgentSessionRef;
+	busyCount: number;
+	overrideLabel?: string | null;
+}) {
 	const { agent, session } = hot;
 	const t = useT();
 	const { keepOpen } = useIsland();
 	const hold = `agent-icon:${agent.id}`;
 	useEffect(() => () => keepOpen(false, hold), [keepOpen, hold]);
 	const label =
-		session.status === "working"
+		overrideLabel ||
+		(session.status === "working"
 			? (session.activity ?? t("agents.status.working"))
 			: session.status === "idle"
 				? ""
 				: session.status === "done" && session.summary
 					? session.summary
-					: t(`agents.status.${session.status}`);
+					: t(`agents.status.${session.status}`));
 
 	return (
 		<>

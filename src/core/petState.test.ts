@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { PET_POSES } from "./petConfig";
 import {
 	buildIdleChoreography,
+	classifyAgentToolMood,
 	classifyAlertActivity,
 	type PetMood,
 	pickPetLine,
@@ -186,5 +187,19 @@ describe("petState", () => {
 		expect(pickPetLine("curious", 9, "custom line", 0)).toBe("hmm?");
 		expect(pickPetLine("angry", 9, "custom line", 0)).toBe("hmph!");
 		expect(pickPetLine("sad", 9, "custom line", 0)).toBe("sigh...");
+	});
+
+	it("maps Antigravity hook tool events and pending approvals into TwoCode-style pet reactions", () => {
+		expect(classifyAgentToolMood(1, { category: "reading", inProgress: true }, true)).toBe("alert");
+		expect(classifyAgentToolMood(0, { category: "reading", inProgress: true }, false)).toBe("curious");
+		expect(classifyAgentToolMood(0, { category: "editing", inProgress: true }, false)).toBe("typing");
+		expect(classifyAgentToolMood(0, { category: "command", inProgress: true }, false)).toBe("working");
+		expect(classifyAgentToolMood(0, { category: "reading", inProgress: false }, true)).toBe("working");
+		expect(classifyAgentToolMood(0, null, false)).toBeNull();
+
+		// Pending approval alert takes priority over music and idle sleep.
+		expect(resolvePetMood({ ...BASE, musicPlaying: true, osSleeping: true, agentMood: "alert" })).toBe("alert");
+		expect(resolvePetMood({ ...BASE, agentMood: "curious" })).toBe("curious");
+		expect(resolvePetMood({ ...BASE, agentMood: "typing" })).toBe("typing");
 	});
 });
