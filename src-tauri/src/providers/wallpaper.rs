@@ -18,11 +18,13 @@ use serde_json::{Value, json};
 use tauri::Manager;
 
 use super::Provider;
+use super::wallpaper_transition::{self, WallpaperTransition};
 use crate::hub::Hub;
 use crate::settings::Settings;
 
 pub const ID: &str = "wallpaper";
 const FOLDER_KEY: &str = "wallpaper.folder";
+const TRANSITION_KEY: &str = "wallpaper.transition";
 const MAX_ITEMS: usize = 200;
 const MAX_THUMB_CACHE: usize = 256;
 const MAX_FALLBACK_RAW_BYTES: u64 = 8 * 1024 * 1024;
@@ -75,6 +77,12 @@ impl WallpaperCtx {
             .get(FOLDER_KEY)
             .and_then(|v| v.as_str().map(str::trim).map(String::from))
             .filter(|s| !s.is_empty())
+    }
+
+    fn configured_transition(&self) -> WallpaperTransition {
+        let settings = self.hub.app().state::<Settings>();
+        let raw = settings.get(TRANSITION_KEY);
+        WallpaperTransition::from_setting(raw.as_ref().and_then(Value::as_str))
     }
 
     fn refresh(&self) {
@@ -130,7 +138,12 @@ impl WallpaperCtx {
         Ok(data_url)
     }
 
-    fn apply_wallpaper(&self, raw_path: &str, monitor: Option<&str>) -> Result<(), String> {
+    fn apply_wallpaper(
+        &self,
+        raw_path: &str,
+        monitor: Option<&str>,
+        transition_override: Option<&str>,
+    ) -> Result<(), String> {
         let folder = self
             .configured_folder()
             .ok_or_else(|| "No wallpaper folder selected".to_string())?;
@@ -142,8 +155,30 @@ impl WallpaperCtx {
             .map(str::trim)
             .filter(|m| !m.is_empty() && !m.eq_ignore_ascii_case("all"));
 
-        set_desktop_wallpaper(&clean_path, target)?;
+        let mode = transition_override
+            .map(|raw| WallpaperTransition::from_setting(Some(raw)))
+            .unwrap_or_else(|| self.configured_transition());
+        let generation = wallpaper_transition::next_generation();
+
+        if mode == WallpaperTransition::None {
+            set_desktop_wallpaper(&clean_path, target)?;
+            self.refresh_with_override(Some((target, &clean_path)));
+            return Ok(());
+        }
+
+        // Publish the active wallpaper selection immediately so the UI checkmark
+        // and rim color extraction feel instant while the desktop reveal plays.
         self.refresh_with_override(Some((target, &clean_path)));
+        let owned_target = target.map(String::from);
+        std::thread::spawn(move || {
+            wallpaper_transition::run_transition_and_apply(
+                clean_path,
+                owned_target,
+                mode,
+                generation,
+                set_desktop_wallpaper,
+            );
+        });
         Ok(())
     }
 }
@@ -204,7 +239,8 @@ impl Provider for WallpaperProvider {
                     .and_then(Value::as_str)
                     .ok_or("missing path")?;
                 let monitor = payload.get("monitor").and_then(Value::as_str);
-                ctx.apply_wallpaper(path, monitor)?;
+                let transition = payload.get("transition").and_then(Value::as_str);
+                ctx.apply_wallpaper(path, monitor, transition)?;
                 Ok(Value::Null)
             }
             "open_folder" => {

@@ -1,6 +1,9 @@
 import { WALLPAPER_EXTRACTED_COLORS_KEY, WALLPAPER_SYNC_RIM_KEY } from "../../core/palette";
 import type { SettingDef } from "../../core/settings";
 
+export const WALLPAPER_TRANSITIONS = ["circle", "fade", "slide", "none"] as const;
+export type WallpaperTransition = (typeof WALLPAPER_TRANSITIONS)[number];
+
 export const wallpaperSettings = {
 	folder: {
 		key: "wallpaper.folder",
@@ -8,6 +11,12 @@ export const wallpaperSettings = {
 		description: "wallpaper.settings.folder.desc",
 		default: "",
 	} satisfies SettingDef<string>,
+	transition: {
+		key: "wallpaper.transition",
+		label: "wallpaper.settings.transition.label",
+		description: "wallpaper.settings.transition.desc",
+		default: "circle" as WallpaperTransition,
+	} satisfies SettingDef<WallpaperTransition>,
 	syncRim: {
 		key: WALLPAPER_SYNC_RIM_KEY,
 		label: "wallpaper.settings.syncRim.label",

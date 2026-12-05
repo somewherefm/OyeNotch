@@ -9,6 +9,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), anc
 ## [Unreleased]
 
 ### Added
+- **Wallpaper Transition Animations (Zero New Dependencies, 0% CPU at Rest):**
+  - Added `src-tauri/src/providers/wallpaper_transition.rs` and wired `wallpaper.transition` into `src-tauri/src/providers/wallpaper.rs` to play a short-lived 60 FPS GPU-composited desktop overlay behind normal windows (`HWND_BOTTOM`, click-through `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`) before committing `IDesktopWallpaper::SetWallpaper` underneath with zero flicker and immediate cleanup.
+  - Supports **Notch ripple** (`circle` default, expanding radially from OyeNotch at top-center), **Fade** (`fade`), **Slide** (`slide` left-to-right), and **Off** (`none`), configurable via `<Segmented />` in **Settings → Modules → Wallpapers** (`src/modules/wallpaper/settings.ts`, `WallpaperSettings.tsx`, and `en`/`pt-BR`/`zh-CN` locales), with generation-token cancellation for rapid switching and Rust unit tests.
+- **About Page App Controls (Restart & Quit):**
+  - Added `restart_app` (`app.restart()`) and `quit_app` (`app.exit(0)`) Tauri commands in `src-tauri/src/settings.rs` & `lib.rs`, with **Restart app** and **Quit app** buttons in **Settings → About** (`src/settings/pages/AboutPage.tsx`, browser mock, and `en`/`pt-BR`/`zh-CN` locales).
 - Created the `documentation/` folder to track customisation goals, instructions, changelog, and editable design/feature specs.
 - **Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat:**
   - Designed custom minimalist peeking-Oyen vector logo (`src-tauri/app-icon.svg` + `<AppLogo />` in `src/components/icons.tsx`) with curved ears, sparkling eyes, whiskers, pink nose, 3-toe paws, and S-curved tail, and regenerated all Tauri/Windows/tray/Settings/MSIX/sparse-package icons (`src-tauri/icons/*`).

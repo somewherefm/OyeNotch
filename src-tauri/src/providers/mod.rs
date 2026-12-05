@@ -29,6 +29,7 @@ pub mod process;
 pub mod shelf;
 pub mod shortcuts;
 pub mod wallpaper;
+pub mod wallpaper_transition;
 pub mod weather;
 
 use std::sync::Arc;

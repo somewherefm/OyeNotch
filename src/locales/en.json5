@@ -1331,6 +1331,14 @@
         label: "Target monitor",
         desc: "Apply clicked wallpapers to all monitors or one specific display.",
       },
+      transition: {
+        label: "Change animation",
+        desc: "Short-lived desktop reveal animation when switching wallpapers (0% CPU at rest).",
+        circle: "Notch ripple",
+        fade: "Fade",
+        slide: "Slide",
+        none: "Off",
+      },
       syncRim: {
         label: "Sync outline to wallpaper",
         desc: "Extract contrast-safe colors from your selected wallpaper for the animated outline only. The island stays Rosé Pine and Windows theme/accent stay untouched.",

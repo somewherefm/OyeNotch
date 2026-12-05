@@ -1,12 +1,12 @@
 import { FolderOpenIcon } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Block, Desc, Row } from "../../../components/ui/card";
-import { Select } from "../../../components/ui/form";
+import { Segmented, Select } from "../../../components/ui/form";
 import { providerAction, useProvider } from "../../../core/bridge";
 import { useT } from "../../../core/i18n";
 import { readSetting, setSetting, useSettings } from "../../../core/settings";
 import { ToggleRow } from "../../../settings/components/Toggle";
-import { wallpaperSettings } from "../settings";
+import { WALLPAPER_TRANSITIONS, type WallpaperTransition, wallpaperSettings } from "../settings";
 import { WALLPAPER_PROVIDER, type WallpaperState } from "../types";
 
 export function WallpaperSettings() {
@@ -15,6 +15,7 @@ export function WallpaperSettings() {
 	const state = useProvider<WallpaperState>(WALLPAPER_PROVIDER);
 
 	const folder = readSetting(values, wallpaperSettings.folder);
+	const transition = readSetting(values, wallpaperSettings.transition);
 	const syncRim = readSetting(values, wallpaperSettings.syncRim);
 	const extracted = readSetting(values, wallpaperSettings.extractedColors);
 	const targetMonitor = readSetting(values, wallpaperSettings.targetMonitor);
@@ -56,6 +57,17 @@ export function WallpaperSettings() {
 					</Select>
 				</Row>
 			)}
+
+			<Row label={t(wallpaperSettings.transition.label)} desc={t(wallpaperSettings.transition.description)}>
+				<Segmented<WallpaperTransition>
+					options={WALLPAPER_TRANSITIONS.map((mode) => ({
+						value: mode,
+						label: t(`wallpaper.settings.transition.${mode}`),
+					}))}
+					value={transition}
+					onChange={(mode) => setSetting(wallpaperSettings.transition, mode)}
+				/>
+			</Row>
 
 			<ToggleRow def={wallpaperSettings.syncRim} value={syncRim} />
 

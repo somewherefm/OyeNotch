@@ -1241,6 +1241,14 @@
         label: "Monitor de destino",
         desc: "Aplica o papel de parede em todos os monitores ou em uma tela específica.",
       },
+      transition: {
+        label: "Animação de troca",
+        desc: "Efeito rápido na área de trabalho ao trocar o papel de parede (0% CPU em repouso).",
+        circle: "Onda do notch",
+        fade: "Esmaecer",
+        slide: "Deslizar",
+        none: "Desligada",
+      },
       syncRim: {
         label: "Sincronizar borda com papel de parede",
         desc: "Extrai cores legíveis do papel de parede apenas para a borda animada. A ilha permanece Rosé Pine e o tema do Windows não é alterado.",
