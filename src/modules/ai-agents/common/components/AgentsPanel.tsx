@@ -24,14 +24,20 @@ export function AgentsPanel({
 	const t = useT();
 
 	return (
-		<div className="flex h-full flex-col gap-3">
+		<div className="flex h-full min-h-0 flex-col gap-3">
 			{firstApproval && snapshot.resolveApproval && (
-				<ApprovalCard approval={firstApproval} extraCount={pending.length - 1} onDecide={snapshot.resolveApproval} />
+				<div className="shrink-0">
+					<ApprovalCard approval={firstApproval} extraCount={pending.length - 1} onDecide={snapshot.resolveApproval} />
+				</div>
 			)}
-			<AgentCard agent={agent} snapshot={snapshot} now={now} />
-			<div className="flex min-h-0 flex-col gap-1.5">
-				<SectionLabel>{t("agents.now")}</SectionLabel>
-				<SessionList items={sessions} now={now} showAgent={false} />
+			<div className="shrink-0">
+				<AgentCard agent={agent} snapshot={snapshot} now={now} />
+			</div>
+			<div className="flex min-h-0 flex-1 flex-col gap-1.5">
+				<SectionLabel className="shrink-0">{t("agents.now")}</SectionLabel>
+				<div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]" data-scroll>
+					<SessionList items={sessions} now={now} showAgent={false} />
+				</div>
 			</div>
 		</div>
 	);

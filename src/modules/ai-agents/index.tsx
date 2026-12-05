@@ -12,6 +12,7 @@ import { AgentsSettings } from "./common/components/AgentsSettings";
 import { ApprovalCard } from "./common/components/ApprovalCard";
 import { StatusGlyph } from "./common/components/StatusGlyph";
 import { useNow } from "./common/format";
+import { agentsExpandedHeight } from "./common/layout";
 import type { AgentSessionRef, AgentStatus } from "./common/types";
 import { normalizeActiveProvider, useActiveAgent } from "./common/useActiveAgent";
 import { agentSettings, providerSwitcherSettings } from "./settings";
@@ -64,9 +65,6 @@ export const aiAgentsModule: IslandModule = {
 			.filter((s) => s.session.status !== "idle" || now - s.session.lastEventAt < RECENT_MS)
 			.slice(0, 4);
 
-		// Extra height when multiple quota bars or an active approval card sit in the panel.
-		const extraLimits = Math.max(0, snapshot.limits.length - 2) * 24;
-		const approvalExtraHeight = firstApproval ? 148 : 0;
 		const peekTitle =
 			hot?.session.status === "limitsReset"
 				? t("agents.status.limitsReset")
@@ -125,7 +123,7 @@ export const aiAgentsModule: IslandModule = {
 			expanded: <AgentsPanel agent={agent} snapshot={snapshot} sessions={recent} />,
 			expandedSize: {
 				width: 600,
-				height: Math.min(540, 192 + Math.max(1, recent.length) * 28 + extraLimits + approvalExtraHeight),
+				height: agentsExpandedHeight(snapshot, recent.length, hasApproval, now),
 			},
 			// Peek when an approval arrives, a turn finishes, or plan limits reset.
 			activityKey: hasApproval
