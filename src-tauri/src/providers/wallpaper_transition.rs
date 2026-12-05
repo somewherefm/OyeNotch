@@ -30,6 +30,12 @@ impl WallpaperTransition {
     }
 }
 
+/// Hold duration (ms) after `IDesktopWallpaper::SetWallpaper` is invoked so
+/// Windows 11 Explorer finishes transcoding and its native desktop cross-fade
+/// invisibly underneath the opaque overlay (prevents old-wallpaper flash-back).
+/// Rapid wallpaper clicks still cancel immediately via `TRANSITION_GEN`.
+pub const SETTLE_MS: u64 = 900;
+
 /// Monotonic counter so clicking a new wallpaper immediately cancels any
 /// in-flight transition without overlapping windows.
 static TRANSITION_GEN: AtomicU64 = AtomicU64::new(0);
@@ -139,11 +145,11 @@ mod win_impl {
     use windows::core::{HSTRING, PCWSTR, w};
 
     use super::{
-        TRANSITION_GEN, WallpaperTransition, circle_max_radius, cover_crop_rect, ease_out_cubic,
+        SETTLE_MS, TRANSITION_GEN, WallpaperTransition, circle_max_radius, cover_crop_rect,
+        ease_out_cubic,
     };
 
     const DURATION_MS: u64 = 500;
-    const SETTLE_MS: u64 = 300;
     const FRAME_MS: u64 = 16;
 
     struct SurfaceState {
@@ -623,5 +629,13 @@ mod tests {
         assert_eq!(ease_out_cubic(0.0), 0.0);
         assert_eq!(ease_out_cubic(1.0), 1.0);
         assert!(ease_out_cubic(0.5) > 0.8);
+    }
+
+    #[test]
+    fn settle_window_outlasts_windows_async_wallpaper_commit() {
+        assert!(
+            SETTLE_MS >= 800,
+            "SETTLE_MS ({SETTLE_MS}ms) must outlast Windows 11 async wallpaper transcode & redraw to avoid old-wallpaper flash-back"
+        );
     }
 }
