@@ -1,17 +1,34 @@
-node_modules
-dist
-src-tauri/target
-src-tauri/gen
-*.log
-.playwright-mcp
-
-.env
-
+# Dependencies & build outputs
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
 *.tsbuildinfo
 
-website/.astro/
+# Logs & local environment
+*.log
+.env
+.env.*
+*.bak
+*.tmp
 
-.astro
+# Local AI / editor / personal notes (never push to GitHub)
+.impeccable/
+.playwright-mcp/
+documentation/prompt.txt
+documentation/inspo/
 
 # Built plugin packages (`island-plugin index`); published as release assets, not committed
 examples/plugins/packages/
+
+# Local release bundles & portable zips
+portable/
+*.msi
+*.msix
+*-portable.zip
+*-setup.exe
+
+# OS clutter
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,242 +1,187 @@
 <div align="center">
 
-<img src="src-tauri/icons/128x128@2x.png" width="112" alt="Dynamic Island icon" />
+<img src="src-tauri/icons/128x128@2x.png" width="120" alt="OyeNotch logo — Oyen the orange tabby peeking from the bottom" />
 
-# Dynamic Island for Windows
+# OyeNotch
 
-An iPhone/macOS-style Dynamic Island for the top of your Windows desktop. It shows what's playing, what your AI coding agents are doing, your notifications and more, and stays out of the way the rest of the time.
+**A cozy, Rosé Pine Dynamic Island companion for Windows — starring Oyen, your pixel-art orange tabby cat.**
 
-[**Download the latest release (free)**](https://github.com/HeyyCzer/windows-dynamic-island/releases/latest)
+Live AI coding agents · Developer Cockpit · LAN Phone Bridge · Drag-to-Notch Actions · 3D Wave Wallpaper Switcher · Adaptive Weather · Tactile Micro-Gestures · Native Windows 11 Frosted Glass
 
-<a href="https://get.microsoft.com/installer/download/9nxff6h0lpdl?referrer=appbadge" target="_self">
-	<img src="https://get.microsoft.com/images/en-us%20light.svg" width="200" alt="Get it from Microsoft" />
-</a>
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-c4a7e7?style=flat-square&logo=windows11&logoColor=191724)](https://github.com)
+[![Tauri v2](https://img.shields.io/badge/Tauri-v2%20%2B%20Rust-f6c177?style=flat-square&logo=tauri&logoColor=191724)](https://tauri.app)
+[![React 19](https://img.shields.io/badge/React-19%20%2B%20Tailwind%20v4-9ccfd8?style=flat-square&logo=react&logoColor=191724)](https://react.dev)
+[![Theme](https://img.shields.io/badge/Theme-Ros%C3%A9%20Pine-ebbcba?style=flat-square)](https://rosepinetheme.com)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-eb6f92?style=flat-square)](./LICENSE)
 
-The GitHub release is free. The Microsoft Store version is paid: buy it if you want to support the project.
-
-<img src="docs/demo.gif" width="760" alt="The island in use: a WhatsApp message arrives, the next song starts, Claude Code asks to run a command, the volume changes, then the music and notifications tabs" />
+<!-- Once you record your demo video/GIF, drop it in docs/demo.gif or embed a GitHub release video URL here:
+<img src="docs/demo.gif" width="780" alt="OyeNotch demo" />
+-->
 
 </div>
 
-## Highlights
+---
 
-- 🤖 **Your Claude Code sessions, live.** Which session is working, which one is waiting for your permission, and how much of your plan you've used, without switching windows.
-- 🔍 **Ctrl+F for the whole screen.** **Ctrl+Alt+F** finds any text on your monitors, even inside pictures, highlights every match and takes the mouse to each one.
-- 🎵 **Music from any player.** Spotify, browsers, Apple Music: track, artwork, controls and a visualizer. A YouTube video plays muted right in the island, and **Pin** pops it out into a small floating window.
-- 💬 **Ask Claude from anywhere.** Press **Ctrl+Alt+Space** and type. It uses your Claude Code login, so no API key is needed, and it can attach a screenshot of the window you were in.
-- 🧩 **As many modules as you want, without clutter.** The modules you pin sit in the tab bar and the rest are one click away in the launcher. Drag to reorder them or turn them off.
-- 🎨 **Two looks with lots of options.** It can be a plain black notch or a floating pill with a gradient rim. See [Make it yours](#make-it-yours).
-- 🪶 **Stays out of the way.** It hides during fullscreen games and videos, expands on hover, and the mouse wheel flips through the tabs. Click the tray icon and it falls into a black hole until you call it back.
+## Why OyeNotch?
 
-<p align="center">
-  <img src="docs/screenshots/agents.png" width="620" alt="AI Agents panel: plan limits, tokens today, 7-day chart and live sessions" />
-</p>
+**OyeNotch** (*Oyen* + *Notch*) transforms the top edge of your Windows desktop into a calm, click-through companion bar that stays invisible when you're focused and springs open the instant you need it:
 
-## Make it yours
+- **Calm at rest:** Crisp solid `#000` notch (or floating pill) with an animated Rosé Pine outline and **Oyen** hanging out inside.
+- **Smart over maximized windows:** Automatically collapses into an ultra-thin `150×8` sliver (hiding live music/agent pills so your browser tabs and IDE titlebars are never covered) — click anytime to expand, and it hides completely during fullscreen games & videos.
+- **Native frosted glass:** Expands into genuine Windows 11 Direct2D/Composition acrylic tinted in Rosé Pine (`#191724`), bundled with offline **Nunito** typography.
+- **Privacy-first & lightweight:** Runs natively on Rust + Tauri v2 with zero cloud accounts required, zero telemetry, and opt-in networking.
 
-Not into the colorful look? You don't have to use it. **Settings → Appearance** has two styles:
+---
 
-- **Dynamic Island** (default): a black notch hanging from the top edge, with named tabs. No color unless you want it.
-- **Windows Island**: a floating pill that shows the time at rest and has icon tabs at the bottom. Its rim can be a subtle hairline, a single gray, a preset gradient (Apple Intelligence, Aurora, Sunset, Ocean, Claude, Neon, Mono) or two colors of your own. You can pick a thin, medium or thick rim, and turn the moving gradient and the glow on or off.
+## Highlights & Features
 
-<table align="center">
-  <tr>
-    <td align="center"><img src="docs/screenshots/look-dynamic.png" width="380" alt="Dynamic Island style" /><br /><sub>Dynamic Island</sub></td>
-    <td align="center"><img src="docs/screenshots/look-windows-classic.png" width="380" alt="Windows Island with the classic hairline" /><br /><sub>Windows Island · classic</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/look-windows-mono.png" width="380" alt="Windows Island with a thin mono rim" /><br /><sub>Windows Island · thin mono</sub></td>
-    <td align="center"><img src="docs/screenshots/look-windows-aurora.png" width="380" alt="Windows Island with the Aurora gradient and glow" /><br /><sub>Windows Island · Aurora + glow</sub></td>
-  </tr>
-</table>
+### 🐾 Oyen Desktop Pet (26 Coats & Live Reactions)
+- **Default Oyen orange tabby coat** + **Rosé Pine** coat + **24 classic `oneko` coats**, all previewable live in **Settings → Appearance**.
+- Roams horizontally across your notch when the idle clock is off (or stays cozy beside the clock when on).
+- Reacts dynamically to your desktop: taps a mini keyboard while you type *(privacy-safe boolean activity only — zero keylogging)*, dances to music, alerts on builds/notifications, reacts to active AI coding tools, naps when you go idle, and shares customizable time-of-day speech bubbles.
 
-<p align="center">
-  <img src="docs/screenshots/windows.png" width="560" alt="Windows Island style, expanded on the music player with the Apple Intelligence rim" />
-  <br />
-  <img src="docs/screenshots/settings-appearance.png" width="560" alt="Appearance settings: style, border presets, thickness" />
-</p>
+### 🎨 Rosé Pine Aesthetics & Size Presets
+- **Two styles:** Top-edge **Notch** or floating **Windows Island** pill with animated gradient outline (`Rosé Pine`, `Aurora`, `Sunset`, `Ocean`, `Apple Intelligence`, `Custom`, or auto-synced to your wallpaper!).
+- **Three size presets (`Small` / `Medium` / `Large`):** Proportionally scales the resting notch/pill, pet sprite & roam range, and idle clock while keeping expanded panels and the `150×8` maximized sliver crisp.
 
-## Features
+### 🤖 Multi-Agent AI Switcher (Antigravity, Claude Code & Codex)
+- Switch between **Antigravity**, **Claude Code**, and **OpenAI Codex** (CLI + App/IDE) in one clean tab-bar slot — unselected agents sleep at **0% CPU**.
+- Live plan quota bars (with explicit stale cache timestamps when offline), active sessions, token totals, and one-click project opening.
+- **Opt-in Fail-Safe Hooks & Approvals:** Approve or reject Antigravity / Claude Code tool calls right from a sleek notch notification card (or mirror them to your phone!). Automatically backs up your config and falls back cleanly to the terminal if OyeNotch is closed.
 
-**Music**: works with Spotify and anything that shows up in Windows' media controls (browsers, Apple Music, VLC…).
+### 🛠️ Developer Cockpit
+- **Live local dev ports** detected in-process (`GetExtendedTcpTable`), click to open in browser, confirm-before-stop, and **one-click LAN QR code sharing** for testing on your phone.
+- **Active git status** (branch, dirty counts, ahead/behind), recent workspaces, lightweight build completion alerts, and user-defined local **Quick Actions**.
 
-- Current track and artist right in the compact island
-- Album art, title, artist and a live progress bar you can click to seek
-- Play/pause, previous and next
-- Audio visualizer that follows the music
-- YouTube in a browser: the video itself plays in the island (muted, in sync with the tab), and **Pin** moves it to a small always-on-top window you can drag anywhere (it snaps to edges, scroll to resize)
+### 📱 Self-Hosted LAN Phone Bridge (AirDrop-Style)
+- Opt-in local Wi-Fi bridge (off by default) with **QR + 6-digit PIN pairing**, `HttpOnly` cookie sessions, private RFC 1918 IP allowlist, and auto-stop inactivity timer.
+- Send text/links straight to your PC clipboard, stream files up to your chosen size limit into `Downloads\OyeNotch Bridge` & Shelf, share PC files/text back to your phone, and even approve AI agent prompts remotely.
 
-<p align="center">
-  <img src="docs/screenshots/compact-music.png" width="480" alt="Compact island showing the current track and artist" />
-  <br />
-  <img src="docs/screenshots/music.png" width="620" alt="Expanded music panel" />
-</p>
+### 📂 Drag-to-Notch Action Zones & Shelf
+- Drag files or folders onto the top of your screen to expand instant Rosé Pine drop zones:
+  - **Keep on Shelf** (reference staging — drag back out into any app)
+  - **Convert Image** (`WebP` / `PNG` / `JPG` locally, non-destructive)
+  - **Create `.zip` Archive**
+  - **Copy Path** / **Open With…** / **Send to Phone** (when Bridge is ON)
 
-**AI Agents**: live status of your [Claude Code](https://claude.com/claude-code) sessions.
+### 🖼️ Vertical 3D Wave Wallpaper Switcher
+- Browse any local wallpaper folder in a silky vertical 3D wave carousel (scroll wheel, `↑↓`, `1–9`, `Enter` or click to apply).
+- Supports per-monitor or all-monitor application via Windows `IDesktopWallpaper`, plus optional **Sync rim** that extracts contrast-safe gradient stops from your active wallpaper for the notch outline only.
 
-- What each session is doing right now (editing a file, running a command, waiting for permission…), with a turn timer
-- Each session shows its last prompt, so two sessions in the same project are easy to tell apart
-- Plan usage limits (5-hour session and weekly) with reset countdowns
-- Tokens and responses today, plus a 7-day chart and the last 5 hours from the local transcripts
-- Optionally pops open when an agent needs you, finishes (showing how its reply starts) or your limits reset
-- **Answer permission requests right in the island**: see the command, file or URL, then Allow, Always allow (the rule Claude Code suggests) or Deny. Answering in the terminal or VS Code keeps working, and the island's request goes away
-- Click a session to open its project in VS Code
+### 🌦️ Adaptive Weather Tab
+- Keyless **Open-Meteo** forecasts with privacy-first manual city search (no GPS or IP tracking) and local disk caching.
+- Live GPU-light Rosé Pine ambient weather scenes inside the panel (Foam rain streaks, gentle snow, Gold sun glow, storm flashes, drifting clouds, twinkling night stars — paused when closed and respecting reduced motion).
 
-**Ask Claude**: a conversation with Claude right in the island, using your Claude Code login (no API key).
+### 🎚️ Tactile Micro-Gestures & Liquid-Fill HUD
+- **Scroll wheel** over the collapsed notch → adjust system volume smoothly (without accidentally triggering hover-open).
+- **Middle-click** → play/pause media via Windows SMTC.
+- **Right-click** → instant Settings menu.
+- **Rosé Pine Liquid-Fill HUD** for Volume & Laptop Brightness with live Oyen reactions.
 
-- **Ctrl+Alt+Space** opens it from anywhere (Ctrl+Shift+Space if another app took it); **Esc** gives the keyboard back
-- The answer streams in; if you leave, the island tells you when Claude answered
-- 📷 attaches a screenshot of the window you were using; files dropped on it (or sent from the shelf) become attachments
-- Runs `claude -p` headless with hooks off, so these chats don't show up as sessions. Read-only tools and web search work; for edits it suggests opening Claude Code
+### 🧩 Plus All Essential Everyday Modules
+- **Music & YouTube PiP:** Works with Spotify, browsers, Apple Music, VLC — live visualizer, seek bar, and pop-out floating YouTube mini-player.
+- **Clipboard History:** Last 20 text, image, screenshot, and file copies with drag-out support.
+- **Clock & Calendar:** Live clock, month calendar, Google Calendar & iCal feed reminders.
+- **System Monitor:** Live CPU, RAM, GPU, and Network sparklines + high-usage alerts.
+- **Find on Screen (`Ctrl+Alt+F`):** Offline Windows OCR search across every monitor, including text inside images and videos.
+- **Foreground-App Awareness:** Quiet mode for games/presentations, contextual dev/media mini-views, and smart tab preselection.
+- **Windows Notifications & Sandboxed Plugins:** Notification history mirror + extensible plugin SDK (`docs/plugins/`).
 
-**Find on screen**: like a browser's Ctrl+F, for the whole screen. Press **Ctrl+Alt+F** anywhere (or open it from the launcher) and type.
+---
 
-- Reads everything on every monitor with Windows' own text recognition, so text inside pictures, videos and apps that don't let you search counts too
-- Every match is highlighted, the current one in orange; **Enter** takes the mouse to the next one (**Shift+Enter** goes back), ready to click
-- Ignores case and accents, and finds phrases across words. **↻** reads the screen again if it changed; **Esc** clears everything
-- Runs offline. The screen is read when you start a search and is kept in memory only while the search is open
+## Installation
 
-**Launcher and tabs**: the grid button in the tab bar opens every module as a tile. In **Settings → Modules** you can drag modules to reorder the tabs, choose which ones sit in the tab bar and which stay in the launcher, and turn them on or off. A busy module shows up in the bar even when it isn't pinned, and the island reopens on the last tab you used if you come back within a few minutes.
+### Option 1 — Download Installer (Recommended)
+1. Go to the **Releases** page of this repository.
+2. Download **`OyeNotch_1.0.0_x64-setup.exe`** and run it (installs for your current user — no administrator rights required).
+   - Prefer portable? Download **`OyeNotch_1.0.0_x64-portable.zip`**, unzip anywhere, and run `oyenotch.exe`.
+3. Launch **OyeNotch** from your Start Menu. The peeking-Oyen icon will appear in your system tray!
 
-<p align="center">
-  <img src="docs/screenshots/launcher.png" width="560" alt="Launcher with every module as a tile" />
-</p>
+> **Requirements:** Windows 10 (build 19041+) or Windows 11 with Microsoft Edge WebView2 Runtime (pre-installed on Windows 11).
 
-**Clock & calendar**: the time, a month calendar (scroll or use the arrows to change months), the week number, and how far away a day is when you click it.
+### Option 2 — Build From Source
 
-<p align="center">
-  <img src="docs/screenshots/calendar.png" width="560" alt="Clock and month calendar" />
-</p>
+**Prerequisites:**
+- [Bun](https://bun.sh) (`>= 1.2`)
+- [Rust](https://rustup.rs) (`1.98`, see `src-tauri/rust-toolchain.toml`) + Visual Studio C++ Build Tools
 
-**Shelf**: drag files or folders onto the island and it keeps them (by reference) until you drag them out to another app. Double-click opens a file, and 💬 asks Claude about it.
+```powershell
+# 1. Clone the repository
+git clone https://github.com/<your-username>/OyeNotch.git
+cd OyeNotch
 
-<p align="center">
-  <img src="docs/screenshots/shelf.png" width="560" alt="Shelf holding a PDF, a folder and a picture" />
-</p>
-
-**Clipboard**: what you copy (text, pictures, files) shows up in the island for a moment, and the last 20 items stay in a list.
-
-- Screenshots (Win+Shift+S, Print Screen, ShareX, Greenshot…) open the island with the picture
-- Click an item to copy it again; drag pictures and files out to any app; 💬 asks Claude about it; 📁 keeps it on the shelf (pictures are saved to *Pictures\Screenshots*, reusing the file Snipping Tool saved if there is one)
-- Text is only kept in memory, and what password managers copy is never read
-
-**Notifications**: WhatsApp, Teams, Outlook, Discord and other apps' notifications, mirrored from Windows. Each new one pops open with the app's icon, and the tab keeps the recent ones (click one to open its app). Windows only lets registered apps read notifications, so **Settings → Modules → Notifications → Enable** registers the island once as a sparse package and restarts it. This needs Windows Developer Mode, since the registration isn't signed.
-
-**GitHub**: open issue counts for the repositories you follow.
-
-- A side bubble next to the island with the total, and a panel with each repo and its newest issue
-- Optionally pops open when someone opens a new issue
-- Works anonymously for public repos; uses your GitHub CLI login automatically, or a token kept in the Windows Credential Manager for private repos
-
-**System monitor**: CPU, memory, GPU and network with a chart of the last minute, measured like Task Manager does.
-
-- Optional side bubble with the CPU use and a memory dot
-- Warns when the CPU or the memory stays maxed out for 30 seconds, naming the app behind it
-
-**Live Activities**: short alerts and ongoing activities:
-
-- Volume level bar, charger plugged in/out and low battery (laptops only), Bluetooth headphones connecting (with their battery) and running low
-- Anything a script or app sends through the [local API](#local-api) (downloads, timers, builds…)
-
-**And also**
-
-- Starts with Windows, lives in the tray, checks for updates
-- English and Portuguese (Brazil), following your system language by default
-
-<p align="center">
-  <img src="docs/screenshots/settings.png" width="620" alt="Settings window, Modules page: reorder, tab bar or launcher, on/off" />
-</p>
-
-## Install
-
-1. Grab `Dynamic.Island_<version>_x64-setup.exe` from the [latest release](https://github.com/HeyyCzer/windows-dynamic-island/releases/latest).
-2. Run it — it installs for your user only, no admin prompt.
-
-Or get it from the [Microsoft Store](https://get.microsoft.com/installer/download/9nxff6h0lpdl?referrer=appbadge) (paid, to support the project; updates come through the Store).
-
-Requires Windows 10 or 11 (WebView2 is installed automatically if missing).
-
-### Claude Code integration
-
-Open **Settings → Modules → AI Agents → Claude Code integration → Enable**. This adds HTTP hooks (live status) and a statusline bridge to `~/.claude/settings.json`; a backup is written before every change, and your existing statusline keeps working. Restart Claude Code sessions that were already open. Without it, the island still picks up sessions from Claude Code's transcripts, just with less detail.
-
-The permission hook waits up to 10 minutes for your answer in the island (the other hooks give up after 3 seconds). If the integration was enabled by an older version, the AI Agents panel offers **Update integration**. Answering permission requests in the island can be turned off in the module's settings.
-
-<p align="center">
-  <img src="docs/screenshots/settings-agents.png" width="640" alt="AI Agents settings with the Claude Code integration enabled" />
-</p>
-
-**Plan limits** come from the statusline when you use the terminal CLI. Since the statusline doesn't run in the IDE extensions, the island also asks Anthropic directly, using the same endpoint as Claude Code's `/usage`. It authenticates with the OAuth token Claude Code keeps in `~/.claude/.credentials.json`, and that token is only ever sent to `api.anthropic.com`. Requests only happen while the panel is open (at most once a minute) or every few minutes while agents are active.
-
-## Local API
-
-The island listens on `http://127.0.0.1:5199` (localhost only; set `DYNAMIC_ISLAND_PORT` to change it). It's the same API as [Windows Island](https://github.com/PedroRuedas/Windows-Island), so its scripts work unchanged.
-
-| Route | What it does |
-| --- | --- |
-| `POST /notify` | Alert: pops open and goes away after 5 s (default) |
-| `POST /activity` | Live activity: stays until removed or until `duration` runs out. Send the same `id` again to update it |
-| `DELETE /activity/{id}` | Removes an activity |
-| `GET /status` | Current activities and media (never the content of mirrored notifications) |
-| `POST /claude/hook` | Raw Claude Code hook payload (answers `204`) |
-
-JSON fields (all optional, but send `title` or `progress`): `id`, `title`, `subtitle`, `icon` (`bell` `chat` `mail` `call` `download` `upload` `timer` `clock` `calendar` `check` `error` `warning` `info` `code` `sync` `heart` `star` `mic` `camera` `location` `wifi` `bluetooth` `music` `volume` `battery` `charging` `headphones` `folder`, or one character), `color` (`#RRGGBB`), `progress` (0–1), `duration` (seconds), `priority` (0–99, default 50), `action` (an `http(s)` link opened on click), `style` (`"level"` for a level bar) and `expand` (default `true` on `/notify`).
-
-```sh
-curl -X POST http://127.0.0.1:5199/notify -H "Content-Type: application/json" \
-  -d '{"title":"Deploy done","subtitle":"api v2.3 in production","icon":"check","color":"#30D158"}'
-```
-
-Clients for [PowerShell](examples/powershell/DynamicIsland.psm1) (with a [demo](examples/powershell/demo.ps1)), [Python](examples/python/island.py) and [Node](examples/node/island.mjs) are in `examples/`.
-
-## Development
-
-You need [Bun](https://bun.sh) and [Rust](https://rustup.rs) (the version is pinned in `src-tauri/rust-toolchain.toml`).
-
-```sh
+# 2. Install frontend dependencies
 bun install
-bun run app:dev      # the real app, with hot reload
-bun run app:build    # installers in src-tauri/target/release/bundle/
+
+# 3. Run in development mode (hot reload)
+bun run app:dev
+
+# 4. Build standalone Windows release installers (NSIS + MSI)
+bun run app:build:local
 ```
 
-`bun run dev` serves the UI alone at http://localhost:1420 with fake data (`src/core/mock.ts`), handy for design work in a normal browser. Add `#settings` to the URL for the settings window, or `#pip` for the pinned video.
+Your release builds will be created at:
+- `src-tauri\target\release\oyenotch.exe`
+- `src-tauri\target\release\bundle\nsis\OyeNotch_1.0.0_x64-setup.exe`
+- `src-tauri\target\release\bundle\msi\OyeNotch_1.0.0_x64_en-US.msi`
 
-### Project layout
+---
 
+## Quick-Start Guide
+
+| Action | What it does |
+| --- | --- |
+| **Hover or Click notch** | Expands OyeNotch (over maximized windows, click the thin `150×8` sliver to expand) |
+| **Scroll over collapsed notch** | Adjusts master system volume with the Rosé Pine liquid-fill HUD |
+| **Middle-click collapsed notch** | Plays / pauses current media |
+| **Right-click collapsed notch** | Opens quick **Settings** popover |
+| **Drag files to top of screen** | Opens Drag-to-Notch Action Zones (Shelf, Convert, Zip, Copy Path, Open With, Send to Phone) |
+| **Drag notch left / right** | Repositions horizontally along the top edge (optionally returns to center) |
+| **Left-click tray icon** | Swallows OyeNotch into a black hole (hides it); click again to bring it back |
+| **Right-click tray icon** | Settings, Start with Windows, Recenter, Hide/Show, Quit |
+| **`Ctrl+Alt+F`** | Offline OCR **Find on Screen** across all monitors (remappable in Settings → Keyboard shortcuts) |
+
+### Configuring Optional Features
+- **Oyen & Look:** Open **Settings → Appearance** to pick notch/pill style, `Small` / `Medium` / `Large` size, animated border colors, frosted glass level, and any of the 26 cat coats.
+- **AI Agents:** Open **Settings → Modules → AI Agents** to pick **Antigravity**, **Claude Code**, or **Codex**, and optionally install fail-safe live approval hooks.
+- **Weather:** Open the launcher (`⊞`) → **Weather**, type your city, and press Enter.
+- **Wallpapers:** Open the launcher (`⊞`) → **Wallpapers**, pick your local wallpaper folder, and toggle **Sync rim** if you want the notch outline to match your wallpaper.
+- **Phone Bridge:** Open the launcher (`⊞`) → **Phone Bridge**, click **Start Bridge**, scan the QR code from your phone on the same Wi-Fi, and enter the 6-digit PIN.
+
+---
+
+## Development & Checks
+
+Before opening a pull request or tagging a release, run the full check suite:
+
+```powershell
+# Frontend lint, type-check, build, and unit tests
+bun run lint
+bun run build
+bun test src
+
+# Backend clippy and unit tests
+cd src-tauri
+cargo clippy -- -D warnings
+cargo test --lib
 ```
-src/
-  core/        island state, provider bridge, settings, appearance, i18n
-  modules/     one folder per module (music, ai-agents, ask, find, notifications, activities, shelf, clipboard,
-               github, monitor, clock), each with its own UI and settings
-  locales/     translations (*.json5)
-  settings/    settings window
-  pip/         pinned YouTube video window
-src-tauri/src/
-  providers/   OS-side data sources, one per module (media controls, Claude Code, GitHub, local API + volume,
-               battery and Bluetooth, Windows notifications, `claude -p` chat, screen text (OCR), shelf, clipboard history,
-               performance counters)
-  window.rs    click-through overlay window (no caption buttons) + hover hit-testing
-  tray.rs      tray menu and black hole
-  pip.rs       pinned video window
-```
 
-### Adding a language
+More project documentation lives in [`documentation/`](./documentation/):
+- [About & Credits](./documentation/ABOUT.md)
+- [Development Plan](./documentation/DEVELOPMENT_PLAN.md)
+- [Customization Spec](./documentation/CUSTOMIZATION_SPEC.md)
+- [Changelog](./documentation/CHANGELOG.md)
+- [Plugin SDK Docs](./docs/plugins/README.md)
 
-Copy `src/locales/en.json5` to `src/locales/<code>.json5` (e.g. `es.json5`), translate the values and set `language.name`. That's it — both the UI and the tray pick it up automatically.
+---
 
-### Releasing
+## Credits & License
 
-```sh
-bun run v patch            # bumps package.json, commits and tags vX.Y.Z
-git push --follow-tags
-```
+**OyeNotch** is free and open-source software licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**. See [LICENSE](./LICENSE) for full terms.
 
-The tag triggers [the release workflow](.github/workflows/release.yml), which builds the installers and publishes them as a GitHub release.
-
-## Acknowledgements
-
-This project is based on [Vorssaint](https://vorssaint.com).
-
-## License
-
-Copyright © HeyyCzer. Licensed under the [GNU General Public License v3.0](LICENSE) or later.
+### Upstream & Community Attributions
+- **Original Base Project:** Built on top of [**Dynamic Island for Windows (`windows-island`)**](https://github.com/HeyyCzer/windows-island) by [**HeyyCzer**](https://github.com/HeyyCzer) (`v0.5.3`, GPL-3.0-or-later).
+- **Desktop Pet Artwork:** Built on the classic X11 `oneko` layout by **Masayuki Koba**, with 24 community coats adapted from [`0xdhrv/oneko`](https://github.com/0xdhrv/oneko), [`adryd325/oneko.js`](https://github.com/adryd325/oneko.js), and [`oneko-swift`](https://github.com/oneko-swift/oneko-swift). Full per-coat credits are listed in [documentation/ABOUT.md](./documentation/ABOUT.md).
+- **Color Palette:** Inspired by [**Rosé Pine**](https://rosepinetheme.com).
+- **Weather Forecasts:** Powered by keyless [**Open-Meteo**](https://open-meteo.com).
+- **Typography:** Local variable [**Nunito**](https://fonts.google.com/specimen/Nunito) (SIL Open Font License 1.1).

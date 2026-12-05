@@ -1,35 +1,32 @@
-# Security policy
+# Security Policy
 
-## Supported versions
+## Supported Versions
 
-Only the latest release gets security fixes. The app updates itself, so a fix reaches users with the next release.
+Only the latest release of **OyeNotch** receives security fixes.
 
-| Version          | Supported |
-| ---------------- | --------- |
-| Latest release   | Yes       |
-| Older releases   | No        |
+| Version        | Supported |
+| -------------- | --------- |
+| Latest release | Yes       |
+| Older releases | No        |
 
-## Reporting a vulnerability
+## Reporting a Vulnerability
 
-**Please don't open a public issue or pull request for a security problem.** Until a fixed release is out, a public report shows everyone how to attack people running the app.
+**Please do not open a public issue or pull request for a security problem.**
 
-Report it privately through GitHub instead: **[Report a vulnerability](https://github.com/HeyyCzer/windows-dynamic-island/security/advisories/new)** (Security tab → Report a vulnerability). Only the maintainer sees the report.
+Report vulnerabilities privately through the repository's **Security → Report a vulnerability** (GitHub Private Security Advisories) tab so only the maintainer sees it while a fix is prepared.
 
 Please include:
-
-- what an attacker can do, and what they need first (a web page the user visits, a local program, a file the user opens…);
-- the steps or a proof of concept, and the version you tested;
-- a fix, if you have one. It can be shared in the advisory's private fork instead of a public pull request.
-
-You can expect a first answer within a week. Once a fix is released, the advisory is published, crediting you unless you'd rather not be named.
+- what an attacker can do and what preconditions are required (a web page, another LAN device, a local file, etc.);
+- reproduction steps or a proof of concept and the OyeNotch version tested;
+- a suggested fix if you have one.
 
 ## Scope
 
-The island runs with the user's rights and touches sensitive things, so these are in scope:
+OyeNotch runs with the current Windows user's permissions and interacts with sensitive local surfaces:
 
-- the local HTTP servers (the activities API and the Claude Code hooks server): requests from web pages or from other users;
-- credentials the app reads or stores (Claude Code's OAuth token, the GitHub token in the Windows Credential Manager, Spotify);
-- paths and files taken from outside input (hook payloads, the shelf, the clipboard, plugins);
-- the updater and the installers.
+- local HTTP servers (`127.0.0.1:5199` activities/hooks API and the opt-in LAN Phone Bridge on `:5201`): request validation, PIN auth, host/origin checks, and upload limits;
+- credentials read or stored locally (AI agent OAuth tokens, GitHub token in Windows Credential Manager, Spotify);
+- paths and files from untrusted input (hook payloads, drag-to-notch actions, Shelf, Clipboard, Wallpapers, plugins);
+- installers and update artifacts.
 
-Out of scope: problems that need an attacker who already runs code as the same Windows user, and bugs in third-party apps or services the island only displays.
+Out of scope: issues requiring an attacker who already executes code as the same Windows user, and bugs in third-party apps or services that OyeNotch only displays.

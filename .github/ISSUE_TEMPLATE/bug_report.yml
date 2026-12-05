@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug! Please search the [existing issues](https://github.com/HeyyCzer/windows-dynamic-island/issues) first to avoid duplicates.
+        Thanks for taking the time to report a bug in **OyeNotch**! Please search the existing Issues tab first to avoid duplicates.
   - type: textarea
     id: description
     attributes:
@@ -36,20 +36,22 @@ body:
       label: Module
       description: Which part of the island is affected?
       options:
-        - AI Agents (Claude Code / Codex)
+        - AI Agents (Antigravity / Claude Code / Codex)
+        - Desktop Pet (Oyen)
+        - Developer Cockpit
+        - Phone Bridge (LAN)
+        - Wallpaper Changer
+        - Weather
         - Music
-        - Activities (battery, volume, Bluetooth…)
-        - Ask
         - Calendar / Clock
         - Clipboard
-        - Find
+        - Find (Screen OCR)
         - GitHub
-        - Hydration
         - Monitor
         - Notifications
-        - Shelf
+        - Shelf & Drag-to-Notch
         - Settings
-        - Island itself (position, animations, appearance…)
+        - Notch shell (gestures, HUD, size presets, appearance…)
         - Other
     validations:
       required: true
@@ -58,7 +60,7 @@ body:
     attributes:
       label: App version
       description: Shown in the settings window.
-      placeholder: v0.3.12
+      placeholder: v1.0.0
     validations:
       required: true
   - type: dropdown
