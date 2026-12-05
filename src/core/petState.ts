@@ -5,11 +5,11 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { ActivitiesState, Activity } from "../modules/activities/types";
-import type { AntigravityState } from "../modules/ai-agents/antigravity/useAntigravity";
+import type { UnifiedAgentState } from "../modules/ai-agents/common/useActiveAgent";
 import { command, isTauri, useProvider, useTauriEvent } from "./bridge";
 import { createStore } from "./island";
 import { PET_POSES, type PetPose, petSettings, type SpriteFrame } from "./petConfig";
-import { useSetting } from "./settings";
+import { useSetting, useSettings } from "./settings";
 
 export type PetMood =
 	| "idle"
@@ -305,8 +305,11 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 	const customMessages = useSetting(petSettings.customMessages);
 
 	const active = enabled && !paused;
+	const allSettings = useSettings();
+	const rawAgent = allSettings["agents.activeProvider"];
+	const activeAgentProvider = rawAgent === "claude" || rawAgent === "codex" ? rawAgent : "antigravity";
 	const music = useProvider<MusicLike>("music");
-	const ag = useProvider<AntigravityState>("antigravity");
+	const ag = useProvider<UnifiedAgentState>(activeAgentProvider);
 	const activities = useProvider<ActivitiesState>("activities");
 	const hud = petHudReaction.use();
 

@@ -49,13 +49,17 @@ pub fn serve(activities: Activities) {
             .unwrap_or("")
             .trim_end_matches('/')
             .to_lowercase();
-        // `POST /agy/hook` can long-poll on `PreToolUse` approval; run on its own
-        // thread so `/notify`, `/status`, and parallel tool calls are never blocked.
-        if *req.method() == Method::Post && path == "/agy/hook" {
+        // `POST /agy/hook` and `POST /claude/hook` can long-poll on `PreToolUse` approval;
+        // run on their own thread so `/notify`, `/status`, and parallel tool calls are never blocked.
+        if *req.method() == Method::Post && (path == "/agy/hook" || path == "/claude/hook") {
             let app = activities.app().clone();
+            let is_claude = path == "/claude/hook";
             std::thread::spawn(move || {
-                let (status, payload) =
-                    crate::providers::agy_hooks::handle_hook_payload(&body, &app);
+                let (status, payload) = if is_claude {
+                    crate::providers::agy_hooks::handle_claude_hook_payload(&body, &app)
+                } else {
+                    crate::providers::agy_hooks::handle_hook_payload(&body, &app)
+                };
                 respond(req, status, Some(payload));
             });
             continue;
@@ -123,7 +127,7 @@ fn route(activities: &Activities, req: &Request, body: &str) -> (u16, Option<Val
             404,
             Some(json!({
                 "error": "route not found",
-                "routes": ["GET /status", "POST /notify", "POST /activity", "DELETE /activity/{id}", "POST /agy/hook"],
+                "routes": ["GET /status", "POST /notify", "POST /activity", "DELETE /activity/{id}", "POST /agy/hook", "POST /claude/hook"],
             })),
         ),
     }

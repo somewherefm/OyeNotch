@@ -192,10 +192,31 @@ fn save_cached_quota(path: &Path, cached: &CachedQuota) {
     }
 }
 
-/// User's `~/.gemini/antigravity-cli` folder (strictly read-only).
-fn cli_root() -> Option<PathBuf> {
-    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
-    Some(PathBuf::from(home).join(".gemini").join("antigravity-cli"))
+/// Antigravity telemetry root folders (`~/.gemini/antigravity-{cli,,ide}`) filtered by `surface`.
+fn surface_roots(surface: &str) -> Vec<PathBuf> {
+    let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) else {
+        return vec![];
+    };
+    let gemini = PathBuf::from(home).join(".gemini");
+    match surface {
+        "cli" => vec![gemini.join("antigravity-cli")],
+        "app" => vec![gemini.join("antigravity"), gemini.join("antigravity-ide")],
+        _ => vec![
+            gemini.join("antigravity-cli"),
+            gemini.join("antigravity"),
+            gemini.join("antigravity-ide"),
+        ],
+    }
+}
+
+fn is_antigravity_running(surface: &str) -> bool {
+    let cli = !super::process::processes_named("agy").is_empty();
+    let app = !super::process::processes_named("antigravity").is_empty();
+    match surface {
+        "cli" => cli,
+        "app" => app,
+        _ => cli || app,
+    }
 }
 
 /// Parses `agy usage --json` output into ordered `LimitItem`s (`5h` before `weekly`).
@@ -752,9 +773,16 @@ struct CliSnapshot {
     tokens_today: Option<TokenTotals>,
 }
 
-fn read_cli_snapshot(token_cache: &mut HashMap<PathBuf, CachedTodayFile>) -> CliSnapshot {
-    let running = !super::process::processes_named("agy").is_empty();
-    let Some(root) = cli_root().filter(|p| p.is_dir()) else {
+fn read_cli_snapshot(
+    surface: &str,
+    token_cache: &mut HashMap<PathBuf, CachedTodayFile>,
+) -> CliSnapshot {
+    let running = is_antigravity_running(surface);
+    let roots: Vec<PathBuf> = surface_roots(surface)
+        .into_iter()
+        .filter(|p| p.is_dir())
+        .collect();
+    if roots.is_empty() {
         return CliSnapshot {
             available: running,
             running,
@@ -762,39 +790,75 @@ fn read_cli_snapshot(token_cache: &mut HashMap<PathBuf, CachedTodayFile>) -> Cli
             sessions: vec![],
             tokens_today: None,
         };
-    };
+    }
 
     let now = now_ms();
-    let configured_model = read_cli_settings_model(&root);
-    let history = parse_history(&root);
+    let mut configured_model = None;
+    let mut history: HashMap<String, HistorySummary> = HashMap::new();
+    let mut candidates: HashMap<String, (PathBuf, u64)> = HashMap::new();
 
-    let mut candidates: HashMap<String, u64> = HashMap::new();
-    for (id, h) in &history {
-        candidates.insert(id.clone(), h.timestamp);
-    }
-    if let Ok(entries) = std::fs::read_dir(root.join("brain")) {
-        for entry in entries.flatten() {
-            let id = entry.file_name().to_string_lossy().to_string();
-            let transcript = entry
-                .path()
-                .join(".system_generated")
-                .join("logs")
-                .join("transcript.jsonl");
-            if let Some(mt) = file_mtime_ms(&transcript) {
-                candidates
-                    .entry(id)
-                    .and_modify(|prev| *prev = (*prev).max(mt))
-                    .or_insert(mt);
+    for root in &roots {
+        if configured_model.is_none() {
+            configured_model = read_cli_settings_model(root);
+        }
+        for (id, h) in parse_history(root) {
+            let ts = h.timestamp;
+            history
+                .entry(id.clone())
+                .and_modify(|prev| {
+                    if ts >= prev.timestamp {
+                        prev.timestamp = ts;
+                        if h.workspace.is_some() {
+                            prev.workspace = h.workspace.clone();
+                        }
+                        if h.prompt.is_some() {
+                            prev.prompt = h.prompt.clone();
+                        }
+                    }
+                })
+                .or_insert(h);
+            candidates
+                .entry(id)
+                .and_modify(|(prev_root, prev_ts)| {
+                    if ts > *prev_ts {
+                        *prev_root = root.clone();
+                        *prev_ts = ts;
+                    }
+                })
+                .or_insert_with(|| (root.clone(), ts));
+        }
+        if let Ok(entries) = std::fs::read_dir(root.join("brain")) {
+            for entry in entries.flatten() {
+                let id = entry.file_name().to_string_lossy().to_string();
+                let transcript = entry
+                    .path()
+                    .join(".system_generated")
+                    .join("logs")
+                    .join("transcript.jsonl");
+                if let Some(mt) = file_mtime_ms(&transcript) {
+                    candidates
+                        .entry(id)
+                        .and_modify(|(prev_root, prev_ts)| {
+                            if mt > *prev_ts {
+                                *prev_root = root.clone();
+                                *prev_ts = mt;
+                            }
+                        })
+                        .or_insert_with(|| (root.clone(), mt));
+                }
             }
         }
     }
 
-    let mut ranked: Vec<(String, u64)> = candidates.into_iter().collect();
-    ranked.sort_by_key(|a| std::cmp::Reverse(a.1));
+    let mut ranked: Vec<(String, PathBuf, u64)> = candidates
+        .into_iter()
+        .map(|(id, (root, ts))| (id, root, ts))
+        .collect();
+    ranked.sort_by_key(|a| std::cmp::Reverse(a.2));
     ranked.truncate(6);
 
     let mut sessions = Vec::new();
-    for (id, hist_ts) in ranked {
+    for (id, root, hist_ts) in ranked {
         let hist = history.get(&id);
         let transcript_path = root
             .join("brain")
@@ -890,7 +954,17 @@ fn read_cli_snapshot(token_cache: &mut HashMap<PathBuf, CachedTodayFile>) -> Cli
     });
 
     let active_model = configured_model.or_else(|| sessions.iter().find_map(|s| s.model.clone()));
-    let tokens_today = collect_today_tokens(&root, token_cache);
+    let mut combined_tokens = TokenTotals::default();
+    for root in &roots {
+        if let Some(t) = collect_today_tokens(root, token_cache) {
+            combined_tokens.input += t.input;
+            combined_tokens.output += t.output;
+            combined_tokens.cache_read += t.cache_read;
+            combined_tokens.cache_write += t.cache_write;
+            combined_tokens.messages += t.messages;
+        }
+    }
+    let tokens_today = (combined_tokens.messages > 0).then_some(combined_tokens);
 
     CliSnapshot {
         available: true,
@@ -1009,9 +1083,10 @@ impl AntigravityProvider {
         self.ensure_quota_loaded(hub);
         let exe = cli_executable(hub);
         let cli_bin_found = exe.is_file();
+        let surface = super::agy_hooks::surface_filter(hub);
         let mut cli = {
             let mut cache = self.token_cache.lock().unwrap();
-            read_cli_snapshot(&mut cache)
+            read_cli_snapshot(&surface, &mut cache)
         };
         let pending_approvals = super::agy_hooks::pending_approvals();
         let live_tool = super::agy_hooks::live_tool_snapshot();
@@ -1097,16 +1172,19 @@ impl Provider for AntigravityProvider {
         let hook_self = self.clone();
         let hook_hub = hub.clone();
         super::agy_hooks::set_change_notifier(Arc::new(move || {
-            hook_self.publish(&hook_hub);
+            if super::agy_hooks::active_provider(&hook_hub) == "antigravity" {
+                hook_self.publish(&hook_hub);
+            }
         }));
 
-        // Fast thread: pure local file telemetry (sessions, activity, tokens today).
+        // Fast thread: pure local file telemetry (pauses cleanly when another agent is active).
         let fast_self = self.clone();
         let fast_hub = hub.clone();
         std::thread::spawn(move || {
             loop {
+                super::agy_hooks::wait_until_active(&fast_hub, "antigravity");
                 let cli_running = fast_self.publish(&fast_hub);
-                std::thread::sleep(if cli_running {
+                super::agy_hooks::sleep_or_config_change(if cli_running {
                     CLI_ACTIVE_POLL
                 } else {
                     CLI_IDLE_POLL
@@ -1114,11 +1192,13 @@ impl Provider for AntigravityProvider {
             }
         });
 
-        // Dedicated quota thread: runs `agy usage --json` without blocking session updates.
+        // Dedicated quota thread: runs `agy usage --json` only while Antigravity is active.
         std::thread::spawn(move || {
             loop {
+                super::agy_hooks::wait_until_active(&hub, "antigravity");
                 self.poll_quota_once(&hub);
-                let cli_running = !super::process::processes_named("agy").is_empty();
+                let surface = super::agy_hooks::surface_filter(&hub);
+                let cli_running = is_antigravity_running(&surface);
                 let wait = if cli_running {
                     QUOTA_ACTIVE_POLL
                 } else {

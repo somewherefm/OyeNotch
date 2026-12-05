@@ -169,6 +169,11 @@ pub fn set(app: &AppHandle, key: &str, value: Value) {
         crate::tray::sync_hidden(app);
         crate::memory::sync_island(app);
     }
+    if key == crate::providers::agy_hooks::ACTIVE_PROVIDER_KEY
+        || key == crate::providers::agy_hooks::SURFACE_KEY
+    {
+        crate::providers::agy_hooks::notify_agent_config_changed();
+    }
 }
 
 #[tauri::command]

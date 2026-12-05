@@ -23,10 +23,15 @@ use serde_json::{Map, Value, json};
 use tauri::Manager;
 
 use super::now_ms;
+use crate::hub::Hub;
 use crate::settings::Settings;
 
+pub const ACTIVE_PROVIDER_KEY: &str = "agents.activeProvider";
+pub const SURFACE_KEY: &str = "agents.surface";
 pub const APPROVAL_MODE_KEY: &str = "agents.hooks.approvalMode";
 pub const MIRROR_PHONE_KEY: &str = "agents.hooks.mirrorToPhone";
+
+const CLAUDE_HOOK_MARKER: &str = "/claude/hook";
 
 const MYISLAND_HOOK_KEY: &str = "myisland";
 const APPROVAL_WAIT_TIMEOUT: Duration = Duration::from_secs(45);
@@ -56,6 +61,26 @@ impl ApprovalDecision {
             Self::Allow => json!({ "decision": "allow", "reason": "Approved in MyIsland" }),
             Self::Deny => json!({ "decision": "deny", "reason": "Denied in MyIsland" }),
             Self::Ask => json!({ "decision": "ask" }),
+        }
+    }
+
+    pub fn to_claude_hook_json(self) -> Value {
+        match self {
+            Self::Allow => json!({
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "allow",
+                    "permissionDecisionReason": "Approved in MyIsland"
+                }
+            }),
+            Self::Deny => json!({
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": "Denied in MyIsland"
+                }
+            }),
+            Self::Ask => json!({}),
         }
     }
 }
@@ -104,7 +129,9 @@ struct BrokerInner {
     pending: Mutex<Vec<PendingApproval>>,
     waiters: Mutex<HashMap<String, Waiter>>,
     live_tools: Mutex<HashMap<String, LiveToolState>>,
-    on_change: OnceLock<Arc<dyn Fn() + Send + Sync>>,
+    on_change: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
+    config_epoch: Mutex<u64>,
+    config_cv: Condvar,
 }
 
 impl Default for BrokerInner {
@@ -114,7 +141,9 @@ impl Default for BrokerInner {
             pending: Mutex::default(),
             waiters: Mutex::default(),
             live_tools: Mutex::default(),
-            on_change: OnceLock::new(),
+            on_change: Mutex::default(),
+            config_epoch: Mutex::new(0),
+            config_cv: Condvar::new(),
         }
     }
 }
@@ -125,13 +154,67 @@ fn broker() -> &'static Arc<BrokerInner> {
     BROKER.get_or_init(|| Arc::new(BrokerInner::default()))
 }
 
-/// Registers the Antigravity provider's immediate-republish callback.
+/// Active AI provider id (`"antigravity"` | `"claude"` | `"codex"`).
+pub fn active_provider(hub: &Hub) -> String {
+    let raw = hub
+        .app()
+        .state::<Settings>()
+        .get(ACTIVE_PROVIDER_KEY)
+        .and_then(|v| v.as_str().map(String::from))
+        .unwrap_or_else(|| "antigravity".into());
+    match raw.as_str() {
+        "claude" | "codex" => raw,
+        _ => "antigravity".into(),
+    }
+}
+
+/// Active surface filter (`"auto"` | `"cli"` | `"app"`).
+pub fn surface_filter(hub: &Hub) -> String {
+    let raw = hub
+        .app()
+        .state::<Settings>()
+        .get(SURFACE_KEY)
+        .and_then(|v| v.as_str().map(String::from))
+        .unwrap_or_else(|| "auto".into());
+    match raw.as_str() {
+        "cli" | "app" => raw,
+        _ => "auto".into(),
+    }
+}
+
+/// Wakes all sleeping AI agent provider loops when `agents.activeProvider` or `agents.surface` changes.
+pub fn notify_agent_config_changed() {
+    let b = broker();
+    let mut epoch = b.config_epoch.lock().unwrap();
+    *epoch = epoch.wrapping_add(1);
+    b.config_cv.notify_all();
+}
+
+/// Blocks with 0% CPU until `provider_id` is the active agent provider.
+pub fn wait_until_active(hub: &Hub, provider_id: &str) {
+    let b = broker();
+    let mut epoch = b.config_epoch.lock().unwrap();
+    while active_provider(hub) != provider_id {
+        epoch = b.config_cv.wait(epoch).unwrap();
+    }
+}
+
+/// Sleeps for up to `dur`, waking early if active provider or surface settings change.
+pub fn sleep_or_config_change(dur: Duration) {
+    let b = broker();
+    let epoch = b.config_epoch.lock().unwrap();
+    let cur = *epoch;
+    let _ = b.config_cv.wait_timeout_while(epoch, dur, |e| *e == cur);
+}
+
+/// Registers an immediate-republish callback for an AI provider.
 pub fn set_change_notifier(cb: Arc<dyn Fn() + Send + Sync>) {
-    let _ = broker().on_change.set(cb);
+    broker().on_change.lock().unwrap().push(cb);
 }
 
 fn notify_changed() {
-    if let Some(cb) = broker().on_change.get() {
+    let cbs: Vec<_> = broker().on_change.lock().unwrap().clone();
+    for cb in cbs {
         cb();
     }
 }
@@ -392,12 +475,17 @@ pub fn classify_tool(name: &str) -> &'static str {
     if matches!(
         lower.as_str(),
         "read_file"
+            | "read"
             | "view_file"
             | "view_file_outline"
             | "view_code_item"
             | "list_dir"
             | "find_by_name"
             | "grep_search"
+            | "grep"
+            | "glob"
+            | "websearch"
+            | "webfetch"
             | "search_web"
             | "read_url_content"
             | "read_resource"
@@ -411,7 +499,12 @@ pub fn classify_tool(name: &str) -> &'static str {
     } else if matches!(
         lower.as_str(),
         "write_file"
+            | "write"
             | "edit_file"
+            | "edit"
+            | "multiedit"
+            | "notebookedit"
+            | "apply_patch"
             | "write_to_file"
             | "replace_file_content"
             | "multi_replace_file_content"
@@ -441,7 +534,13 @@ fn is_shell_or_exec_tool(tool_name: &str) -> bool {
     let lower = tool_name.to_ascii_lowercase();
     matches!(
         lower.as_str(),
-        "run_command" | "send_command_input" | "run_workflow" | "execute_command" | "bash"
+        "run_command"
+            | "send_command_input"
+            | "run_workflow"
+            | "execute_command"
+            | "bash"
+            | "powershell"
+            | "shell"
     )
 }
 
@@ -641,6 +740,281 @@ fn backup_path_for(path: &Path) -> PathBuf {
     path.with_file_name("hooks.json.myisland.bak")
 }
 
+/// Handles an incoming `POST /claude/hook` JSON payload from Claude Code's opt-in
+/// hooks (`PreToolUse`, `PostToolUse`, `SessionStart`, `Stop`), sharing the same
+/// notch Allow/Reject approval card, Phone Bridge mirror, and pet reactions.
+pub fn handle_claude_hook_payload(body: &str, app: &tauri::AppHandle) -> (u16, Value) {
+    let payload: Value = match serde_json::from_str(body) {
+        Ok(v) => v,
+        Err(e) => return (400, json!({ "error": format!("invalid JSON: {e}") })),
+    };
+
+    let event = payload["hook_event_name"]
+        .as_str()
+        .unwrap_or_default()
+        .trim();
+    let conv_id = payload["session_id"]
+        .as_str()
+        .unwrap_or("claude-default")
+        .to_string();
+    let cwd = payload["cwd"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from);
+    let project = cwd
+        .as_deref()
+        .map(project_name_from_path)
+        .unwrap_or_else(|| "Claude Code".to_string());
+    let now = now_ms();
+
+    match event {
+        "SessionStart" | "Stop" => {
+            broker().live_tools.lock().unwrap().remove(&conv_id);
+            notify_changed();
+            (200, json!({}))
+        }
+        "PostToolUse" => {
+            let tool_name = payload["tool_name"].as_str().unwrap_or("tool").to_string();
+            let category = classify_tool(&tool_name).to_string();
+            let preview = summarize_tool_args(&tool_name, &payload["tool_input"]);
+            broker().live_tools.lock().unwrap().insert(
+                conv_id.clone(),
+                LiveToolState {
+                    conversation_id: conv_id,
+                    project,
+                    tool_name,
+                    category,
+                    preview,
+                    in_progress: false,
+                    updated_at: now,
+                },
+            );
+            notify_changed();
+            (200, json!({}))
+        }
+        "PreToolUse" => {
+            let tool_name = payload["tool_name"].as_str().unwrap_or("tool").to_string();
+            let category = classify_tool(&tool_name);
+            let preview = summarize_tool_args(&tool_name, &payload["tool_input"]);
+
+            broker().live_tools.lock().unwrap().insert(
+                conv_id.clone(),
+                LiveToolState {
+                    conversation_id: conv_id.clone(),
+                    project: project.clone(),
+                    tool_name: tool_name.clone(),
+                    category: category.to_string(),
+                    preview: preview.clone(),
+                    in_progress: true,
+                    updated_at: now,
+                },
+            );
+
+            let mode = app
+                .state::<Settings>()
+                .get(APPROVAL_MODE_KEY)
+                .and_then(|v| v.as_str().map(String::from))
+                .unwrap_or_else(|| "commands".into());
+
+            if !should_prompt_approval(&mode, &tool_name, category) {
+                notify_changed();
+                return (200, ApprovalDecision::Ask.to_claude_hook_json());
+            }
+
+            let decision = wait_for_approval(PendingApproval {
+                id: format!("claude-{}", broker().next_id.fetch_add(1, Ordering::Relaxed)),
+                conversation_id: conv_id,
+                project,
+                cwd,
+                tool_name,
+                category: category.to_string(),
+                preview,
+                created_at: now,
+                expires_at: now + APPROVAL_WAIT_TIMEOUT.as_millis() as u64,
+                is_test: false,
+            });
+            (200, decision.to_claude_hook_json())
+        }
+        _ => (200, json!({})),
+    }
+}
+
+/// Default Claude Code user settings file (`~/.claude/settings.json`).
+pub fn default_claude_settings_path() -> PathBuf {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    home.join(".claude").join("settings.json")
+}
+
+fn claude_backup_path_for(path: &Path) -> PathBuf {
+    path.with_file_name("settings.json.myisland.bak")
+}
+
+fn build_claude_hooks_block(port: u16) -> Map<String, Value> {
+    let pre_cmd = format!(
+        r#"curl.exe -sf --connect-timeout 1 --max-time 50 -H "Content-Type: application/json" --data-binary @- http://127.0.0.1:{port}{CLAUDE_HOOK_MARKER} 2>nul || echo {{}}"#
+    );
+    let tel_cmd = format!(
+        r#"curl.exe -sf --connect-timeout 1 --max-time 5 -H "Content-Type: application/json" --data-binary @- http://127.0.0.1:{port}{CLAUDE_HOOK_MARKER} 2>nul || echo {{}}"#
+    );
+    let entry = |cmd: String, timeout: u64| {
+        json!({
+            "matcher": "",
+            "hooks": [{ "type": "command", "command": cmd, "timeout": timeout }]
+        })
+    };
+    let mut map = Map::new();
+    map.insert("SessionStart".into(), json!([entry(tel_cmd.clone(), 10)]));
+    map.insert("PreToolUse".into(), json!([entry(pre_cmd, 55)]));
+    map.insert("PostToolUse".into(), json!([entry(tel_cmd.clone(), 10)]));
+    map.insert("Stop".into(), json!([entry(tel_cmd, 10)]));
+    map
+}
+
+fn is_myisland_claude_entry(v: &Value) -> bool {
+    v.get("hooks")
+        .and_then(Value::as_array)
+        .is_some_and(|arr| {
+            arr.iter().any(|h| {
+                h.get("command")
+                    .and_then(Value::as_str)
+                    .is_some_and(|c| c.contains(CLAUDE_HOOK_MARKER))
+            })
+        })
+}
+
+pub fn claude_hook_status(port: u16) -> HookInstallStatus {
+    claude_hook_status_at(&default_claude_settings_path(), port)
+}
+
+pub fn claude_hook_status_at(path: &Path, port: u16) -> HookInstallStatus {
+    let installed = fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
+        .and_then(|v| v.get("hooks").and_then(Value::as_object).cloned())
+        .is_some_and(|hooks| {
+            hooks.values().any(|arr| {
+                arr.as_array()
+                    .is_some_and(|list| list.iter().any(is_myisland_claude_entry))
+            })
+        });
+    let backup = claude_backup_path_for(path);
+    let preview = serde_json::to_string_pretty(&json!({
+        "hooks": Value::Object(build_claude_hooks_block(port))
+    }))
+    .unwrap_or_default();
+
+    HookInstallStatus {
+        installed,
+        hooks_path: path.to_string_lossy().to_string(),
+        has_backup: backup.is_file(),
+        port,
+        preview_json: preview,
+    }
+}
+
+/// Strictly opt-in installer for `~/.claude/settings.json` hooks (backs up once,
+/// preserves all existing Claude settings and user hooks).
+pub fn install_claude_hooks(port: u16) -> Result<HookInstallStatus, String> {
+    install_claude_hooks_at(&default_claude_settings_path(), port)
+}
+
+pub fn install_claude_hooks_at(path: &Path, port: u16) -> Result<HookInstallStatus, String> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Could not create .claude dir: {e}"))?;
+    }
+    let mut root: Map<String, Value> = if path.is_file() {
+        let backup = claude_backup_path_for(path);
+        if !backup.exists() {
+            fs::copy(path, &backup)
+                .map_err(|e| format!("Failed to back up Claude settings.json: {e}"))?;
+        }
+        let raw = fs::read_to_string(path)
+            .map_err(|e| format!("Could not read Claude settings.json: {e}"))?;
+        if raw.trim().is_empty() {
+            Map::new()
+        } else {
+            serde_json::from_str::<Map<String, Value>>(&raw).map_err(|e| {
+                format!("Existing Claude settings.json is not a valid JSON object: {e}")
+            })?
+        }
+    } else {
+        Map::new()
+    };
+
+    let mut hooks_obj = root
+        .remove("hooks")
+        .and_then(|v| match v {
+            Value::Object(m) => Some(m),
+            _ => None,
+        })
+        .unwrap_or_default();
+
+    for (event, entries) in build_claude_hooks_block(port) {
+        let mut list = hooks_obj
+            .remove(&event)
+            .and_then(|v| match v {
+                Value::Array(a) => Some(a),
+                _ => None,
+            })
+            .unwrap_or_default();
+        list.retain(|item| !is_myisland_claude_entry(item));
+        if let Value::Array(new_entries) = entries {
+            list.extend(new_entries);
+        }
+        hooks_obj.insert(event, Value::Array(list));
+    }
+
+    root.insert("hooks".into(), Value::Object(hooks_obj));
+    let pretty = serde_json::to_string_pretty(&Value::Object(root))
+        .map_err(|e| format!("Failed to serialize Claude settings.json: {e}"))?;
+    fs::write(path, format!("{pretty}\n"))
+        .map_err(|e| format!("Failed to write Claude settings.json: {e}"))?;
+
+    Ok(claude_hook_status_at(path, port))
+}
+
+/// Removes ONLY MyIsland's entries from `~/.claude/settings.json` hooks,
+/// preserving all other user hooks and settings untouched.
+pub fn uninstall_claude_hooks(port: u16) -> Result<HookInstallStatus, String> {
+    uninstall_claude_hooks_at(&default_claude_settings_path(), port)
+}
+
+pub fn uninstall_claude_hooks_at(path: &Path, port: u16) -> Result<HookInstallStatus, String> {
+    if !path.is_file() {
+        return Ok(claude_hook_status_at(path, port));
+    }
+    let raw = fs::read_to_string(path)
+        .map_err(|e| format!("Could not read Claude settings.json: {e}"))?;
+    let mut root = serde_json::from_str::<Map<String, Value>>(&raw)
+        .map_err(|e| format!("Existing Claude settings.json is not a valid JSON object: {e}"))?;
+
+    if let Some(Value::Object(mut hooks_obj)) = root.remove("hooks") {
+        let keys: Vec<String> = hooks_obj.keys().cloned().collect();
+        for key in keys {
+            if let Some(Value::Array(mut list)) = hooks_obj.remove(&key) {
+                list.retain(|item| !is_myisland_claude_entry(item));
+                if !list.is_empty() {
+                    hooks_obj.insert(key, Value::Array(list));
+                }
+            }
+        }
+        if !hooks_obj.is_empty() {
+            root.insert("hooks".into(), Value::Object(hooks_obj));
+        }
+    }
+
+    let pretty = serde_json::to_string_pretty(&Value::Object(root))
+        .map_err(|e| format!("Failed to serialize Claude settings.json: {e}"))?;
+    fs::write(path, format!("{pretty}\n"))
+        .map_err(|e| format!("Failed to write Claude settings.json: {e}"))?;
+
+    Ok(claude_hook_status_at(path, port))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -758,5 +1132,49 @@ mod tests {
         let decision = handle.join().unwrap();
         assert_eq!(decision, ApprovalDecision::Allow);
         assert_eq!(decision.to_hook_json()["decision"], "allow");
+        assert_eq!(
+            decision.to_claude_hook_json()["hookSpecificOutput"]["permissionDecision"],
+            "allow"
+        );
+    }
+
+    #[test]
+    fn installs_and_uninstalls_claude_hooks_preserving_existing_settings() {
+        let dir = std::env::temp_dir().join(format!(
+            "myisland_claude_hooks_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.json");
+
+        let existing = json!({
+            "model": "claude-sonnet-4-6",
+            "hooks": {
+                "Stop": [{ "matcher": "", "hooks": [{ "type": "command", "command": "echo user" }] }]
+            }
+        });
+        fs::write(&path, serde_json::to_string_pretty(&existing).unwrap()).unwrap();
+
+        let status = install_claude_hooks_at(&path, 5199).unwrap();
+        assert!(status.installed);
+        assert!(status.has_backup);
+
+        let installed_val: Value =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(installed_val["model"], "claude-sonnet-4-6");
+        assert_eq!(installed_val["hooks"]["Stop"].as_array().unwrap().len(), 2);
+
+        let after_uninstall = uninstall_claude_hooks_at(&path, 5199).unwrap();
+        assert!(!after_uninstall.installed);
+        let restored: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(restored["model"], "claude-sonnet-4-6");
+        assert_eq!(restored["hooks"]["Stop"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            restored["hooks"]["Stop"][0]["hooks"][0]["command"],
+            "echo user"
+        );
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

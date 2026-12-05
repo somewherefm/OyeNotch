@@ -108,6 +108,95 @@ export const antigravityState = provider("antigravity", {
 	},
 });
 
+const claudeState = provider("claude", {
+	available: true,
+	cliAvailable: true,
+	cliRunning: false,
+	connected: true,
+	fetching: false,
+	error: null as string | null,
+	limits: [
+		{ id: "claude-5h", label: "Claude", window: "5h", usedPct: 18, resetsAt: now + 3 * 3600_000 },
+		{ id: "claude-weekly", label: "Claude", window: "weekly", usedPct: 32, resetsAt: now + 4 * 86400_000 },
+	],
+	quotaUpdatedAt: now as number | null,
+	quotaStale: false,
+	limitsResetAt: null as number | null,
+	model: "claude-sonnet-4-6" as string | null,
+	sessions: [
+		{
+			id: "cl-1",
+			project: "MyIsland",
+			cwd: String.raw`C:\Users\me\projects\MyIsland`,
+			status: "done",
+			activity: null,
+			turnStartedAt: now - 120_000,
+			finishedAt: now - 60_000,
+			lastEventAt: now - 60_000,
+			model: "claude-sonnet-4-6",
+			summary: "Refactored switcher settings and verified tests.",
+			prompt: "Add multi-agent provider switcher",
+		},
+	],
+	tokensToday: { input: 28_400, output: 9_100, cacheRead: 195_000, cacheWrite: 14_200, messages: 12 },
+	pendingApprovals: [] as {
+		id: string;
+		conversationId: string;
+		project: string;
+		cwd: string | null;
+		toolName: string;
+		category: string;
+		preview: string;
+		createdAt: number;
+		expiresAt: number;
+		isTest: boolean;
+	}[],
+	liveTool: null,
+	hooks: {
+		installed: false,
+		hooksPath: String.raw`C:\Users\me\.claude\settings.json`,
+		hasBackup: false,
+		port: 5199,
+		previewJson: '{\n  "hooks": { "PreToolUse": [] }\n}',
+	},
+});
+
+const codexState = provider("codex", {
+	available: true,
+	cliAvailable: true,
+	cliRunning: false,
+	connected: true,
+	fetching: false,
+	error: null as string | null,
+	limits: [
+		{ id: "codex-primary", label: "Codex", window: "5h", usedPct: 14, resetsAt: now + 4 * 3600_000 },
+		{ id: "codex-secondary", label: "Codex", window: "weekly", usedPct: 24, resetsAt: now + 6 * 86400_000 },
+	],
+	quotaUpdatedAt: now as number | null,
+	quotaStale: false,
+	limitsResetAt: null as number | null,
+	model: "gpt-5-codex" as string | null,
+	sessions: [
+		{
+			id: "cx-1",
+			project: "MyIsland",
+			cwd: String.raw`C:\Users\me\projects\MyIsland`,
+			status: "done",
+			activity: null,
+			turnStartedAt: now - 90_000,
+			finishedAt: now - 40_000,
+			lastEventAt: now - 40_000,
+			model: "gpt-5-codex",
+			contextPct: 18,
+			summary: "All tests passing.",
+			prompt: "Check rollout parser",
+		},
+	],
+	tokensToday: { input: 19_200, output: 6_300, cacheRead: 110_000, cacheWrite: 0, messages: 9 },
+	pendingApprovals: [],
+	liveTool: null,
+});
+
 const setQuotaMode = (mode: string) => {
 	quotaMode = mode as QuotaMode;
 	const connected = mode === "connected";
@@ -150,8 +239,12 @@ const setCliState = (next: string) => {
 };
 
 export const antigravity = defineMock({
-	label: "Antigravity",
-	start: () => antigravityState.publish(),
+	label: "AI Agents",
+	start: () => {
+		antigravityState.publish();
+		claudeState.publish();
+		codexState.publish();
+	},
 	controls: [
 		{ kind: "select", label: "Quota", options: QUOTA_MODES, value: () => quotaMode, set: setQuotaMode },
 		{ kind: "select", label: "CLI", options: CLI_STATES, value: () => cliState, set: setCliState },
@@ -209,6 +302,44 @@ export const antigravity = defineMock({
 					pendingApprovals: s.pendingApprovals.filter((p) => p.id !== id),
 				}));
 			},
+		},
+		claude: {
+			refreshLimits: () => {},
+			openProject: () => {},
+			installHooks: () => claudeState.set((s) => ({ ...s, hooks: { ...s.hooks, installed: true, hasBackup: true } })),
+			uninstallHooks: () => claudeState.set((s) => ({ ...s, hooks: { ...s.hooks, installed: false } })),
+			testApproval: () => {
+				const t = Date.now();
+				claudeState.set((s) => ({
+					...s,
+					pendingApprovals: [
+						{
+							id: `claude-test-${t}`,
+							conversationId: "cl-1",
+							project: "MyIsland",
+							cwd: null,
+							toolName: "Bash",
+							category: "command",
+							preview: "bun test  (test preview)",
+							createdAt: t,
+							expiresAt: t + 30_000,
+							isTest: true,
+						},
+					],
+				}));
+			},
+			resolveApproval: (payload) => {
+				const id = (payload as { id?: string } | undefined)?.id;
+				claudeState.set((s) => ({
+					...s,
+					pendingApprovals: s.pendingApprovals.filter((p) => p.id !== id),
+				}));
+			},
+		},
+		codex: {
+			refreshLimits: () => {},
+			openApp: () => {},
+			openProject: () => {},
 		},
 	},
 });

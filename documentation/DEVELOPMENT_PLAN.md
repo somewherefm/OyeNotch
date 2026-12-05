@@ -23,9 +23,9 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 10** | Drag-to-Notch Action Zones (Extends Shelf) | **Done** | `eee969c`, `abce657` |
 | **Phase 11** | Wallpaper Changer (Per-Monitor + Rim Palette + Vertical Wave Carousel) | **Done** | `077692d` .. `0312cab` |
 | **Phase 12** | Antigravity Hook Approvals & Live Tool/Pet Reactions | **Done** | `215a305`, `76a142d` |
-| **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Next** | — |
+| **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Done** | *(current)* |
 | **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Pending** | — |
-| **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Pending** | — |
+| **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Next** | — |
 | **Phase 16** | Notch & Pill Size Presets (`Small` / `Medium` / `Large`) | **Pending** | — |
 | **Final** | Polish, Multi-Monitor Verification & Local Build | **Pending** | — |
 
@@ -238,18 +238,20 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 13 — Multi-Agent Switcher: Antigravity, Claude Code & Codex (App + CLI) (Pending)
+## Phase 13 — Multi-Agent Switcher: Antigravity, Claude Code & Codex (App + CLI) (Done)
 
 **Goal:** Support all three coding-agent ecosystems — **Antigravity (App & CLI)**, **Claude Code (App & CLI)**, and **Codex (App & CLI)** — while keeping the exact clean single-provider Rosé Pine UI and single AI Agents tab bar slot.
 
-**Design Summary:** Only **one active provider** is tracked at a time (chosen in **Settings → AI Agents**, default `"antigravity"`), so unselected providers burn zero background CPU/RAM. Restores and modernizes upstream's Claude Code (`~/.claude/projects/`) and Codex (`~/.codex/sessions/`) Rust watchers from git history with our Rosé Pine single-card design + persisted stale-timestamp quota fallback, and extends Antigravity to watch Desktop/IDE transcript folders (`~/.gemini/antigravity/`, `~/.gemini/antigravity-ide/`) alongside CLI (`~/.gemini/antigravity-cli/`). Keeps hook installation strictly opt-in and plugs into Phase 12's shared hook-approval card.
+**Design Summary:** Only **one active provider** is tracked at a time (chosen in **Settings → AI Agents**, default `"antigravity"`), with unselected providers sleeping on a shared `Condvar` (`agy_hooks::wait_until_active`) for 0% background CPU/RAM. Restored and modernized Claude Code (`src-tauri/src/providers/claude_code.rs`) and Codex (`src-tauri/src/providers/codex.rs`) with stale-timestamp quota persistence (`claude-quota.json`, `codex-quota.json`) and extended Antigravity (`antigravity.rs`) across CLI, App, and IDE folders (`~/.gemini/antigravity-{cli,,ide}`). Kept hooks strictly opt-in (adding `POST /claude/hook` + opt-in `~/.claude/settings.json` installer with backup/uninstall) and kept the exact single-slot Rosé Pine UI.
 
-- [ ] **Active Provider Selector (`agents.activeProvider`, `agents.surface`):** Switch between `antigravity` | `claude` | `codex` (and optional `auto` | `cli` | `app` surface filter) in Settings → AI Agents; cleanly stops the previous watcher and starts only the selected one.
-- [ ] **Antigravity (CLI + App/IDE):** Extend existing `providers/antigravity.rs` to also scan `~/.gemini/antigravity/` and `~/.gemini/antigravity-ide/` alongside `~/.gemini/antigravity-cli/` while sharing `agy usage --json` + cached fallback.
-- [ ] **Claude Code (CLI + App Code Sessions):** Restore and Rosé-Pine-style `providers/claude` watching `~/.claude/projects/` + usage/quota with stale-badge persistence; hooks strictly opt-in (never silently edits `~/.claude/settings.json`).
-- [ ] **Codex (CLI + App/IDE):** Restore and Rosé-Pine-style `providers/codex` watching `~/.codex/sessions/` JSONL rollouts + rate-limit/usage display with stale-badge persistence.
-- [ ] **Single-Slot UI Preservation:** Keep our exact single-provider `AgentCard`, `AgentsPanel`, `LimitBar`, snug `400×84` completion peek, and single tab bar slot adapting dynamically to whichever provider is active.
-- [ ] **Dependencies:** None.
+- [x] **Active Provider & Surface Selector (`agents.activeProvider`, `agents.surface`):** Added `AgentsSettings.tsx`, `useActiveAgent.ts`, and `settings.rs` config-change broadcast so switching between `antigravity` | `claude` | `codex` (and `auto` | `cli` | `app` surface filter) immediately wakes only the selected backend provider and keeps unselected providers asleep.
+- [x] **Antigravity (CLI + App/IDE):** Extended `providers/antigravity.rs` to scan `~/.gemini/antigravity-cli/`, `~/.gemini/antigravity/`, and `~/.gemini/antigravity-ide/` (filtered by `agents.surface`) and detect both `agy` and `antigravity` processes while sharing `agy usage --json` + cached fallback.
+- [x] **Claude Code (CLI + App/IDE):** Built `providers/claude_code.rs` + `ClaudeSettings.tsx` watching `~/.claude/projects/**/*.jsonl`, OAuth quota via `~/.claude/.credentials.json` with `claude-quota.json` stale persistence, and strictly opt-in `~/.claude/settings.json` hooks (`POST /claude/hook` sharing Phase 12's Allow/Reject notch card, Phone Bridge mirror, and TwoCode pet reactions).
+- [x] **Codex (CLI + App/IDE):** Built strictly read-only `providers/codex.rs` + `CodexSettings.tsx` + `CodexIcon.tsx` scanning `$CODEX_HOME/sessions/**/rollout-*.jsonl` with surface filtering, subagent exclusion, `codex-quota.json` stale persistence, `codex://` launcher, and TwoCode pet tool reactions.
+- [x] **Single-Slot UI & Desktop Pet Integration:** Preserved the single AI Agents tab bar slot (`ai-agents/index.tsx`), `AgentCard`, `AgentsPanel`, snug completion & approval peeks, and updated `src/core/petState.ts` to follow whichever provider is active.
+- [x] **Tests & CI:** Added Rust unit tests across `claude_code::tests`, `codex::tests`, and `agy_hooks::tests::installs_and_uninstalls_claude_hooks_preserving_existing_settings`; full CI passed.
+- [x] **Rust Restart Needed:** Yes.
+- [ ] **Desktop Verification:** Switch **Active AI Agent** in Settings → Modules → AI Agents between **Antigravity**, **Claude Code**, and **Codex** (and toggle **Tracked surface** between `App + CLI`, `CLI only`, and `App / IDE`), confirming the single AI Agents tab bar slot updates immediately with matching Rosé Pine accent/icon, quota/sessions/tokens, and optional Claude hook Test card.
 
 ---
 
