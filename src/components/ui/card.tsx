@@ -9,10 +9,10 @@ import { cn } from "../../core/cn";
  * follows another row or a block. `data-row` / `data-block` mark them for that.
  */
 const stack =
-	"[&>[data-block]:first-child]:pt-3.5 [&>[data-block]+[data-row]]:border-t [&>[data-block]+[data-row]]:border-hairline [&>[data-row]+[data-row]]:border-t [&>[data-row]+[data-row]]:border-hairline";
+	"[&>[data-block]:first-child]:pt-3.5 [&>[data-block]+[data-block]]:border-t [&>[data-block]+[data-block]]:border-hairline [&>[data-block]+[data-block]]:pt-1 [&>[data-row]+[data-block]]:border-t [&>[data-row]+[data-block]]:border-hairline [&>[data-row]+[data-block]]:pt-1 [&>[data-block]+[data-row]]:border-t [&>[data-block]+[data-row]]:border-hairline [&>[data-row]+[data-row]]:border-t [&>[data-row]+[data-row]]:border-hairline";
 
 export const card = tv({
-	base: `rounded-xl bg-white/3.5 px-4.5 py-1 shadow-[inset_0_0_0_1px_var(--hairline)] ${stack}`,
+	base: `min-w-0 overflow-x-clip rounded-xl bg-white/3.5 px-4.5 py-1 shadow-[inset_0_0_0_1px_var(--hairline)] ${stack}`,
 });
 
 export function Card({ className, ...rest }: ComponentProps<"section">) {
@@ -64,7 +64,7 @@ export function Collapsible({
 	);
 }
 
-const block = tv({ base: "flex flex-col gap-2 pb-3.5 **:data-row:cursor-default" });
+const block = tv({ base: "flex min-w-0 flex-col gap-2 pb-3.5 **:data-row:cursor-default" });
 
 /** Several lines that belong together (a row plus its extras), no dividers inside. */
 export function Block({ className, ...rest }: ComponentProps<"div">) {

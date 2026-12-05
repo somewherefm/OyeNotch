@@ -29,7 +29,7 @@ const chip = tv({
 	base: "inline-flex items-center gap-1 rounded-full bg-white/6 px-2.5 py-0.75 text-[11.5px] font-semibold text-text-faint",
 	variants: {
 		ok: {
-			true: "bg-[rgba(52,199,89,0.12)] text-ok",
+			true: "bg-ok/14 text-ok",
 		},
 	},
 });

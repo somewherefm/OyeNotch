@@ -18,7 +18,7 @@ export function TitleBar() {
 			<div className="flex self-stretch">
 				<button
 					type="button"
-					className="grid w-11.5 place-items-center text-text-dim transition-colors duration-120 hover:bg-white/7 hover:text-text"
+					className="grid w-11.5 cursor-pointer place-items-center text-text-dim transition-colors duration-120 hover:bg-white/7 hover:text-text"
 					aria-label={t("settings.minimize")}
 					onClick={() => win()?.minimize()}
 				>
@@ -28,7 +28,7 @@ export function TitleBar() {
 				</button>
 				<button
 					type="button"
-					className="grid w-11.5 place-items-center text-text-dim transition-colors duration-120 hover:bg-white/7 hover:text-text hover:bg-[#c42b1c] hover:text-white"
+					className="grid w-11.5 cursor-pointer place-items-center text-text-dim transition-colors duration-120 hover:bg-danger hover:text-[#191724]"
 					aria-label={t("settings.close")}
 					onClick={() => win()?.close()}
 				>

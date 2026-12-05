@@ -45,7 +45,7 @@ export function PluginsPage({ values }: { values: Record<string, unknown> }) {
 	};
 	return (
 		<>
-			<div className="flex items-center justify-between gap-4">
+			<div className="flex flex-wrap items-center justify-between gap-3">
 				<Title>{t("plugins.title")}</Title>
 				<Segmented
 					value={tab}

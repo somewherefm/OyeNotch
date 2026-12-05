@@ -1,6 +1,6 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
-import { Button } from "../../../components/ui/button";
+import { Button, IconButton } from "../../../components/ui/button";
 import { Block, Row } from "../../../components/ui/card";
 import { Input, Segmented, Select } from "../../../components/ui/form";
 import { providerAction } from "../../../core/bridge";
@@ -128,39 +128,52 @@ export function DevCockpitSettings() {
 									</div>
 									<p className="truncate font-mono text-[11px] text-text-dim">{a.command}</p>
 								</div>
-								<Button type="button" onClick={() => removeAction(a.id)} aria-label={t("devCockpit.settings.remove")}>
+								<IconButton
+									size="sm"
+									tone="danger"
+									onClick={() => removeAction(a.id)}
+									title={t("devCockpit.settings.remove")}
+									aria-label={t("devCockpit.settings.remove")}
+								>
 									<Trash2Icon size={13} />
-								</Button>
+								</IconButton>
 							</li>
 						))}
 					</ul>
 				)}
 
-				<div className="grid grid-cols-2 gap-2 pt-1">
-					<Input
-						value={label}
-						placeholder={t("devCockpit.settings.quickActions.namePlaceholder")}
-						onChange={(e) => setLabel(e.target.value)}
-					/>
-					<Input
-						value={commandText}
-						placeholder={t("devCockpit.settings.quickActions.cmdPlaceholder")}
-						spellCheck={false}
-						onChange={(e) => setCommandText(e.target.value)}
-					/>
-					<Input
-						value={cwd}
-						placeholder={t("devCockpit.settings.quickActions.cwdPlaceholder")}
-						spellCheck={false}
-						onChange={(e) => setCwd(e.target.value)}
-					/>
-					<div className="flex gap-2">
-						<Select className="flex-1" value={shell} onChange={(e) => setShell(e.target.value as QuickActionShell)}>
+				<div className="flex flex-col gap-2 pt-1">
+					<div className="grid grid-cols-2 gap-2">
+						<Input
+							value={label}
+							placeholder={t("devCockpit.settings.quickActions.namePlaceholder")}
+							onChange={(e) => setLabel(e.target.value)}
+						/>
+						<Input
+							value={commandText}
+							placeholder={t("devCockpit.settings.quickActions.cmdPlaceholder")}
+							spellCheck={false}
+							onChange={(e) => setCommandText(e.target.value)}
+						/>
+					</div>
+					<div className="flex items-center gap-2">
+						<Input
+							className="flex-1"
+							value={cwd}
+							placeholder={t("devCockpit.settings.quickActions.cwdPlaceholder")}
+							spellCheck={false}
+							onChange={(e) => setCwd(e.target.value)}
+						/>
+						<Select
+							wrapperClassName="w-42"
+							value={shell}
+							onChange={(e) => setShell(e.target.value as QuickActionShell)}
+						>
 							<option value="powershell">PowerShell</option>
 							<option value="pwsh">PowerShell 7 (pwsh)</option>
 							<option value="cmd">Command Prompt (cmd)</option>
 						</Select>
-						<Select className="w-28" value={icon} onChange={(e) => setIcon(e.target.value as QuickActionIcon)}>
+						<Select wrapperClassName="w-26" value={icon} onChange={(e) => setIcon(e.target.value as QuickActionIcon)}>
 							{ICONS.map((ic) => (
 								<option key={ic} value={ic}>
 									{ic}
@@ -169,7 +182,7 @@ export function DevCockpitSettings() {
 						</Select>
 					</div>
 				</div>
-				<div className="flex items-center justify-between pt-1">
+				<div className="flex flex-wrap items-center justify-between gap-2 pt-1">
 					<label className="flex cursor-pointer items-center gap-2 text-[12px] text-text-dim">
 						<Toggle checked={confirm} onChange={setConfirm} />
 						<span>{t("devCockpit.settings.quickActions.confirmLabel")}</span>

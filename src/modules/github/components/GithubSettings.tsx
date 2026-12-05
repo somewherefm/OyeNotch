@@ -71,7 +71,7 @@ function Repos() {
 									</span>
 								) : (
 									repo?.issues?.count != null && (
-										<span className="flex items-center gap-1 text-[12px] font-[650] text-[#3fb950]">
+										<span className="flex items-center gap-1 text-[12px] font-[650] text-ok">
 											<CircleDotIcon size={12} />
 											{formatCount(repo.issues.count)}
 										</span>

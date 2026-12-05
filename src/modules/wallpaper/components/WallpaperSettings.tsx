@@ -1,5 +1,7 @@
 import { FolderOpenIcon } from "lucide-react";
+import { Button } from "../../../components/ui/button";
 import { Block, Desc, Row } from "../../../components/ui/card";
+import { Select } from "../../../components/ui/form";
 import { providerAction, useProvider } from "../../../core/bridge";
 import { useT } from "../../../core/i18n";
 import { readSetting, setSetting, useSettings } from "../../../core/settings";
@@ -22,16 +24,15 @@ export function WallpaperSettings() {
 		<>
 			<Block>
 				<Row label={t(wallpaperSettings.folder.label)} desc={t(wallpaperSettings.folder.description)}>
-					<button
-						type="button"
-						className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-white/8 px-2.5 py-1.5 text-[12px] font-semibold text-text transition-colors hover:bg-white/14"
-						onClick={() => void providerAction(WALLPAPER_PROVIDER, "pick_folder")}
-					>
+					<Button onClick={() => void providerAction(WALLPAPER_PROVIDER, "pick_folder")}>
 						<FolderOpenIcon size={13} />
 						<span>{t("devCockpit.settings.browse")}</span>
-					</button>
+					</Button>
 				</Row>
-				<div className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim">
+				<div
+					title={folder ?? undefined}
+					className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim"
+				>
 					{folder || t("wallpaper.settings.noFolder")}
 				</div>
 			</Block>
@@ -42,20 +43,17 @@ export function WallpaperSettings() {
 					label={t(wallpaperSettings.targetMonitor.label)}
 					desc={t(wallpaperSettings.targetMonitor.description)}
 				>
-					<select
-						className="cursor-pointer rounded-lg border border-white/10 bg-white/6 px-2.5 py-1.5 text-[12.5px] text-text outline-none focus:border-accent"
+					<Select
 						value={monitors.some((m) => m.id === targetMonitor) ? targetMonitor : "all"}
 						onChange={(e) => setSetting(wallpaperSettings.targetMonitor, e.target.value)}
 					>
-						<option value="all" className="bg-[#1f1d2e] text-text">
-							{t("wallpaper.allMonitors")}
-						</option>
+						<option value="all">{t("wallpaper.allMonitors")}</option>
 						{monitors.map((m) => (
-							<option key={m.id} value={m.id} className="bg-[#1f1d2e] text-text">
+							<option key={m.id} value={m.id}>
 								{m.label} ({m.width}×{m.height})
 							</option>
 						))}
-					</select>
+					</Select>
 				</Row>
 			)}
 
@@ -63,9 +61,9 @@ export function WallpaperSettings() {
 
 			{extracted.length >= 2 && (
 				<Block>
-					<div className="flex items-center justify-between gap-2">
+					<div className="flex flex-wrap items-center justify-between gap-2">
 						<Desc>{t("wallpaper.settings.extractedColors.label")}</Desc>
-						<div className="flex items-center gap-1.5">
+						<div className="flex flex-wrap items-center gap-1.5">
 							{extracted.slice(0, 3).map((hex) => (
 								<span
 									key={hex}

@@ -125,7 +125,10 @@ export function AntigravitySettings() {
 				</Chips>
 
 				{hooks?.hooksPath && (
-					<div className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim">
+					<div
+						title={hooks.hooksPath}
+						className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim"
+					>
 						{hooks.hooksPath}
 					</div>
 				)}

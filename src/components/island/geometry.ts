@@ -162,6 +162,7 @@ export function geometry(
 			if (look.style === "dynamic" && minimized) return DYNAMIC_MINIMIZED_IDLE;
 			return look.style === "windows" && !look.idleClock ? v.bareIdle : v.idle;
 		case "compact":
+			if (look.style === "dynamic" && minimized) return DYNAMIC_MINIMIZED_IDLE;
 			return { ...v.compact, width: primary?.view.compact?.width ?? v.compact.width };
 		case "peek":
 		case "expanded": {

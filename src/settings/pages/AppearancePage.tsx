@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PetLivePreview, PetSprite, type PreviewMoodId } from "../../components/DesktopPet";
 import { RimRing } from "../../components/island/Rim";
 import { Block, Card, Desc, Row } from "../../components/ui/card";
@@ -129,17 +129,17 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 					</div>
 					{wallpaperRimActive && (
 						<div className="flex items-center justify-between gap-2 rounded-lg bg-white/4 px-2.5 py-1.5 text-[12px] text-text-dim">
-							<div className="flex items-center gap-2">
-								<span className="flex items-center gap-1">
+							<div className="flex min-w-0 items-center gap-2">
+								<span className="flex shrink-0 items-center gap-1">
 									{rim.map((c) => (
 										<span key={c} className="size-2.5 rounded-full ring-1 ring-white/20" style={{ background: c }} />
 									))}
 								</span>
-								<span>{t("wallpaper.syncRim.appearanceHint")}</span>
+								<span className="min-w-0 truncate">{t("wallpaper.syncRim.appearanceHint")}</span>
 							</div>
 							<button
 								type="button"
-								className="cursor-pointer rounded-md bg-white/8 px-2 py-0.5 text-[11px] font-semibold text-text transition-colors hover:bg-white/14"
+								className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-white/8 px-2 py-0.5 text-[11px] font-semibold text-text transition-colors hover:bg-white/14"
 								onClick={() => setSetting(WALLPAPER_SYNC_RIM_KEY, false)}
 							>
 								{t("wallpaper.syncRim.disable")}
@@ -246,6 +246,13 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 	const customMessages = readSetting(values, petSettings.customMessages);
 	const active = PET_SKINS.find((s) => s.id === skin) ?? PET_SKINS[0];
 	const [previewMood, setPreviewMood] = useState<PreviewMoodId>("walk");
+	const [sleepDraft, setSleepDraft] = useState(String(sleepAfter));
+	useEffect(() => setSleepDraft(String(sleepAfter)), [sleepAfter]);
+	const commitSleep = () => {
+		const n = Math.round(Number(sleepDraft));
+		if (Number.isFinite(n) && n >= 0 && n <= 120) setSetting(petSettings.sleepAfterMinutes, n);
+		else setSleepDraft(String(sleepAfter));
+	};
 
 	return (
 		<Card>
@@ -290,7 +297,7 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 								title={`${s.name} — ${s.description}`}
 								aria-pressed={selected}
 								className={cn(
-									"flex cursor-pointer flex-col items-center gap-1 rounded-xl bg-white/3 px-1.5 py-2 text-center shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,box-shadow] duration-150 hover:bg-white/6",
+									"flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl bg-white/3 px-1.5 py-2 text-center shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,box-shadow] duration-150 hover:bg-white/6",
 									selected && "bg-accent/12 shadow-[inset_0_0_0_2px_var(--accent)] hover:bg-accent/14",
 								)}
 								onClick={() => setSetting(petSettings.skin, s.id)}
@@ -305,18 +312,17 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 				</div>
 			</Block>
 
-			<Row label={t("pet.sleepAfter.label")} desc={t("pet.sleepAfter.desc")} disabled={!enabled}>
+			<Row as="label" label={t("pet.sleepAfter.label")} desc={t("pet.sleepAfter.desc")} disabled={!enabled}>
 				<NumberField
 					unit={t("pet.sleepAfter.unit")}
 					min={0}
 					max={120}
-					value={sleepAfter}
+					step={1}
+					value={sleepDraft}
 					disabled={!enabled}
-					onChange={(e) => {
-						const n = Number(e.target.value);
-						if (Number.isFinite(n))
-							setSetting(petSettings.sleepAfterMinutes, Math.max(0, Math.min(120, Math.round(n))));
-					}}
+					onChange={(e) => setSleepDraft(e.target.value)}
+					onBlur={commitSleep}
+					onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
 				/>
 			</Row>
 
@@ -386,7 +392,7 @@ function Swatch({
 		<button
 			type="button"
 			className={cn(
-				"grid size-8 place-items-center rounded-full shadow-[inset_0_0_0_2px_transparent] transition-shadow duration-150 hover:shadow-[inset_0_0_0_2px_rgba(255,255,255,0.35)]",
+				"grid size-8 cursor-pointer place-items-center rounded-full shadow-[inset_0_0_0_2px_transparent] transition-shadow duration-150 hover:shadow-[inset_0_0_0_2px_rgba(255,255,255,0.35)]",
 				small && "size-6",
 				selected && "shadow-[inset_0_0_0_2px_#fff] hover:shadow-[inset_0_0_0_2px_#fff]",
 			)}

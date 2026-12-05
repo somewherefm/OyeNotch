@@ -66,14 +66,16 @@ function ModuleRow({ module, enabled }: { module: IslandModule; enabled: boolean
 			</span>
 			<button
 				type="button"
-				className="group/open flex h-full min-w-0 flex-1 items-center gap-2.5 text-left"
+				className="group/open flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
 				title={t("modules.open")}
 				onClick={open}
 			>
-				<span className={cn("grid w-4.5 place-items-center", !enabled && "opacity-40")}>{module.settingsIcon}</span>
+				<span className={cn("grid w-4.5 shrink-0 place-items-center", !enabled && "opacity-40")}>
+					{module.settingsIcon}
+				</span>
 				<span
 					className={cn(
-						"flex-1 text-[13px] font-semibold underline-offset-3 group-hover/open:underline",
+						"min-w-0 flex-1 truncate text-[13px] font-semibold underline-offset-3 group-hover/open:underline",
 						!enabled && "opacity-40",
 					)}
 				>
@@ -84,7 +86,7 @@ function ModuleRow({ module, enabled }: { module: IslandModule; enabled: boolean
 			<Toggle checked={enabled} onChange={(v) => setSetting(moduleEnabled(module), v)} />
 			<button
 				type="button"
-				className="h-7 w-5.5 rounded-[7px] text-[18px] leading-none text-text-faint hover:bg-white/6 hover:text-text"
+				className="h-7 w-5.5 shrink-0 cursor-pointer rounded-[7px] text-[18px] leading-none text-text-faint hover:bg-white/6 hover:text-text"
 				title={t("modules.open")}
 				onClick={open}
 			>

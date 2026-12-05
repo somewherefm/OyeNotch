@@ -20,8 +20,10 @@ export function islandContent(
 ): { key: string; node: ReactNode } {
 	const { mode, primary, focused } = ctl;
 	const windows = look.style === "windows";
+	const minimized = !windows && ctl.maximized && !ctl.foreground.keepPillWhenMaximized;
 
 	if (mode === "compact" && primary?.view.compact) {
+		if (minimized) return { key: "idle:min", node: null };
 		return {
 			key: `compact:${primary.module.id}`,
 			node: (
@@ -70,7 +72,6 @@ export function islandContent(
 	}
 
 	if (mode === "idle" || mode === "swallowed") {
-		const minimized = !windows && ctl.maximized && !ctl.foreground.keepPillWhenMaximized;
 		if (minimized) return { key: "idle:min", node: null };
 		const metrics = sizeMetrics(look.size, windows);
 		const ctx = ctl.foreground.context;

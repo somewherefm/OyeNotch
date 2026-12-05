@@ -50,12 +50,13 @@ export function Island() {
 	const hidden = mode === "hidden";
 	const swallowed = mode === "swallowed";
 	const resting = mode === "compact" || mode === "idle";
-	const showSecondary = mode === "compact" && secondary !== undefined;
+	const minimizedResting = minimized && resting;
+	const showSecondary = mode === "compact" && !minimized && secondary !== undefined;
 	const transition = big ? v.expandSpring : v.shellSpring;
 
 	const drag = useIslandDrag({
 		width: g.width,
-		leftExtra: g.ear + (resting ? ambientWidth(ctl.entries.filter((e) => e.view.ambient).length) : 0),
+		leftExtra: g.ear + (resting && !minimized ? ambientWidth(ctl.entries.filter((e) => e.view.ambient).length) : 0),
 		rightExtra: g.ear + (showSecondary ? BUBBLE_GAP + BUBBLE : 0),
 		canReturn: !big,
 		onDragChange: ctl.lockHover,
@@ -101,10 +102,9 @@ export function Island() {
 	const content = islandContent(ctl, look, v, pet);
 	const openedGlass = big && glassEnabled;
 	const earStyle = { "--ear-fill": openedGlass ? OPENED_GLASS_TINT : "var(--island)" } as CSSProperties;
-	const shellRim =
-		minimized && mode === "idle" ? null : (
-			<Rim look={look} notch={!windows} earFade={Math.min(g.ear, Math.floor(g.height * 0.45))} />
-		);
+	const shellRim = minimizedResting ? null : (
+		<Rim look={look} notch={!windows} earFade={Math.min(g.ear, Math.floor(g.height * 0.45))} />
+	);
 	const bubble = { transition: v.shellSpring, rim: <Rim look={look} />, onOpen: ctl.expand };
 
 	return (
@@ -210,7 +210,12 @@ export function Island() {
 							{content.node}
 						</Surface>
 
-						<AmbientBubbles entries={ctl.entries} visible={resting} shrunk={mode === "idle" && !windows} {...bubble} />
+						<AmbientBubbles
+							entries={ctl.entries}
+							visible={resting && !minimized}
+							shrunk={mode === "idle" && !windows}
+							{...bubble}
+						/>
 						<SecondaryBubble entry={showSecondary ? secondary : undefined} {...bubble} />
 						<PetBubble
 							text={petPaused || quickMenuOpen || quietContext ? null : pet.bubble}

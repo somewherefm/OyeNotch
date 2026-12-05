@@ -26,8 +26,8 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Done** | `2d81c55` |
 | **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Done** | `a922601` |
 | **Phase 16** | Notch & Pill Size Presets (`Small` / `Medium` / `Large`) | **Done** | `a922601` |
-| **Phase 17** | Settings UI Audit, Overflow & Bug-Fix Pass *(run before rebrand)* | **Next** | — |
-| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Pending** | — |
+| **Phase 17** | Settings UI Audit, Overflow & Bug-Fix Pass *(run before rebrand)* | **Done** | *(current)* |
+| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Next** | — |
 | **Final** | Polish, Multi-Monitor Verification & Local Build | **Pending** | — |
 
 ---
@@ -256,17 +256,19 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 17 — Settings UI Audit, Overflow & Bug-Fix Pass (Next — Before Rebrand)
+## Phase 17 — Settings UI Audit, Overflow & Bug-Fix Pass (Done)
 
 **Goal:** Systematically audit every page and module settings card in the Settings window (`General`, `Appearance`, `Behavior`, `Modules` + every module subpage, `Shortcuts`, `Plugins`, `About`) to eliminate horizontal/vertical overflows, clipped buttons, awkward wrapping, contrast issues, broken focus/inputs, or stale copy before the v1.0 OyeNotch rebrand.
 
-- [ ] **Page-by-Page Layout & Overflow Audit:** Inspect every `<Row />`, `<Block />`, `<Segmented />`, `<Input />`, `<Button />`, and custom settings component at the default Settings window width (and narrower resize widths) so zero controls clip or push past card/viewport edges.
-- [ ] **Interaction & State Bug Check:** Verify every toggle, folder picker, segmented control, text input, keyboard shortcut recorder, and live preview across all built-in modules (`ai-agents`, `dev-cockpit`, `phone-bridge`, `wallpaper`, `weather`, `shelf`, `clipboard`, `clock`, `music`, `monitor`, `notifications`, `find`, `github`).
-- [ ] **Rosé Pine Visual Consistency:** Normalize spacing, badge/status pill tokens (`bg-ok`, `bg-warn`, `bg-danger`, `bg-accent`), disabled states, and alignment across all Settings pages.
+- [x] **Core Settings Primitives (`button.tsx`, `form.tsx`, `card.tsx`, `text.tsx`, `Toggle.tsx`):** Fixed primary/danger `<Button>` icon+label flex alignment (`inline-flex items-center gap-1.75 whitespace-nowrap`), changed `<Segmented />` from full-width `flex` to `inline-flex flex-wrap` so stacked controls never stretch an empty gray bar, added `[data-block]+[data-block]` / `[data-row]+[data-block]` hairline dividers and `overflow-x-clip` on `<Card>` + `min-w-0` on `<Block>`, added `wrapperClassName` on `<Select>`, and aligned `<Chip ok>` tint to Rosé Pine Foam (`bg-ok/14`).
+- [x] **Page & Module Settings Fixes:** Fixed `DevCockpitSettings` Quick Action Shell+Icon select overflow (`305px` inside a `266px` column → clean full-width 3-control row + danger `IconButton`), fixed `AppearancePage` pet sleep `NumberField` draft/commit editing + `min-w-0` coat cards + `shrink-0` Turn off button, replaced raw `<button>`/`<select>` in `WallpaperSettings` & `PhoneBridgeSettings` with shared `<Button>`/`<Select>` + Enter-to-commit on numeric fields, fixed `ShortcutRow` recording highlight from stale `#d97757` to Rosé Pine Iris (`--accent`), fixed `TitleBar` duplicate hover class to Rosé Pine Love (`hover:bg-danger`), added `truncate` on `ModulesPage` titles, `overflow-x-hidden` on `SettingsApp` `<main>`, and `flex-wrap` on `PluginsPage` header.
+- [x] **Maximized-Window Live Compact Pill Suppression:** Updated `geometry.ts`, `content.tsx`, `Island.tsx`, and `geometry.test.ts` so live compact pills (Music playing, AI Agents working, secondary/ambient bubbles) stay minimized to the plain `#000` `150×8` sliver whenever a maximized window is open (unless opted into `keepPillWhenMaximized`), while explicit peeks (HUD, approvals, notifications) and click-to-expand stay unaffected.
+- [x] **Rust Restart Needed:** No (frontend-only).
+- [ ] **Desktop Verification:** Verify live music / AI agent pills hide cleanly over maximized windows and reappear on unmaximized screens, and click through Settings → Appearance, Behavior, Modules (AI Agents, Dev Cockpit, Phone Bridge, Wallpaper, Weather), Shortcuts, and Plugins to confirm zero clipped controls or overflows.
 
 ---
 
-## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Pending — Run Before Publishing v1.0)
+## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Next — Run Before Publishing v1.0)
 
 **Goal:** Rebrand the finished app to **OyeNotch** (`oyen` + `notch`) with a custom orange tabby **Oyen** cat as the default desktop pet, right before packaging and publishing **v1.0** once Phase 17 is complete.
 

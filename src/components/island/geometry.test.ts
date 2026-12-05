@@ -88,4 +88,20 @@ describe("geometry", () => {
 		expect(sizeMetrics("medium", false).petSize).toBeLessThan(sizeMetrics("large", false).petSize);
 		expect(sizeMetrics("small", false).roamRangePx).toBeLessThan(sizeMetrics("large", false).roamRangePx);
 	});
+
+	test("keeps live compact pills (music, ai-agents) minimized to the thin sliver over maximized windows", () => {
+		const fakeCompact = { view: { compact: { left: null, right: null, width: 310 } } } as never;
+		expect(geometry(v, look, "compact", undefined, fakeCompact, false)).toEqual({
+			width: 310,
+			height: 38,
+			radius: 19,
+			ear: 10,
+		});
+		expect(geometry(v, look, "compact", undefined, fakeCompact, true)).toEqual({
+			width: 150,
+			height: 8,
+			radius: 8,
+			ear: 6,
+		});
+	});
 });

@@ -118,7 +118,7 @@ export function ShortcutRow({
 				{hasDefault && chosen !== null && (
 					<button
 						type="button"
-						className="text-[12px] font-semibold text-text-faint hover:text-text"
+						className="cursor-pointer whitespace-nowrap text-[12px] font-semibold text-text-faint hover:text-text"
 						onClick={() => setSetting(def, null)}
 					>
 						{t("shortcuts.reset")}
@@ -127,9 +127,9 @@ export function ShortcutRow({
 				<button
 					type="button"
 					className={cn(
-						"h-8 min-w-30 rounded-[10px] bg-white/8 px-3 font-[Cascadia_Code,Consolas,monospace] text-[12px] text-text shadow-[inset_0_0_0_1px_var(--hairline)]",
+						"h-8 min-w-30 cursor-pointer whitespace-nowrap rounded-[10px] bg-white/8 px-3 font-[Cascadia_Code,Consolas,monospace] text-[12px] text-text shadow-[inset_0_0_0_1px_var(--hairline)]",
 						!keys && "text-text-faint",
-						recording && "text-[#d97757] shadow-[inset_0_0_0_1.5px_#d97757]",
+						recording && "text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]",
 					)}
 					onClick={() => {
 						setError(null);

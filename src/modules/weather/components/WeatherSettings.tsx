@@ -74,7 +74,7 @@ export function WeatherSettings() {
 						onChange={(e) => setQuery(e.target.value)}
 						placeholder={t("weather.search.placeholder")}
 					/>
-					<Button type="submit" disabled={searching || query.trim().length < 2}>
+					<Button type="submit" variant="primary" disabled={searching || query.trim().length < 2}>
 						{searching ? <LoaderCircleIcon size={13} className="animate-spin" /> : <SearchIcon size={13} />}
 						<span>{t("weather.search.go")}</span>
 					</Button>

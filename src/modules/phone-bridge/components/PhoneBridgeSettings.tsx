@@ -1,5 +1,6 @@
 import { FolderOpenIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "../../../components/ui/button";
 import { Block, Desc, Row } from "../../../components/ui/card";
 import { NumberField } from "../../../components/ui/form";
 import { providerAction, useProvider } from "../../../core/bridge";
@@ -41,6 +42,7 @@ export function PhoneBridgeSettings() {
 						if (Number.isFinite(n) && n >= 1024 && n <= 65535) setSetting(phoneBridgeSettings.port, n);
 						else setPortDraft(String(port));
 					}}
+					onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
 				/>
 			</Row>
 
@@ -61,6 +63,7 @@ export function PhoneBridgeSettings() {
 						if (Number.isFinite(n) && n >= 5 && n <= 60) setSetting(phoneBridgeSettings.autoStopMinutes, n);
 						else setAutoDraft(String(autoStop));
 					}}
+					onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
 				/>
 			</Row>
 
@@ -81,21 +84,21 @@ export function PhoneBridgeSettings() {
 						if (Number.isFinite(n) && n >= 1 && n <= 500) setSetting(phoneBridgeSettings.maxFileMb, n);
 						else setMbDraft(String(maxFileMb));
 					}}
+					onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
 				/>
 			</Row>
 
 			<Block>
 				<Row label={t(phoneBridgeSettings.downloadDir.label)} desc={t(phoneBridgeSettings.downloadDir.description)}>
-					<button
-						type="button"
-						className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-white/8 px-2.5 py-1.5 text-[12px] font-semibold text-text transition-colors hover:bg-white/14"
-						onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "pick_download_dir")}
-					>
+					<Button onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "pick_download_dir")}>
 						<FolderOpenIcon size={13} />
 						<span>{t("devCockpit.settings.browse")}</span>
-					</button>
+					</Button>
 				</Row>
-				<div className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim">
+				<div
+					title={downloadDir}
+					className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim"
+				>
 					{downloadDir}
 				</div>
 				<Desc>{t("phoneBridge.settings.firewallNote")}</Desc>
