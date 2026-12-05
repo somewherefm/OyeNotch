@@ -1,5 +1,6 @@
 import type { Transition } from "motion/react";
 import type { Appearance } from "../../core/appearance";
+import type { IslandSize } from "../../core/settings";
 import type { IslandMode, ModuleEntry } from "../../core/types";
 
 export interface Geo {
@@ -12,6 +13,7 @@ export interface Geo {
 /** Everything that differs between the two looks (see `IslandStyle`). */
 export interface Variant {
 	idle: Geo;
+	bareIdle: Geo;
 	compact: Geo;
 	expanded: Geo;
 	tabBar: number;
@@ -22,34 +24,96 @@ export interface Variant {
 	expandSpring: Transition;
 }
 
-/** Hangs from the top edge, notch-like, with concave ears and room for the idle pet / context. */
-const DYNAMIC: Variant = {
-	idle: { width: 208, height: 28, radius: 14, ear: 8 },
-	compact: { width: 265, height: 38, radius: 19, ear: 10 },
-	expanded: { width: 560, height: 190, radius: 32, ear: 14 },
-	tabBar: 46,
-	top: 0,
-	tabsAtBottom: false,
-	shellSpring: { type: "spring", stiffness: 420, damping: 34, mass: 0.9 },
-	expandSpring: { type: "spring", stiffness: 330, damping: 27, mass: 0.9 },
+interface SizePreset {
+	dynamicIdle: Geo;
+	dynamicCompact: Geo;
+	windowsIdle: Geo;
+	windowsBareIdle: Geo;
+	windowsCompact: Geo;
+	petSize: number;
+	contextPetSize: number;
+	clockFontPx: number;
+	dynamicRoamPx: number;
+	windowsRoamPx: number;
+}
+
+/**
+ * 3-preset resting & compact sizes (`medium` matches the canonical 208×28 / 208×36 shape).
+ * Expanded panels (`MAX_HEIGHT = 560`) and the maximized `150×8` sliver stay unchanged.
+ */
+const SIZE_PRESETS: Record<IslandSize, SizePreset> = {
+	small: {
+		dynamicIdle: { width: 168, height: 24, radius: 12, ear: 7 },
+		dynamicCompact: { width: 235, height: 32, radius: 16, ear: 9 },
+		windowsIdle: { width: 168, height: 32, radius: 16, ear: 0 },
+		windowsBareIdle: { width: 144, height: 30, radius: 15, ear: 0 },
+		windowsCompact: { width: 235, height: 34, radius: 17, ear: 0 },
+		petSize: 20,
+		contextPetSize: 18,
+		clockFontPx: 13,
+		dynamicRoamPx: 52,
+		windowsRoamPx: 40,
+	},
+	medium: {
+		dynamicIdle: { width: 208, height: 28, radius: 14, ear: 8 },
+		dynamicCompact: { width: 265, height: 38, radius: 19, ear: 10 },
+		windowsIdle: { width: 208, height: 36, radius: 18, ear: 0 },
+		windowsBareIdle: { width: 180, height: 34, radius: 17, ear: 0 },
+		windowsCompact: { width: 265, height: 38, radius: 19, ear: 0 },
+		petSize: 24,
+		contextPetSize: 22,
+		clockFontPx: 15,
+		dynamicRoamPx: 70,
+		windowsRoamPx: 56,
+	},
+	large: {
+		dynamicIdle: { width: 248, height: 34, radius: 17, ear: 9 },
+		dynamicCompact: { width: 300, height: 42, radius: 21, ear: 11 },
+		windowsIdle: { width: 248, height: 40, radius: 20, ear: 0 },
+		windowsBareIdle: { width: 216, height: 38, radius: 19, ear: 0 },
+		windowsCompact: { width: 300, height: 42, radius: 21, ear: 0 },
+		petSize: 28,
+		contextPetSize: 24,
+		clockFontPx: 17,
+		dynamicRoamPx: 88,
+		windowsRoamPx: 72,
+	},
 };
+
+function presetOf(size: IslandSize | undefined): SizePreset {
+	return SIZE_PRESETS[size ?? "medium"] ?? SIZE_PRESETS.medium;
+}
+
+/** Proportional pet sprite size, roam track, and idle clock font for a size preset. */
+export function sizeMetrics(size: IslandSize | undefined, windows: boolean) {
+	const p = presetOf(size);
+	return {
+		petSize: p.petSize,
+		contextPetSize: p.contextPetSize,
+		clockFontPx: p.clockFontPx,
+		roamRangePx: windows ? p.windowsRoamPx : p.dynamicRoamPx,
+	};
+}
 
 /** Original thin notch idle sliver, used when a maximized window is open on the monitor. */
 const DYNAMIC_MINIMIZED_IDLE: Geo = { width: 150, height: 8, radius: 8, ear: 6 };
 
-/** Windows Island: a floating pill with a livelier bounce, tabs at the bottom, and room for the idle pet / context. */
-const WINDOWS: Variant = {
-	idle: { width: 208, height: 36, radius: 18, ear: 0 },
-	compact: { width: 265, height: 38, radius: 19, ear: 0 },
+const DYNAMIC_BASE = {
+	expanded: { width: 560, height: 190, radius: 32, ear: 14 },
+	tabBar: 46,
+	top: 0,
+	tabsAtBottom: false,
+	shellSpring: { type: "spring" as const, stiffness: 420, damping: 34, mass: 0.9 },
+	expandSpring: { type: "spring" as const, stiffness: 330, damping: 27, mass: 0.9 },
+};
+
+const WINDOWS_BASE = {
 	expanded: { width: 560, height: 190, radius: 34, ear: 0 },
 	tabBar: 44,
 	top: 8,
-	tabsAtBottom: true,
-	shellSpring: { type: "spring", stiffness: 380, damping: 29, mass: 0.9 },
-	expandSpring: { type: "spring", stiffness: 300, damping: 20, mass: 0.9 },
+	shellSpring: { type: "spring" as const, stiffness: 380, damping: 29, mass: 0.9 },
+	expandSpring: { type: "spring" as const, stiffness: 300, damping: 20, mass: 0.9 },
 };
-/** Windows Island at rest without the clock: compact pill with space reserved for the idle pet. */
-const WINDOWS_BARE_IDLE: Geo = { width: 180, height: 34, radius: 17, ear: 0 };
 
 /**
  * Tallest the island may grow (px). The window is `STRIP_HEIGHT` (640, see
@@ -64,7 +128,22 @@ export const BUBBLE_GAP = 10;
 const AMBIENT_GAP = 8;
 
 export function variantOf(look: Appearance): Variant {
-	return look.style === "windows" ? { ...WINDOWS, tabsAtBottom: look.tabsPosition === "bottom" } : DYNAMIC;
+	const p = presetOf(look.size);
+	if (look.style === "windows") {
+		return {
+			...WINDOWS_BASE,
+			idle: p.windowsIdle,
+			bareIdle: p.windowsBareIdle,
+			compact: p.windowsCompact,
+			tabsAtBottom: look.tabsPosition === "bottom",
+		};
+	}
+	return {
+		...DYNAMIC_BASE,
+		idle: p.dynamicIdle,
+		bareIdle: p.dynamicIdle,
+		compact: p.dynamicCompact,
+	};
 }
 
 /** The island's size and shape in a given mode. */
@@ -81,7 +160,7 @@ export function geometry(
 		case "swallowed":
 		case "idle":
 			if (look.style === "dynamic" && minimized) return DYNAMIC_MINIMIZED_IDLE;
-			return look.style === "windows" && !look.idleClock ? WINDOWS_BARE_IDLE : v.idle;
+			return look.style === "windows" && !look.idleClock ? v.bareIdle : v.idle;
 		case "compact":
 			return { ...v.compact, width: primary?.view.compact?.width ?? v.compact.width };
 		case "peek":

@@ -9,6 +9,8 @@ import {
 	appearanceSettings,
 	GLASS_LEVELS,
 	type GlassLevel,
+	ISLAND_SIZES,
+	type IslandSize,
 	type IslandStyle,
 	readSetting,
 	useSettings,
@@ -54,6 +56,7 @@ export const THICKNESSES = [1, 2, 3] as const;
 
 export interface Appearance {
 	style: IslandStyle;
+	size: IslandSize;
 	tabsPosition: "top" | "bottom";
 	/** Gradient stops; empty = classic hairline. */
 	rim: string[];
@@ -70,9 +73,14 @@ export function borderColors(border: string, custom: string[]): string[] {
 	return BORDER_PRESETS.find((p) => p.id === border)?.colors ?? [];
 }
 
+export function islandSize(value: unknown): IslandSize {
+	return ISLAND_SIZES.includes(value as IslandSize) ? (value as IslandSize) : "medium";
+}
+
 export function useAppearance(): Appearance {
 	const s = useSettings();
 	const style = readSetting(s, appearanceSettings.style) === "windows" ? "windows" : "dynamic";
+	const size = islandSize(readSetting(s, appearanceSettings.size));
 	const tabsPosition = readSetting(s, appearanceSettings.tabsPosition) === "top" ? "top" : "bottom";
 	const presetRim = borderColors(
 		readSetting(s, appearanceSettings.border),
@@ -81,6 +89,7 @@ export function useAppearance(): Appearance {
 	const rim = resolveWallpaperRim(s[WALLPAPER_SYNC_RIM_KEY] === true, s[WALLPAPER_EXTRACTED_COLORS_KEY], presetRim);
 	return {
 		style,
+		size,
 		tabsPosition,
 		rim,
 		thickness: Math.min(3, Math.max(1, Number(readSetting(s, appearanceSettings.thickness)) || 2)),

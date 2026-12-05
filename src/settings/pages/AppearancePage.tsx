@@ -7,6 +7,7 @@ import {
 	BORDER_PRESETS,
 	borderColors,
 	glassLevel,
+	islandSize,
 	PALETTE,
 	rimBackground,
 	swatchBackground,
@@ -20,6 +21,8 @@ import {
 	appearanceSettings,
 	GLASS_LEVELS,
 	ISLAND_HIDDEN_KEY,
+	ISLAND_SIZES,
+	type IslandSize,
 	type IslandStyle,
 	readSetting,
 	setSetting,
@@ -78,6 +81,14 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 						))}
 					</div>
 				</Block>
+
+				<Row label={t("appearance.size.label")} desc={t("appearance.size.desc")}>
+					<Segmented<IslandSize>
+						options={ISLAND_SIZES.map((s) => ({ value: s, label: t(`appearance.size.${s}`) }))}
+						value={islandSize(readSetting(values, appearanceSettings.size))}
+						onChange={(next) => setSetting(appearanceSettings.size, next)}
+					/>
+				</Row>
 			</Card>
 
 			<Card>

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { Appearance } from "../../core/appearance";
-import { geometry, MAX_HEIGHT, variantOf } from "./geometry";
+import { geometry, MAX_HEIGHT, sizeMetrics, variantOf } from "./geometry";
 
-const look = { style: "dynamic" } as Appearance;
+const look = { style: "dynamic", size: "medium" } as Appearance;
 const v = variantOf(look);
 
 describe("geometry", () => {
@@ -28,7 +28,7 @@ describe("geometry", () => {
 		const dynMin = geometry(v, look, "idle", undefined, undefined, true);
 		expect(dynMin).toEqual({ width: 150, height: 8, radius: 8, ear: 6 });
 
-		const winLook = { style: "windows", tabsPosition: "bottom", idleClock: true } as Appearance;
+		const winLook = { style: "windows", size: "medium", tabsPosition: "bottom", idleClock: true } as Appearance;
 		const winV = variantOf(winLook);
 		expect(geometry(winV, winLook, "idle", undefined, undefined)).toEqual({
 			width: 208,
@@ -37,12 +37,55 @@ describe("geometry", () => {
 			ear: 0,
 		});
 
-		const winBareLook = { style: "windows", tabsPosition: "bottom", idleClock: false } as Appearance;
+		const winBareLook = { style: "windows", size: "medium", tabsPosition: "bottom", idleClock: false } as Appearance;
 		expect(geometry(winV, winBareLook, "idle", undefined, undefined)).toEqual({
 			width: 180,
 			height: 34,
 			radius: 17,
 			ear: 0,
 		});
+	});
+
+	test("scales resting notch, pill, compact bar, and pet metrics across small, medium, and large presets", () => {
+		const smallDyn = { style: "dynamic", size: "small" } as Appearance;
+		const largeDyn = { style: "dynamic", size: "large" } as Appearance;
+		expect(geometry(variantOf(smallDyn), smallDyn, "idle", undefined, undefined)).toEqual({
+			width: 168,
+			height: 24,
+			radius: 12,
+			ear: 7,
+		});
+		expect(geometry(variantOf(largeDyn), largeDyn, "idle", undefined, undefined)).toEqual({
+			width: 248,
+			height: 34,
+			radius: 17,
+			ear: 9,
+		});
+		// Maximized sliver remains unchanged across all presets.
+		expect(geometry(variantOf(largeDyn), largeDyn, "idle", undefined, undefined, true)).toEqual({
+			width: 150,
+			height: 8,
+			radius: 8,
+			ear: 6,
+		});
+
+		const smallWin = { style: "windows", size: "small", tabsPosition: "bottom", idleClock: true } as Appearance;
+		const largeWin = { style: "windows", size: "large", tabsPosition: "bottom", idleClock: false } as Appearance;
+		expect(geometry(variantOf(smallWin), smallWin, "idle", undefined, undefined)).toEqual({
+			width: 168,
+			height: 32,
+			radius: 16,
+			ear: 0,
+		});
+		expect(geometry(variantOf(largeWin), largeWin, "idle", undefined, undefined)).toEqual({
+			width: 216,
+			height: 38,
+			radius: 19,
+			ear: 0,
+		});
+
+		expect(sizeMetrics("small", false).petSize).toBeLessThan(sizeMetrics("medium", false).petSize);
+		expect(sizeMetrics("medium", false).petSize).toBeLessThan(sizeMetrics("large", false).petSize);
+		expect(sizeMetrics("small", false).roamRangePx).toBeLessThan(sizeMetrics("large", false).roamRangePx);
 	});
 });

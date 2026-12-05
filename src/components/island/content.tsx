@@ -4,7 +4,7 @@ import { cn } from "../../core/cn";
 import type { PetLiveState } from "../../core/petState";
 import { type IslandController, LAUNCHER } from "../../core/useIslandController";
 import { IdleClock } from "../IdleClock";
-import type { Variant } from "./geometry";
+import { sizeMetrics, type Variant } from "./geometry";
 import { Launcher } from "./Launcher";
 import { Tabs } from "./Tabs";
 
@@ -72,11 +72,21 @@ export function islandContent(
 	if (mode === "idle" || mode === "swallowed") {
 		const minimized = !windows && ctl.maximized && !ctl.foreground.keepPillWhenMaximized;
 		if (minimized) return { key: "idle:min", node: null };
-		const roamRangePx = windows ? 56 : 70;
+		const metrics = sizeMetrics(look.size, windows);
 		const ctx = ctl.foreground.context;
 		return {
 			key: look.idleClock ? `idle:clock:${ctx}` : `idle:${ctx}`,
-			node: <IdleClock showClock={look.idleClock} pet={pet} roamRangePx={roamRangePx} context={ctx} />,
+			node: (
+				<IdleClock
+					showClock={look.idleClock}
+					pet={pet}
+					roamRangePx={metrics.roamRangePx}
+					petSize={metrics.petSize}
+					contextPetSize={metrics.contextPetSize}
+					clockFontPx={metrics.clockFontPx}
+					context={ctx}
+				/>
+			),
 		};
 	}
 

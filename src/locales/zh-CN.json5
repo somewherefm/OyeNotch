@@ -500,6 +500,13 @@
       windows: "Windows 灵动岛 (Windows Island)",
       windowsDesc: "悬浮胶囊形态，静止时显示时钟并带彩色光边，模块切换图标位置可调整。",
     },
+    size: {
+      label: "刘海与胶囊尺寸",
+      desc: "按比例调整静止态刘海、胶囊、桌宠与时钟尺寸；展开面板和最大化细条保持不变。",
+      small: "小",
+      medium: "中",
+      large: "大",
+    },
     windowsOnly: "仅在 Windows 灵动岛样式下可用。",
     tabsPosition: {
       label: "模块切换图标位置",
@@ -1302,6 +1309,50 @@
       extractedColors: {
         label: "已提取的边框配色",
       },
+    },
+  },
+  weather: {
+    title: "天气",
+    cancel: "取消",
+    refresh: "刷新天气",
+    loading: "正在获取天气…",
+    now: "现在",
+    today: "今天",
+    feelsLike: "体感 {temp}",
+    pickCity: {
+      title: "选择城市",
+      desc: "免密钥 Open-Meteo 天气预报 — 手动搜索城市，不使用 GPS 或 IP 定位。",
+    },
+    search: {
+      placeholder: "搜索城市（如 Kuala Lumpur、Tokyo、上海）…",
+      go: "搜索",
+      empty: "未找到匹配的城市。",
+    },
+    cond: {
+      clear: "晴朗",
+      clearNight: "晴夜",
+      partlyCloudy: "多云",
+      cloudy: "阴天",
+      fog: "有雾",
+      drizzle: "毛毛雨",
+      rain: "降雨",
+      snow: "降雪",
+      storm: "雷暴",
+    },
+    settings: {
+      location: {
+        label: "天气城市",
+        desc: "用于 Open-Meteo 天气预报的城市（每 20 分钟更新一次并本地缓存）。",
+      },
+      unit: {
+        label: "温度单位",
+        desc: "选择摄氏度（°C、km/h）或华氏度（°F、mph）。",
+      },
+      animations: {
+        label: "实时天气动效",
+        desc: "在天气面板内显示 Rosé Pine 风格的雨丝、雪花、日晖、云雾、闪电或夜空星光。",
+      },
+      privacyNote: "隐私优先：城市完全由您手动选择，不会使用 GPS 或自动 IP 定位。",
     },
   },
 }

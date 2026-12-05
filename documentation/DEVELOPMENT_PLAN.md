@@ -23,10 +23,10 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 10** | Drag-to-Notch Action Zones (Extends Shelf) | **Done** | `eee969c`, `abce657` |
 | **Phase 11** | Wallpaper Changer (Per-Monitor + Rim Palette + Vertical Wave Carousel) | **Done** | `077692d` .. `0312cab` |
 | **Phase 12** | Antigravity Hook Approvals & Live Tool/Pet Reactions | **Done** | `215a305`, `76a142d` |
-| **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Done** | *(current)* |
-| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Pending** | — |
-| **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Next** | — |
-| **Phase 16** | Notch & Pill Size Presets (`Small` / `Medium` / `Large`) | **Pending** | — |
+| **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Done** | `2d81c55` |
+| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Next** | — |
+| **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Done** | *(current)* |
+| **Phase 16** | Notch & Pill Size Presets (`Small` / `Medium` / `Large`) | **Done** | *(current)* |
 | **Final** | Polish, Multi-Monitor Verification & Local Build | **Pending** | — |
 
 ---
@@ -255,7 +255,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Pending — Run Before Publishing v1.0)
+## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Next — Run Before Publishing v1.0)
 
 **Goal:** Rebrand the finished app to **OyeNotch** (`oyen` + `notch`) with a custom orange tabby **Oyen** cat as the default desktop pet, right before packaging and publishing **v1.0** once Phases 13, 15, and 16 are complete.
 
@@ -266,29 +266,32 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 15 — Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Animations) (Pending)
+## Phase 15 — Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Animations) (Done)
 
 **Goal:** Add a launcher-only Rosé Pine `weather` module showing local temperature, condition, hourly/daily outlook, and subtle live ambient weather animations matching current conditions — with zero new dependencies and privacy-first manual city/coordinate selection.
 
-**Design Summary:** Rust fetches free, keyless **Open-Meteo** JSON over the existing `ureq = "3"` crate on a calm 15–30 minute cadence with local disk caching (so startup/offline renders immediately with a timestamp) and manual city search / lat-lon coordinates (no forced GPS or IP geolocation). Frontend renders Rosé Pine ambient CSS/SVG effects inside the expanded weather panel that pause automatically whenever the panel is closed or hidden (`prefers-reduced-motion` respected).
+**Design Summary:** Rust fetches free, keyless **Open-Meteo** JSON over the existing `ureq = "3"` crate on a calm 20-minute cadence with local disk caching (`weather-cache.json`, so startup/offline renders immediately with a timestamp) and manual city search (`weather.location`, no forced GPS or IP geolocation). Frontend renders Rosé Pine ambient CSS/SVG effects inside the expanded weather panel that pause automatically whenever the panel is closed or hidden (`prefers-reduced-motion` respected).
 
-- [ ] **Weather Provider (Rust — `src-tauri/src/providers/weather.rs`):** Query Open-Meteo geocoding (on user search only) and forecast APIs via existing `ureq`, cache last reading to disk with timestamp, map WMO weather codes + day/night flag into semantic scenes (`clear-day`, `clear-night`, `cloudy`, `rain`, `storm`, `snow`, `fog`), and support `°C` / `°F` units (`weather.unit`, `weather.location`).
-- [ ] **Live Rosé Pine Ambient Scene (`src/modules/weather/`):** Slanted Foam (`#9ccfd8`) rain streaks, gentle snowflakes, warm Gold (`#f6c177`) sun glow, occasional muted lightning flashes in storms, drifting mist/clouds when overcast, and subtle Iris (`#c4a7e7`) stars at night — all paused when closed/hidden and respecting `prefers-reduced-motion`.
-- [ ] **Settings & Optional Pet Tie-In:** Configure city/coords, `°C`/`°F`, and ambient animations toggle in Settings → Modules → Weather; optionally let Phase 6 Desktop Pet react subtly to rain/storms.
-- [ ] **Dependencies:** None (reuses existing `ureq = "3"` and `serde_json`).
+- [x] **Weather Provider (Rust — `src-tauri/src/providers/weather.rs`):** Queried Open-Meteo geocoding (on user search only) and forecast APIs via existing `ureq = "3"` + `url::Url::parse_with_params`, persisted last reading to `weather-cache.json` with timestamp, mapped WMO weather codes + day/night flag into semantic scenes (`clear-day`, `clear-night`, `partly-cloudy`, `cloudy`, `fog`, `rain`, `snow`, `storm`), and wired `searchCity`, `setLocation`, and `refresh` actions (`weather.location`, `weather.unit`, `weather.animations`).
+- [x] **Live Rosé Pine Ambient Scene (`src/modules/weather/`):** Built `WeatherScene.tsx`, `WeatherPanel.tsx`, `WeatherSettings.tsx`, `sceneModel.ts`, `sceneModel.test.ts`, and GPU-light CSS animations in `src/styles.css` (slanted Foam `#9ccfd8` rain streaks, gentle snowflakes, warm Gold `#f6c177` sun glow, muted storm lightning flashes, drifting clouds/mist, and Iris `#c4a7e7` twinkling stars, all respecting `prefers-reduced-motion`).
+- [x] **Browser Mock, Locales & Tests:** Added `src/dev/mock/weather.ts`, full `en`/`pt-BR`/`zh-CN` strings, Rust `weather::tests` unit tests, and frontend `sceneModel.test.ts`.
+- [x] **Dependencies:** None (reused existing `ureq = "3"` and `serde_json`).
+- [x] **Rust Restart Needed:** Yes.
+- [ ] **Desktop Verification:** Open Launcher → **Weather**, search & pick a city (e.g., Kuala Lumpur), confirm live temperature, 6-hour strip, 4-day range bars, Rosé Pine ambient weather animation, and `°C`/`°F` + animations toggles in Settings → Modules → Weather.
 
 ---
 
-## Phase 16 — Notch & Pill Size Presets (`Small` / `Medium` / `Large`) (Pending)
+## Phase 16 — Notch & Pill Size Presets (`Small` / `Medium` / `Large`) (Done)
 
 **Goal:** Let users adjust the resting notch and pill dimensions in Settings → Appearance using 3 clean presets (**Small**, **Medium**, **Large**) with the current `208×28` / `208×36` sizing preserved as **Medium**.
 
 **Design Summary:** Pure frontend geometry update (`src/components/island/geometry.ts`, `src/core/appearance.ts`, `src/core/settings.ts`, `AppearancePage.tsx`) adding a 3-way `<Segmented />` control (`appearance.size`: `"small"` | `"medium"` | `"large"`, default `"medium"`). Scales resting idle shapes, compact pill height/width, `petRoamRangePx`, pet sprite size, and idle clock typography proportionally while leaving expanded module panels (`MAX_HEIGHT = 560`) and the maximized `150×8` sliver untouched.
 
-- [ ] **Size Preset Geometry (`geometry.ts` & `geometry.test.ts`):** Define `Small` (`168×24` dynamic / `168×32` windows, bare `144×30`), `Medium` (current `208×28` dynamic / `208×36` windows, bare `180×34`), and `Large` (`248×34` dynamic / `248×40` windows, bare `216×38`) with proportional corner radii, ear sizes, and `petRoamRangePx`.
-- [ ] **Proportional Pet & Idle Clock Scaling (`IdleClock.tsx`, `Island.tsx`):** Scale resting pet sprite (`20px` / `24px` / `28px`) and idle clock font (`13px` / `15px` / `17px`) cleanly with the selected preset; keep maximized `150×8` sliver and expanded panel sizes unchanged.
-- [ ] **Appearance Settings & Locales (`AppearancePage.tsx`, `en`/`pt-BR`/`zh-CN`):** Add 3-way **Notch & pill size** segmented control (`Small` / `Medium` / `Large`) with live preview and unit tests covering all 3 presets across both `dynamic` and `windows` styles.
-- [ ] **Dependencies:** None (frontend-only).
+- [x] **Size Preset Geometry (`geometry.ts` & `geometry.test.ts`):** Defined `Small` (`168×24` dynamic / `168×32` windows, bare `144×30`), `Medium` (current `208×28` dynamic / `208×36` windows, bare `180×34`), and `Large` (`248×34` dynamic / `248×40` windows, bare `216×38`) with proportional corner radii, ear sizes, and `petRoamRangePx`, keeping `DYNAMIC_MINIMIZED_IDLE` (`150×8`) and expanded/peek panels unchanged.
+- [x] **Proportional Pet & Idle Clock Scaling (`IdleClock.tsx`, `content.tsx`, `Island.tsx`):** Scaled resting pet sprite (`20px` / `24px` / `28px`) and idle clock font (`13px` / `15px` / `17px`) cleanly via `sizeMetrics(size, windows)`.
+- [x] **Appearance Settings & Locales (`AppearancePage.tsx`, `en`/`pt-BR`/`zh-CN`):** Added 3-way **Notch & pill size** segmented control (`Small` / `Medium` / `Large`) and expanded unit tests covering all 3 presets across both `dynamic` and `windows` styles.
+- [x] **Dependencies:** None (frontend-only).
+- [ ] **Desktop Verification:** In Settings → Appearance, switch **Notch & pill size** between `Small`, `Medium`, and `Large` across both Notch and Windows Island styles; confirm proportional pet & clock scaling while expanded panels and the `150×8` maximized sliver stay unchanged.
 
 ---
 

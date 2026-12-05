@@ -20,7 +20,7 @@ import { PetBubble } from "./DesktopPet";
 import { AmbientBubbles, SecondaryBubble } from "./island/Bubbles";
 import { islandContent } from "./island/content";
 import { GlassProbes } from "./island/GlassProbes";
-import { ambientWidth, BUBBLE, BUBBLE_GAP, geometry, variantOf } from "./island/geometry";
+import { ambientWidth, BUBBLE, BUBBLE_GAP, geometry, sizeMetrics, variantOf } from "./island/geometry";
 import { launcherSize } from "./island/Launcher";
 import { QuickMenu } from "./island/QuickMenu";
 import { Rim } from "./island/Rim";
@@ -96,7 +96,7 @@ export function Island() {
 	const quietContext = ctl.foreground.context === "quiet";
 	const hasContextMiniView = ctl.foreground.context === "dev" || ctl.foreground.context === "media";
 	const petCanRoam = !look.idleClock && !hasContextMiniView;
-	const petRoamRangePx = windows ? 56 : 70;
+	const { roamRangePx: petRoamRangePx } = sizeMetrics(look.size, windows);
 	const pet = usePetState(petPaused, petCanRoam);
 	const content = islandContent(ctl, look, v, pet);
 	const openedGlass = big && glassEnabled;

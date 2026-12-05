@@ -28,11 +28,17 @@ export function IdleClock({
 	pet,
 	roamRangePx = 0,
 	context = "default",
+	petSize = 24,
+	contextPetSize = 22,
+	clockFontPx = 15,
 }: {
 	showClock: boolean;
 	pet?: PetLiveState;
 	roamRangePx?: number;
 	context?: ContextKind;
+	petSize?: number;
+	contextPetSize?: number;
+	clockFontPx?: number;
 }) {
 	const locale = useLocale();
 	const devState = useProvider<DevCockpitState>(DEV_COCKPIT_PROVIDER);
@@ -56,7 +62,7 @@ export function IdleClock({
 				<div className="flex min-w-0 items-center gap-1.5">
 					{pet?.enabled && (
 						<span data-pet-slot="idle" className="pointer-events-none grid size-6 flex-none place-items-center">
-							<DesktopPet pet={pet} size={22} roamRangePx={0} />
+							<DesktopPet pet={pet} size={contextPetSize} roamRangePx={0} />
 						</span>
 					)}
 					<GitBranchIcon size={12} className="flex-none text-accent" />
@@ -88,7 +94,7 @@ export function IdleClock({
 				<div className="flex min-w-0 items-center gap-1.5">
 					{pet?.enabled && (
 						<span data-pet-slot="idle" className="pointer-events-none grid size-6 flex-none place-items-center">
-							<DesktopPet pet={pet} size={22} roamRangePx={0} />
+							<DesktopPet pet={pet} size={contextPetSize} roamRangePx={0} />
 						</span>
 					)}
 					<Music2Icon size={12} className="flex-none text-[#ebbcba]" />
@@ -115,12 +121,20 @@ export function IdleClock({
 		>
 			<span
 				data-pet-slot="idle"
-				className="pointer-events-none grid size-6 flex-none place-items-center"
+				className="pointer-events-none grid flex-none place-items-center"
+				style={{ width: petSize, height: petSize }}
 				aria-hidden="true"
 			>
-				<DesktopPet pet={pet} size={24} roamRangePx={showClock ? 0 : roamRangePx} />
+				<DesktopPet pet={pet} size={petSize} roamRangePx={showClock ? 0 : roamRangePx} />
 			</span>
-			{time && <span className="text-[15px] font-semibold tracking-[0.01em] text-text tabular-nums">{time}</span>}
+			{time && (
+				<span
+					className="font-semibold tracking-[0.01em] text-text tabular-nums"
+					style={{ fontSize: `${clockFontPx}px` }}
+				>
+					{time}
+				</span>
+			)}
 		</div>
 	);
 }

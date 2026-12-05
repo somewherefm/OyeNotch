@@ -240,6 +240,8 @@ export const ISLAND_HIDDEN_KEY = "island.hidden";
  *   a clock at rest and an optional gradient rim (Windows Island's look).
  */
 export type IslandStyle = "dynamic" | "windows";
+export type IslandSize = "small" | "medium" | "large";
+export const ISLAND_SIZES: IslandSize[] = ["small", "medium", "large"];
 
 export const appearanceSettings = {
 	style: {
@@ -248,6 +250,12 @@ export const appearanceSettings = {
 		description: "appearance.style.desc",
 		default: "dynamic",
 	} as SettingDef<IslandStyle>,
+	size: {
+		key: "appearance.size",
+		label: "appearance.size.label",
+		description: "appearance.size.desc",
+		default: "medium" as IslandSize,
+	} satisfies SettingDef<IslandSize>,
 	tabsPosition: {
 		key: "appearance.tabsPosition",
 		label: "appearance.tabsPosition.label",
