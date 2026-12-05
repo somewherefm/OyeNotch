@@ -24,9 +24,10 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 11** | Wallpaper Changer (Per-Monitor + Rim Palette + Vertical Wave Carousel) | **Done** | `077692d` .. `0312cab` |
 | **Phase 12** | Antigravity Hook Approvals & Live Tool/Pet Reactions | **Done** | `215a305`, `76a142d` |
 | **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Done** | `2d81c55` |
-| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Next** | — |
-| **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Done** | *(current)* |
-| **Phase 16** | Notch & Pill Size Presets (`Small` / `Medium` / `Large`) | **Done** | *(current)* |
+| **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Done** | `a922601` |
+| **Phase 16** | Notch & Pill Size Presets (`Small` / `Medium` / `Large`) | **Done** | `a922601` |
+| **Phase 17** | Settings UI Audit, Overflow & Bug-Fix Pass *(run before rebrand)* | **Next** | — |
+| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Pending** | — |
 | **Final** | Polish, Multi-Monitor Verification & Local Build | **Pending** | — |
 
 ---
@@ -255,12 +256,22 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Next — Run Before Publishing v1.0)
+## Phase 17 — Settings UI Audit, Overflow & Bug-Fix Pass (Next — Before Rebrand)
 
-**Goal:** Rebrand the finished app to **OyeNotch** (`oyen` + `notch`) with a custom orange tabby **Oyen** cat as the default desktop pet, right before packaging and publishing **v1.0** once Phases 13, 15, and 16 are complete.
+**Goal:** Systematically audit every page and module settings card in the Settings window (`General`, `Appearance`, `Behavior`, `Modules` + every module subpage, `Shortcuts`, `Plugins`, `About`) to eliminate horizontal/vertical overflows, clipped buttons, awkward wrapping, contrast issues, broken focus/inputs, or stale copy before the v1.0 OyeNotch rebrand.
+
+- [ ] **Page-by-Page Layout & Overflow Audit:** Inspect every `<Row />`, `<Block />`, `<Segmented />`, `<Input />`, `<Button />`, and custom settings component at the default Settings window width (and narrower resize widths) so zero controls clip or push past card/viewport edges.
+- [ ] **Interaction & State Bug Check:** Verify every toggle, folder picker, segmented control, text input, keyboard shortcut recorder, and live preview across all built-in modules (`ai-agents`, `dev-cockpit`, `phone-bridge`, `wallpaper`, `weather`, `shelf`, `clipboard`, `clock`, `music`, `monitor`, `notifications`, `find`, `github`).
+- [ ] **Rosé Pine Visual Consistency:** Normalize spacing, badge/status pill tokens (`bg-ok`, `bg-warn`, `bg-danger`, `bg-accent`), disabled states, and alignment across all Settings pages.
+
+---
+
+## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Pending — Run Before Publishing v1.0)
+
+**Goal:** Rebrand the finished app to **OyeNotch** (`oyen` + `notch`) with a custom orange tabby **Oyen** cat as the default desktop pet, right before packaging and publishing **v1.0** once Phase 17 is complete.
 
 - [ ] **Oyen Default Coat (`oyen.png`):** Create a crisp, high-contrast warm orange tabby coat (`oyen.png`, warm orange fur + cream chest/paws + Rosé Pine Foam `Zz` + Gold sparks) and set `DEFAULT_PET_SKIN = "oyen"` (keeping `rosepine` right beside it as #2).
-- [ ] **OyeNotch Branding & Icons:** Update display names, tray tooltip, Phone Bridge web UI header (`OyeNotch Bridge`), locales, and custom Oyen app/tray icons while preserving GPL-3.0-or-later license and full upstream credits (`HeyyCzer/MyIsland` + `oneko` artists) in `documentation/ABOUT.md`.
+- [ ] **OyeNotch Branding & Icons (App, Tray & Settings Window):** Update display names, tray tooltip, **Settings window title, header brand mark/icon (`TitleBar.tsx` + Win32 window icon), and Settings page copy**, Phone Bridge web UI header (`OyeNotch Bridge`), locales (`en`/`pt-BR`/`zh-CN`), and custom Oyen app/tray/Settings icons while preserving GPL-3.0-or-later license and full upstream credits (`HeyyCzer/MyIsland` + `oneko` artists) in `documentation/ABOUT.md`.
 - [ ] **Safe App-Data Migration:** If updating `tauri.conf.json` identifier for v1.0, add a one-time read-only migration from the legacy `%APPDATA%` folder so existing `settings.json`, `shelf.json`, and cached quota files are preserved seamlessly.
 - [ ] **Final v1.0 Verification & Packaging:** Full multi-monitor/DPI/fullscreen/click-through audit, full CI green, and release build (`bun run app:build:local` / v1.0 release).
 
@@ -277,7 +288,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - [x] **Browser Mock, Locales & Tests:** Added `src/dev/mock/weather.ts`, full `en`/`pt-BR`/`zh-CN` strings, Rust `weather::tests` unit tests, and frontend `sceneModel.test.ts`.
 - [x] **Dependencies:** None (reused existing `ureq = "3"` and `serde_json`).
 - [x] **Rust Restart Needed:** Yes.
-- [ ] **Desktop Verification:** Open Launcher → **Weather**, search & pick a city (e.g., Kuala Lumpur), confirm live temperature, 6-hour strip, 4-day range bars, Rosé Pine ambient weather animation, and `°C`/`°F` + animations toggles in Settings → Modules → Weather.
+- [x] **Desktop Verification:** Open Launcher → **Weather**, search & pick a city (e.g., Kuala Lumpur), confirm live temperature, 6-hour strip, 4-day range bars, Rosé Pine ambient weather animation, and `°C`/`°F` + animations toggles in Settings → Modules → Weather. *(Fixed `WS_EX_NOACTIVATE` keyboard focus in `WeatherPanel.tsx` via `focus_island` / `restore_focus` + `keepOpen`.)*
 
 ---
 
@@ -291,7 +302,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - [x] **Proportional Pet & Idle Clock Scaling (`IdleClock.tsx`, `content.tsx`, `Island.tsx`):** Scaled resting pet sprite (`20px` / `24px` / `28px`) and idle clock font (`13px` / `15px` / `17px`) cleanly via `sizeMetrics(size, windows)`.
 - [x] **Appearance Settings & Locales (`AppearancePage.tsx`, `en`/`pt-BR`/`zh-CN`):** Added 3-way **Notch & pill size** segmented control (`Small` / `Medium` / `Large`) and expanded unit tests covering all 3 presets across both `dynamic` and `windows` styles.
 - [x] **Dependencies:** None (frontend-only).
-- [ ] **Desktop Verification:** In Settings → Appearance, switch **Notch & pill size** between `Small`, `Medium`, and `Large` across both Notch and Windows Island styles; confirm proportional pet & clock scaling while expanded panels and the `150×8` maximized sliver stay unchanged.
+- [x] **Desktop Verification:** In Settings → Appearance, switch **Notch & pill size** between `Small`, `Medium`, and `Large` across both Notch and Windows Island styles; confirm proportional pet & clock scaling while expanded panels and the `150×8` maximized sliver stay unchanged.
 
 ---
 

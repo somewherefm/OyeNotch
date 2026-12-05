@@ -15,10 +15,11 @@ import {
 	SunIcon,
 	WindIcon,
 } from "lucide-react";
-import { useState } from "react";
-import { providerAction } from "../../../core/bridge";
+import { useEffect, useRef, useState } from "react";
+import { command, providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
 import { useLocale, useT } from "../../../core/i18n";
+import { useIsland } from "../../../core/island";
 import { useSetting } from "../../../core/settings";
 import {
 	conditionKeyForCode,
@@ -65,6 +66,7 @@ export function WeatherGlyph({
 export function WeatherPanel({ state }: { state?: WeatherState }) {
 	const t = useT();
 	const locale = useLocale();
+	const island = useIsland();
 	const unit = useSetting(weatherSettings.unit);
 	const animations = useSetting(weatherSettings.animations);
 
@@ -73,10 +75,33 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 	const [searching, setSearching] = useState(false);
 	const [results, setResults] = useState<WeatherLocation[]>([]);
 	const [searchError, setSearchError] = useState<string | null>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
 
 	const loc = state?.location ?? null;
 	const current = state?.current ?? null;
 	const showPicker = !loc || pickingCity;
+
+	const takeKeyboard = () => {
+		island.keepOpen(true, "weather");
+		command("focus_island");
+		window.setTimeout(() => inputRef.current?.focus(), 30);
+	};
+
+	const releaseKeyboard = () => {
+		inputRef.current?.blur();
+		island.keepOpen(false, "weather");
+		command("restore_focus");
+	};
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: unmount cleanup only
+	useEffect(() => () => island.keepOpen(false, "weather"), []);
+
+	// Grab Win32 keyboard focus automatically whenever the city search opens
+	// (the island uses WS_EX_NOACTIVATE so plain clicks never activate it).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: run only when picker toggles
+	useEffect(() => {
+		if (showPicker) takeKeyboard();
+	}, [showPicker]);
 
 	const runSearch = async (e: React.FormEvent) => {
 		e.preventDefault();
@@ -98,6 +123,7 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 
 	const chooseCity = async (city: WeatherLocation) => {
 		await providerAction(WEATHER_PROVIDER, "setLocation", city);
+		releaseKeyboard();
 		setPickingCity(false);
 		setQuery("");
 		setResults([]);
@@ -106,7 +132,7 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 
 	if (showPicker) {
 		return (
-			<div className="flex size-full flex-col gap-2.5">
+			<div className="flex size-full flex-col gap-2.5" onClick={(e) => e.stopPropagation()}>
 				<div className="flex items-center justify-between gap-2">
 					<div className="flex items-center gap-2">
 						<span className="grid size-7 place-items-center rounded-lg bg-ok/16 text-ok">
@@ -121,29 +147,44 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 						<button
 							type="button"
 							className="cursor-pointer rounded-lg bg-white/8 px-2.5 py-1 text-[11.5px] font-semibold text-text-dim transition-colors hover:bg-white/14 hover:text-text"
-							onClick={() => setPickingCity(false)}
+							onClick={() => {
+								releaseKeyboard();
+								setPickingCity(false);
+							}}
 						>
 							{t("weather.cancel")}
 						</button>
 					)}
 				</div>
 
-				<form onSubmit={(e) => void runSearch(e)} className="flex gap-2">
+				<form onSubmit={(e) => void runSearch(e)} className="flex gap-2" data-no-drag>
 					<div className="relative flex-1">
 						<SearchIcon
 							size={13}
 							className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-text-faint"
 						/>
 						<input
+							ref={inputRef}
 							type="text"
 							value={query}
+							spellCheck={false}
 							onChange={(e) => setQuery(e.target.value)}
+							onMouseDown={takeKeyboard}
+							onFocus={() => island.keepOpen(true, "weather")}
+							onKeyDown={(e) => {
+								if (e.key === "Escape") {
+									e.preventDefault();
+									releaseKeyboard();
+									if (loc) setPickingCity(false);
+								}
+							}}
 							placeholder={t("weather.search.placeholder")}
-							className="w-full rounded-lg border border-white/10 bg-white/6 py-1.5 pr-3 pl-8 text-[12.5px] text-text outline-none placeholder:text-text-faint focus:border-accent"
+							className="w-full rounded-lg border border-white/10 bg-white/6 py-1.5 pr-3 pl-8 text-[12.5px] text-text outline-none select-text placeholder:text-text-faint focus:border-accent"
 						/>
 					</div>
 					<button
 						type="submit"
+						onMouseDown={(e) => e.preventDefault()}
 						disabled={searching || query.trim().length < 2}
 						className="cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-[#191724] transition-opacity hover:opacity-90 disabled:opacity-45"
 					>

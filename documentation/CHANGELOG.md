@@ -99,7 +99,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), anc
 - **Notch Auto-Minimize & Click-to-Open Over Maximized Windows:** Added `is_maximized_active` / `island://maximized` detection in `src-tauri/src/window.rs` so the `dynamic` idle notch shrinks back to the original plain `#000` `150×8` (`r: 8`, `ear: 6`) thin sliver with no gradient outline or glow whenever any visible maximized window is open on its monitor, and switches open trigger to click-only while still collapsing on mouse-leave (true fullscreen apps still hide it completely via `hideInFullscreen`).
 
 ### Fixed
-- *(None yet.)*
+- **Weather City Search Keyboard Input (Phase 15):** Wired `command("focus_island")` / `command("restore_focus")`, `island.keepOpen(..., "weather")`, `data-no-drag`, and `select-text` into `src/modules/weather/components/WeatherPanel.tsx` so typing inside the notch's `WS_EX_NOACTIVATE` overlay works immediately.
 
 ---
 
