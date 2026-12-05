@@ -99,7 +99,7 @@ Live AI coding agents · Developer Cockpit · LAN Phone Bridge · Drag-to-Notch 
 
 > **Requirements:** Windows 10 (build 19041+) or Windows 11 with Microsoft Edge WebView2 Runtime (pre-installed on Windows 11).
 >
-> **Note on Windows SmartScreen:** Because OyeNotch is a free, community open-source app without a paid Authenticode code-signing certificate, Windows SmartScreen may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway** — or inspect [`.github/workflows/release.yml`](./.github/workflows/release.yml) and build from source below.
+> **Note on Windows SmartScreen:** Because OyeNotch is a free, community open-source app without a paid Authenticode code-signing certificate yet (see [CODE_SIGNING.md](./CODE_SIGNING.md)), Windows SmartScreen may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway** — or inspect [`.github/workflows/release.yml`](./.github/workflows/release.yml) and build from source below.
 
 ### Option 2 — Build From Source
 
