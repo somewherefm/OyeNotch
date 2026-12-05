@@ -10,7 +10,7 @@ const state = provider<BridgeState>("phone-bridge", {
 	pairedCount: 0,
 	lockedUntil: null,
 	autoStopAt: null,
-	downloadDir: "C:\\Users\\user\\Downloads\\MyIsland Bridge",
+	downloadDir: "C:\\Users\\demo\\Downloads\\OyeNotch Bridge",
 	maxFileMb: 50,
 	error: null,
 	incoming: [],
