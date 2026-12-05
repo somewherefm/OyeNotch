@@ -120,6 +120,8 @@ pub fn run() {
             settings::open_settings,
             settings::get_autostart,
             settings::set_autostart,
+            settings::restart_app,
+            settings::quit_app,
             settings::open_repo,
             settings::open_external,
             updater::check_update,

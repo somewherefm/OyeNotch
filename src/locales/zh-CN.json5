@@ -83,6 +83,12 @@
         check: "检查更新",
         install: "重启并更新",
       },
+      appControl: {
+        label: "应用控制",
+        desc: "一键重启 OyeNotch 以重新加载，或完全退出应用。",
+        restart: "重启",
+        quit: "退出",
+      },
     },
   },
 

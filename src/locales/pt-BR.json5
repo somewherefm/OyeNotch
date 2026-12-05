@@ -76,6 +76,12 @@
         check: "Verificar",
         install: "Reiniciar e atualizar",
       },
+      appControl: {
+        label: "Controles do app",
+        desc: "Reinicie o OyeNotch para recarregar tudo ou encerre-o por completo.",
+        restart: "Reiniciar",
+        quit: "Sair",
+      },
     },
   },
 

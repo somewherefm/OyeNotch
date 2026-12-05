@@ -1,3 +1,4 @@
+import { PowerIcon, RotateCwIcon } from "lucide-react";
 import { useState } from "react";
 import { AppLogo, GitHubIcon } from "../../components/icons";
 import { Button } from "../../components/ui/button";
@@ -69,6 +70,20 @@ export function AboutPage() {
 				</Row>
 				<UpdateRow />
 				<Row label={t("settings.about.license")} desc="GNU GPL v3.0 · Upstream credits: HeyyCzer & oneko artists" />
+			</Card>
+			<Card>
+				<Row label={t("settings.about.appControl.label")} desc={t("settings.about.appControl.desc")}>
+					<div className="flex flex-none items-center gap-2">
+						<Button onClick={() => void command("restart_app")}>
+							<RotateCwIcon size={13} />
+							<span>{t("settings.about.appControl.restart")}</span>
+						</Button>
+						<Button variant="danger" onClick={() => void command("quit_app")}>
+							<PowerIcon size={13} />
+							<span>{t("settings.about.appControl.quit")}</span>
+						</Button>
+					</div>
+				</Row>
 			</Card>
 		</>
 	);

@@ -87,6 +87,12 @@
         check: "Check",
         install: "Restart and update",
       },
+      appControl: {
+        label: "App controls",
+        desc: "Restart OyeNotch to reload cleanly, or quit it completely.",
+        restart: "Restart",
+        quit: "Quit",
+      },
     },
   },
 
