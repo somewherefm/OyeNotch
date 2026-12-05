@@ -8,7 +8,7 @@
 
 Live AI coding agents · Developer Cockpit · LAN Phone Bridge · Drag-to-Notch Actions · 3D Wave Wallpaper Switcher · Adaptive Weather · Tactile Micro-Gestures · Native Windows 11 Frosted Glass
 
-[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-c4a7e7?style=flat-square&logo=windows11&logoColor=191724)](https://github.com)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-c4a7e7?style=flat-square&logo=windows11&logoColor=191724)](https://github.com/somewherefm/OyeNotch)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2%20%2B%20Rust-f6c177?style=flat-square&logo=tauri&logoColor=191724)](https://tauri.app)
 [![React 19](https://img.shields.io/badge/React-19%20%2B%20Tailwind%20v4-9ccfd8?style=flat-square&logo=react&logoColor=191724)](https://react.dev)
 [![Theme](https://img.shields.io/badge/Theme-Ros%C3%A9%20Pine-ebbcba?style=flat-square)](https://rosepinetheme.com)
@@ -107,7 +107,7 @@ Live AI coding agents · Developer Cockpit · LAN Phone Bridge · Drag-to-Notch 
 
 ```powershell
 # 1. Clone the repository
-git clone https://github.com/<your-username>/OyeNotch.git
+git clone https://github.com/somewherefm/OyeNotch.git
 cd OyeNotch
 
 # 2. Install frontend dependencies

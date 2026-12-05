@@ -28,6 +28,9 @@ portable/
 *-portable.zip
 *-setup.exe
 
+# Local demo scripts, raw recordings, probes, wallpapers, and rendered videos
+demo/
+
 # OS clutter
 .DS_Store
 Thumbs.db

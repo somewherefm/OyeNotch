@@ -322,7 +322,7 @@ fn force_foreground(hwnd: windows::Win32::Foundation::HWND) {
     }
 }
 
-const REPO_URL: &str = "https://github.com/HeyyCzer/windows-island";
+const REPO_URL: &str = "https://github.com/somewherefm/OyeNotch";
 
 /// Open the GitHub repo in the default browser (About page).
 #[tauri::command]

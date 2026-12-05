@@ -6,7 +6,7 @@ import { Card, Row } from "../../components/ui/card";
 import { command, isTauri } from "../../core/bridge";
 import { useT } from "../../core/i18n";
 
-const REPO_URL = "https://github.com/HeyyCzer/windows-island";
+const REPO_URL = "https://github.com/somewherefm/OyeNotch";
 
 type UpdateStatus =
 	| { state: "idle" | "checking" | "latest" | "dev" | "portable" | "store" | "error" }
@@ -62,7 +62,7 @@ export function AboutPage() {
 				</span>
 			</div>
 			<Card>
-				<Row label={t("settings.about.source")} desc="Based on HeyyCzer/windows-island">
+				<Row label={t("settings.about.source")} desc="somewherefm/OyeNotch · Based on HeyyCzer/windows-island">
 					<Button onClick={openRepo}>
 						<GitHubIcon size={14} />
 						GitHub
