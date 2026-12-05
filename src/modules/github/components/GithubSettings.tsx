@@ -10,7 +10,7 @@ import { formatCount, parseRepo } from "../repo";
 import { githubRepos } from "../settings";
 import type { GithubState } from "../types";
 
-const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=repo&description=Dynamic%20Island";
+const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=repo&description=OyeNotch";
 
 /** Followed repositories + GitHub account, for the settings window. */
 export function GithubSettings() {

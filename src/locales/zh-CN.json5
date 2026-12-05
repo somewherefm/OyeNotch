@@ -96,10 +96,10 @@
     quit: "退出",
     hide: "隐藏灵动岛",
     show: "显示灵动岛",
-    hiddenTooltip: "Windows 灵动岛（已隐藏）：点击以显示",
+    hiddenTooltip: "OyeNotch（已隐藏）：点击以显示",
   },
   window: {
-    settings: "Windows 灵动岛 — 设置",
+    settings: "OyeNotch — 设置",
   },
 
   // 灵动岛主界面
@@ -275,7 +275,7 @@
       quotaUnavailable: "暂时无法读取 Claude 额度，稍后自动重试。",
       hooksTitle: "Claude Code 实时钩子（按需开启）",
       hooksDesc: "按需向 `~/.claude/settings.json` 写入防卡死钩子，支持实时工具提示、桌宠反应与灵动岛审批。",
-      failsafeNote: "防卡死保护：首次写入前自动备份 `~/.claude/settings.json`，保留原有设置与钩子；MyIsland 关闭时立即回退至默认提示。",
+      failsafeNote: "防卡死保护：首次写入前自动备份 `~/.claude/settings.json`，保留原有设置与钩子；OyeNotch 关闭时立即回退至默认提示。",
     },
     codex: {
       title: "OpenAI Codex（应用与 CLI）",
@@ -438,7 +438,7 @@
       statusInstalled: "已安装钩子",
       statusOff: "未安装钩子",
       backupSaved: "已备份原配置",
-      failsafeNote: "防卡死设计：若 MyIsland 未运行或超时，钩子会立即返回 `ask` 交还终端提示，绝不阻塞 agy；安装时会自动备份原 hooks.json 并保留其它钩子。",
+      failsafeNote: "防卡死设计：若 OyeNotch 未运行或超时，钩子会立即返回 `ask` 交还终端提示，绝不阻塞 agy；安装时会自动备份原 hooks.json 并保留其它钩子。",
       showPreview: "预览 JSON",
       hidePreview: "收起 JSON",
       allow: "允许",
@@ -977,7 +977,7 @@
     },
     trust: {
       title: "第三方插件",
-      body: "插件和来源由其他人制作，而非 Island for Windows。我们不会审核它们，也不对其行为或造成的任何损害负责。请只添加来自你信任的人的来源和插件。",
+      body: "插件和来源由其他人制作，而非 OyeNotch。我们不会审核它们，也不对其行为或造成的任何损害负责。请只添加来自你信任的人的来源和插件。",
     },
     confirm: {
       persistent: "启用期间它会一直在后台运行，会占用更多内存。",
@@ -985,7 +985,7 @@
       update: "更新 {name}？",
       permissions: "它将能够：",
       none: "除了自己的沙盒外，它不需要任何权限。",
-      warning: "插件由第三方制作，而非 Island for Windows。我们不会审核插件，也不对其行为负责。请只安装来自你信任的人的插件：它们可以做这些权限允许的任何事。",
+      warning: "插件由第三方制作，而非 OyeNotch。我们不会审核插件，也不对其行为负责。请只安装来自你信任的人的插件：它们可以做这些权限允许的任何事。",
       cancel: "取消",
       accept: "安装",
     },

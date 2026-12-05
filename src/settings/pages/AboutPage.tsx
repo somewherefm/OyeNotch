@@ -53,22 +53,22 @@ export function AboutPage() {
 
 	return (
 		<>
-			<div className="flex flex-col items-center gap-2.5 pt-4.5 pb-2.5 [&_svg]:drop-shadow-[0_8px_24px_rgba(143,148,255,0.18)]">
+			<div className="flex flex-col items-center gap-2.5 pt-4.5 pb-2.5 [&_svg]:drop-shadow-[0_10px_28px_rgba(246,193,119,0.22)]">
 				<AppLogo size={72} />
-				<div className="mt-1 text-[22px] font-bold tracking-[-0.015em]">Island for Windows</div>
+				<div className="mt-1 text-[22px] font-bold tracking-[-0.015em]">OyeNotch</div>
 				<span className="rounded-full bg-white/6 px-2.5 py-0.75 text-[12px] font-semibold text-text-dim tabular-nums">
 					{t("settings.about.version", { version: __APP_VERSION__ })}
 				</span>
 			</div>
 			<Card>
-				<Row label={t("settings.about.source")} desc={REPO_URL.replace("https://", "")}>
+				<Row label={t("settings.about.source")} desc="Based on HeyyCzer/windows-island">
 					<Button onClick={openRepo}>
 						<GitHubIcon size={14} />
 						GitHub
 					</Button>
 				</Row>
 				<UpdateRow />
-				<Row label={t("settings.about.license")} desc="GNU GPL v3.0"></Row>
+				<Row label={t("settings.about.license")} desc="GNU GPL v3.0 · Upstream credits: HeyyCzer & oneko artists" />
 			</Card>
 		</>
 	);

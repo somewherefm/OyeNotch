@@ -67,7 +67,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     });
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Island for Windows")
+        .tooltip("OyeNotch")
         .menu(&menu)
         // Left click: the black hole swallows the island / gives it back. Right click: menu.
         .show_menu_on_left_click(false)
@@ -152,7 +152,7 @@ pub fn sync_hidden(app: &AppHandle) {
     let tooltip = if hidden {
         i18n::t(app, "tray.hiddenTooltip")
     } else {
-        "Island for Windows".to_string()
+        "OyeNotch".to_string()
     };
     let _ = tray.set_tooltip(Some(tooltip));
 }

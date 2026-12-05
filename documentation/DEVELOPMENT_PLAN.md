@@ -26,9 +26,9 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 | **Phase 13** | Multi-Agent Switcher (Antigravity, Claude Code & Codex) | **Done** | `2d81c55` |
 | **Phase 15** | Adaptive Weather Tab (Open-Meteo + Live Rosé Pine Weather Animations) | **Done** | `a922601` |
 | **Phase 16** | Notch & Pill Size Presets (`Small` / `Medium` / `Large`) | **Done** | `a922601` |
-| **Phase 17** | Settings UI Audit, Overflow & Bug-Fix Pass *(run before rebrand)* | **Done** | *(current)* |
-| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Next** | — |
-| **Final** | Polish, Multi-Monitor Verification & Local Build | **Pending** | — |
+| **Phase 17** | Settings UI Audit, Overflow & Bug-Fix Pass *(run before rebrand)* | **Done** | `b0ec6da` |
+| **Phase 14** | OyeNotch v1.0 Rebrand & Oyen Default Coat *(run before v1.0 publish)* | **Done** | *(current)* |
+| **Final** | Polish, Multi-Monitor Verification & Local Build | **Next** | — |
 
 ---
 
@@ -268,14 +268,15 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 ---
 
-## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Next — Run Before Publishing v1.0)
+## Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat (Done)
 
 **Goal:** Rebrand the finished app to **OyeNotch** (`oyen` + `notch`) with a custom orange tabby **Oyen** cat as the default desktop pet, right before packaging and publishing **v1.0** once Phase 17 is complete.
 
-- [ ] **Oyen Default Coat (`oyen.png`):** Create a crisp, high-contrast warm orange tabby coat (`oyen.png`, warm orange fur + cream chest/paws + Rosé Pine Foam `Zz` + Gold sparks) and set `DEFAULT_PET_SKIN = "oyen"` (keeping `rosepine` right beside it as #2).
-- [ ] **OyeNotch Branding & Icons (App, Tray & Settings Window):** Update display names, tray tooltip, **Settings window title, header brand mark/icon (`TitleBar.tsx` + Win32 window icon), and Settings page copy**, Phone Bridge web UI header (`OyeNotch Bridge`), locales (`en`/`pt-BR`/`zh-CN`), and custom Oyen app/tray/Settings icons while preserving GPL-3.0-or-later license and full upstream credits (`HeyyCzer/MyIsland` + `oneko` artists) in `documentation/ABOUT.md`.
-- [ ] **Safe App-Data Migration:** If updating `tauri.conf.json` identifier for v1.0, add a one-time read-only migration from the legacy `%APPDATA%` folder so existing `settings.json`, `shelf.json`, and cached quota files are preserved seamlessly.
-- [ ] **Final v1.0 Verification & Packaging:** Full multi-monitor/DPI/fullscreen/click-through audit, full CI green, and release build (`bun run app:build:local` / v1.0 release).
+- [x] **Oyen Default Coat (`oyen.png`):** Created a crisp, high-contrast warm orange tabby coat (`src/assets/pet-skins/oyen.png`: `#ff9f45` orange coat, `#c95c16` tabby stripes, `#ffe5bd` cream belly/paws, `#eb6f92` Love nose, `#9ccfd8` Foam `Zz`, `#f6c177` Gold sparks) and set `DEFAULT_PET_SKIN = "oyen"` in `petConfig.ts` (keeping `rosepine` right beside it as #2) with Settings Migration v3.
+- [x] **OyeNotch Branding & Icons (App, Tray & Settings Window):** Designed custom minimalist peeking-Oyen vector logo (`src-tauri/app-icon.svg` + `<AppLogo />` in `src/components/icons.tsx` with organic curved ears, sparkling eyes, whiskers, little nose, 3-toe paws, and S-curved tail), regenerated all Tauri/Windows/tray/Settings/MSIX/sparse-package icons (`src-tauri/icons/*`), bumped version to `1.0.0`, and renamed every window title, Settings TitleBar/About/Win32 icon, tray tooltip, Phone Bridge web UI & default folder (`OyeNotch Bridge`), hooks copy, manifests, and all 3 locales (`en`/`pt-BR`/`zh-CN`) while preserving GPL-3.0-or-later license and full upstream credits (`HeyyCzer/windows-island` + `oneko` artists).
+- [x] **Safe App-Data Migration:** Updated `tauri.conf.json` identifier to `com.oyenotch.app` and added one-time non-destructive `settings::migrate_legacy_app_data` on startup (unit-tested) to carry over `settings.json`, `shelf.json`, and cached quota/weather files from legacy `com.heyyczer.dynamicisland`.
+- [x] **Rust Restart Needed:** Yes (new crate/identifier/icons/tray/migration).
+- [ ] **Desktop Verification:** Restart `bun run app:dev` (or run `bun run app:build:local`), confirm the peeking-Oyen icon on the taskbar, system tray, and Settings window titlebar + About page (`OyeNotch v1.0.0`), confirm **Oyen** orange tabby cat is active on the notch, and confirm all personal settings & shortcuts migrated intact.
 
 ---
 

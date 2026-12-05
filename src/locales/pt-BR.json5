@@ -88,10 +88,10 @@
     quit: "Sair",
     hide: "Ocultar ilha",
     show: "Mostrar ilha",
-    hiddenTooltip: "Island for Windows (oculta): clique para mostrar",
+    hiddenTooltip: "OyeNotch (oculto): clique para mostrar",
   },
   window: {
-    settings: "Island for Windows — Configurações",
+    settings: "OyeNotch — Configurações",
   },
 
   island: {
@@ -261,7 +261,7 @@
       quotaUnavailable: "Não foi possível ler a cota do Claude agora. Tentando novamente depois.",
       hooksTitle: "Hooks ao vivo do Claude Code (opcional)",
       hooksDesc: "Opcionalmente adiciona hooks seguros em `~/.claude/settings.json` para reações do pet e aprovação na ilha.",
-      failsafeNote: "Seguro: faz backup de `~/.claude/settings.json`, preserva seus outros hooks e volta ao prompt normal se o MyIsland estiver fechado.",
+      failsafeNote: "Seguro: faz backup de `~/.claude/settings.json`, preserva seus outros hooks e volta ao prompt normal se o OyeNotch estiver fechado.",
     },
     codex: {
       title: "OpenAI Codex (App e CLI)",
@@ -418,7 +418,7 @@
       statusInstalled: "Hooks instalados",
       statusOff: "Hooks não instalados",
       backupSaved: "Backup salvo",
-      failsafeNote: "À prova de travamento: se o MyIsland estiver fechado ou expirar, o hook retorna `ask` imediatamente para o agy nunca travar.",
+      failsafeNote: "À prova de travamento: se o OyeNotch estiver fechado ou expirar, o hook retorna `ask` imediatamente para o agy nunca travar.",
       showPreview: "Ver JSON",
       hidePreview: "Ocultar JSON",
       allow: "Permitir",
@@ -910,7 +910,7 @@
     },
     trust: {
       title: "Plugins de terceiros",
-      body: "Plugins e fontes são feitos por outras pessoas, não pelo Island for Windows. Não os revisamos e não nos responsabilizamos pelo que fazem nem por danos que causem. Só adicione fontes e instale plugins de pessoas em quem você confia.",
+      body: "Plugins e fontes são feitos por outras pessoas, não pelo OyeNotch. Não os revisamos e não nos responsabilizamos pelo que fazem nem por danos que causem. Só adicione fontes e instale plugins de pessoas em quem você confia.",
     },
     confirm: {
       persistent: "Ele fica rodando em segundo plano enquanto estiver ligado, o que usa mais memória.",
@@ -918,7 +918,7 @@
       update: "Atualizar {name}?",
       permissions: "Ele vai poder:",
       none: "Ele não pede nada além do próprio isolamento.",
-      warning: "Plugins são feitos por terceiros, não pelo Island for Windows. Não os revisamos e não nos responsabilizamos pelo que fazem. Só instale plugins de pessoas em quem você confia: eles podem fazer tudo o que estas permissões deixam.",
+      warning: "Plugins são feitos por terceiros, não pelo OyeNotch. Não os revisamos e não nos responsabilizamos pelo que fazem. Só instale plugins de pessoas em quem você confia: eles podem fazer tudo o que estas permissões deixam.",
       cancel: "Cancelar",
       accept: "Instalar",
     },

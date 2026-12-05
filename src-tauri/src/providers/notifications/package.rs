@@ -15,8 +15,8 @@ use windows::Management::Deployment::{PackageManager, RegisterPackageOptions};
 use windows::core::HSTRING;
 
 /// Must match the `<msix>` element in `src-tauri/app.manifest`.
-const NAME: &str = "DynamicIsland";
-const PUBLISHER: &str = "CN=DynamicIsland";
+const NAME: &str = "OyeNotch";
+const PUBLISHER: &str = "CN=OyeNotch";
 
 /// `icons/package/<name>`, written under the same name.
 macro_rules! taskbar {
@@ -243,8 +243,8 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   IgnorableNamespaces="uap uap3 uap10 desktop6 rescap">
   <Identity Name="{name}" Publisher="{publisher}" Version="{version}" ProcessorArchitecture="neutral" />
   <Properties>
-    <DisplayName>Island for Windows</DisplayName>
-    <PublisherDisplayName>HeyyCzer</PublisherDisplayName>
+    <DisplayName>OyeNotch</DisplayName>
+    <PublisherDisplayName>OyeNotch</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <uap10:AllowExternalContent>true</uap10:AllowExternalContent>
     <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
@@ -263,7 +263,7 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
   </Capabilities>
   <Applications>
     <Application Id="{name}" Executable="{exe}" uap10:TrustLevel="mediumIL" uap10:RuntimeBehavior="win32App">
-      <uap:VisualElements DisplayName="Island for Windows" Description="Island for Windows"
+      <uap:VisualElements DisplayName="OyeNotch" Description="OyeNotch"
                           BackgroundColor="transparent" AppListEntry="none"
                           Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png" />

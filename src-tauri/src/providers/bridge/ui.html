@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>MyIsland Phone Bridge</title>
+<title>OyeNotch Bridge</title>
 <style>
   :root {
     --base: #191724;
@@ -137,13 +137,13 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><span class="dot"></span><span>MyIsland Bridge</span></div>
+    <div class="brand"><span class="dot"></span><span>OyeNotch Bridge</span></div>
     <button id="logoutBtn" class="btn-danger hidden" type="button">Disconnect</button>
   </header>
 
   <section id="pairView" class="card hidden">
     <h2>Pair with PC</h2>
-    <p class="hint">Enter the 6-digit PIN shown inside your MyIsland notch to connect on this private Wi-Fi network.</p>
+    <p class="hint">Enter the 6-digit PIN shown inside your OyeNotch notch to connect on this private Wi-Fi network.</p>
     <form id="pairForm" style="display:flex;flex-direction:column;gap:10px;">
       <input id="pinInput" class="pin-input" type="tel" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required />
       <button id="pairBtn" class="btn-primary" type="submit">Connect</button>
@@ -154,7 +154,7 @@
   <div id="appView" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
     <section id="approvalCard" class="card approval-card hidden">
       <div style="display:flex;align-items:center;justify-content:space-between;">
-        <h2 style="color:var(--iris);">Antigravity Approval</h2>
+        <h2 style="color:var(--iris);">Agent Approval</h2>
         <span id="approvalMeta" class="hint" style="font-size:12px;"></span>
       </div>
       <div id="approvalList" class="list"></div>
@@ -185,7 +185,7 @@
         <button id="refreshBtn" class="btn-ghost" type="button">Refresh</button>
       </div>
       <div id="pcList" class="list"></div>
-      <p id="pcEmpty" class="hint">Nothing shared from your PC yet. Share files or clipboard text from the Phone Bridge tab in MyIsland.</p>
+      <p id="pcEmpty" class="hint">Nothing shared from your PC yet. Share files or clipboard text from the Phone Bridge tab in OyeNotch.</p>
     </section>
   </div>
 </div>

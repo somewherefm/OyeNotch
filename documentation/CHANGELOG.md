@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), anc
 
 ### Added
 - Created the `documentation/` folder to track customisation goals, instructions, changelog, and editable design/feature specs.
+- **Phase 14 — OyeNotch v1.0 Rebrand & Oyen Default Coat:**
+  - Designed custom minimalist peeking-Oyen vector logo (`src-tauri/app-icon.svg` + `<AppLogo />` in `src/components/icons.tsx`) with curved ears, sparkling eyes, whiskers, pink nose, 3-toe paws, and S-curved tail, and regenerated all Tauri/Windows/tray/Settings/MSIX/sparse-package icons (`src-tauri/icons/*`).
+  - Generated custom orange tabby **Oyen** pixel-art pet coat (`src/assets/pet-skins/oyen.png`), set `DEFAULT_PET_SKIN = "oyen"` in `src/core/petConfig.ts` (keeping `rosepine` as #2), and added Settings Migration v3.
+  - Rebranded package metadata (`v1.0.0`, `oyenotch`, `com.oyenotch.app`), Settings window title/TitleBar/About/Win32 icon, tray tooltips, Phone Bridge UI & default download folder (`OyeNotch Bridge`), hooks copy, Windows manifests, and `en`/`pt-BR`/`zh-CN` locales to **OyeNotch** while preserving GPL-3.0-or-later license and full upstream credits (`HeyyCzer/windows-island` + `oneko` artists).
+  - Added one-time non-destructive `settings::migrate_legacy_app_data` on startup (unit-tested) to migrate saved settings, shelf, and caches from legacy `com.heyyczer.dynamicisland`.
 - **Phase 16 — Notch & Pill Size Presets (`Small` / `Medium` / `Large`, Frontend-Only):**
   - Added `IslandSize` (`"small"` | `"medium"` | `"large"`, default `"medium"`) in `src/core/settings.ts` & `src/core/appearance.ts` (`appearance.size`) with a 3-way `<Segmented />` control in `src/settings/pages/AppearancePage.tsx` and full `en`/`pt-BR`/`zh-CN` locales.
   - Updated `src/components/island/geometry.ts` & `geometry.test.ts` with `SIZE_PRESETS` (`small`: `168×24` dynamic / `168×32` windows / `144×30` bare; `medium`: existing `208×28` / `208×36` / `180×34`; `large`: `248×34` / `248×40` / `216×38`) and `sizeMetrics()` scaling pet sprite (`20`/`24`/`28px`), idle clock font (`13`/`15`/`17px`), and roam range proportionally in `IdleClock.tsx`, `content.tsx`, and `Island.tsx` while keeping `DYNAMIC_MINIMIZED_IDLE` (`150×8`) and expanded/peek panels untouched.

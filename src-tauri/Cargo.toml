@@ -1,13 +1,13 @@
 [package]
-name = "dynamic-island"
-version = "0.5.3"
-description = "Island for Windows"
+name = "oyenotch"
+version = "1.0.0"
+description = "OyeNotch"
 license = "GPL-3.0-or-later"
 edition = "2024"
 rust-version = "1.98"
 
 [lib]
-name = "dynamic_island_lib"
+name = "oyenotch_lib"
 # Desktop only: the Tauri template's `staticlib`/`cdylib` exist for mobile and
 # made every dev rebuild also write a ~900 MB static lib.
 crate-type = ["rlib"]

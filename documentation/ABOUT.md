@@ -1,8 +1,8 @@
-# About MyIsland
+# About OyeNotch
 
 ## Project Purpose
 
-**MyIsland** is a personalised fork/customisation of **Dynamic Island for Windows** (`windows-island`), aimed at evolving the top-of-screen Dynamic Island overlay into a polished, tailored Windows desktop companion.
+**OyeNotch** (`Oyen` + `Notch`) is a Rosé Pine Windows desktop notch companion built on top of **Dynamic Island for Windows** (`windows-island`), pairing a calm top-of-screen overlay with an animated orange tabby desktop pet (**Oyen**), AI coding agents, developer tools, LAN Phone Bridge, drag-to-notch actions, per-monitor wallpaper switcher, and live weather.
 
 It keeps the core strengths of the original application — lightweight Tauri v2 + React 19 performance, click-through overlay windowing, native Windows 11 Direct2D frosted glass, and modular OS providers — while giving you a structured space to refine its visual identity, typography, motion, existing modules, and custom companion widgets incrementally.
 
@@ -23,7 +23,7 @@ This project retains the upstream license: **GNU General Public License v3.0 or 
 
 ## Desktop Pet Sprite Credits (`src/assets/pet-skins/`)
 
-MyIsland bundles 25 pixel-art cat sprite sheets (`256 × 128`, 8×4 grid of 32×32 frames): our custom **Rosé Pine** default coat (palette-remapped on the classic `oneko` layout) plus 24 coats adapted from [`0xdhrv/oneko`](https://github.com/0xdhrv/oneko) using the animation layout of [`adryd325/oneko.js`](https://github.com/adryd325/oneko.js) and original sheets sourced from [`oneko-swift`](https://github.com/oneko-swift/oneko-swift/tree/8cc42f0689c009ec53561d5022597fccd7469337/Resources). Artwork belongs to its original creators:
+OyeNotch bundles 26 pixel-art cat sprite sheets (`256 × 128`, 8×4 grid of 32×32 frames): our custom **Oyen** orange tabby default coat and **Rosé Pine** coat (palette-remapped on the classic `oneko` / `tora` layout) plus 24 coats adapted from [`0xdhrv/oneko`](https://github.com/0xdhrv/oneko) using the animation layout of [`adryd325/oneko.js`](https://github.com/adryd325/oneko.js) and original sheets sourced from [`oneko-swift`](https://github.com/oneko-swift/oneko-swift/tree/8cc42f0689c009ec53561d5022597fccd7469337/Resources). Artwork belongs to its original creators:
 
 | Skin ID(s) | Original Credit / Source |
 | --- | --- |
@@ -33,6 +33,7 @@ MyIsland bundles 25 pixel-art cat sprite sheets (`256 × 128`, 8×4 grid of 32×
 | `maia`, `vaporwave` | [`kyrie25/spicetify-oneko`](https://github.com/kyrie25/spicetify-oneko) |
 | `black`, `gray`, `calico`, `ghost`, `silver`, `spirit`, `valentine` | Community art from the [Oneko Source Database](https://github.com/tallypaws/oneko_db), as credited by `oneko-swift` |
 | `ginger`, `sage`, `siamese`, `strawberry-milk`, `blue-frost`, `lavender`, `tuxedo`, `peach`, `honey`, `mocha`, `mint`, `midnight-blue` | Generated coat variants from `0xdhrv/oneko` preserving Classic silhouettes and frame layout (original artwork credits still apply) |
+| `oyen` | Custom Oyen orange tabby default coat (`#ff9f45` warm orange, `#c95c16` tabby stripes from `tora`, `#ffe5bd` cream paws/chest, `#eb6f92` Love nose, `#9ccfd8` Foam Zz, `#f6c177` Gold sparks) |
 | `rosepine` | Custom Rosé Pine palette adaptation (`#c4a7e7` Iris, `#ebbcba` Rose, `#eb6f92` Love, `#9ccfd8` Foam, `#f6c177` Gold) preserving the Classic/Lavender frame layout |
 
 ## Core Working Principles for This Custom Version

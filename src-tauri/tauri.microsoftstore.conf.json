@@ -1,6 +1,6 @@
 {
-	"productName": "Island for Windows",
-	"identifier": "com.heyyczer.windowsisland",
+	"productName": "OyeNotch",
+	"identifier": "com.oyenotch.store",
 	"bundle": {
 		"createUpdaterArtifacts": false
 	}

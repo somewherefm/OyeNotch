@@ -13,9 +13,59 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, Webvi
 pub const CHANGED_EVENT: &str = "settings://changed";
 pub const SETTINGS_LABEL: &str = "settings";
 
-/// Schema version key for one-time Rosé Pine personalisation migrations.
+/// Schema version key for one-time Rosé Pine / OyeNotch personalisation migrations.
 const MIGRATION_VERSION_KEY: &str = "rosepine.migrationVersion";
-const CURRENT_MIGRATION_VERSION: u64 = 2;
+const CURRENT_MIGRATION_VERSION: u64 = 3;
+const LEGACY_APP_IDENTIFIER: &str = "com.heyyczer.dynamicisland";
+
+/// One-time read-only migration from the pre-rebrand `%APPDATA%\com.heyyczer.dynamicisland`
+/// folder into OyeNotch's app-config/data directory so saved `settings.json`,
+/// `shelf.json`, and cached quota/weather files carry over seamlessly.
+pub fn migrate_legacy_app_data(app: &AppHandle) {
+    let Ok(config_dir) = app.path().app_config_dir() else {
+        return;
+    };
+    let Some(parent) = config_dir.parent() else {
+        return;
+    };
+    let legacy_config = parent.join(LEGACY_APP_IDENTIFIER);
+    if legacy_config != config_dir {
+        copy_legacy_dir_if_needed(&legacy_config, &config_dir);
+    }
+    if let Ok(data_dir) = app.path().app_data_dir()
+        && data_dir != config_dir
+        && let Some(data_parent) = data_dir.parent()
+    {
+        let legacy_data = data_parent.join(LEGACY_APP_IDENTIFIER);
+        if legacy_data != data_dir {
+            copy_legacy_dir_if_needed(&legacy_data, &data_dir);
+        }
+    }
+}
+
+fn copy_legacy_dir_if_needed(legacy_dir: &std::path::Path, target_dir: &std::path::Path) {
+    if !legacy_dir.is_dir() || target_dir.join("settings.json").exists() {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(legacy_dir) else {
+        return;
+    };
+    let _ = std::fs::create_dir_all(target_dir);
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        // Skip Windows sparse-package & WebView2 runtime directories; copy user data files only.
+        if !path.is_file() {
+            continue;
+        }
+        let dest = target_dir.join(name);
+        if !dest.exists()
+            && let Err(e) = std::fs::copy(&path, &dest)
+        {
+            log::warn!("settings: failed to migrate {}: {e}", path.display());
+        }
+    }
+}
 
 pub struct Settings {
     path: PathBuf,
@@ -138,6 +188,13 @@ fn migrate_existing(path: &std::path::Path, data: &mut Map<String, Value>) -> bo
         data.insert("activities.bluetooth".into(), Value::Bool(false));
     }
 
+    if version < 3 {
+        let skin = data.get("pet.skin").and_then(Value::as_str);
+        if skin.is_none() || skin == Some("rosepine") {
+            data.insert("pet.skin".into(), Value::String("oyen".into()));
+        }
+    }
+
     data.insert(
         MIGRATION_VERSION_KEY.into(),
         Value::from(CURRENT_MIGRATION_VERSION),
@@ -201,7 +258,7 @@ pub fn open(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn create(app: &AppHandle) -> tauri::Result<()> {
-    let win = WebviewWindowBuilder::new(app, SETTINGS_LABEL, WebviewUrl::App("index.html".into()))
+    let mut builder = WebviewWindowBuilder::new(app, SETTINGS_LABEL, WebviewUrl::App("index.html".into()))
         .title(crate::i18n::t(app, "window.settings"))
         .inner_size(SIZE.0, SIZE.1)
         .resizable(false)
@@ -209,8 +266,11 @@ fn create(app: &AppHandle) -> tauri::Result<()> {
         // Custom titlebar lives in the webview (see `SettingsApp.tsx`).
         .decorations(false)
         .background_color(tauri::webview::Color(25, 23, 36, 255))
-        .additional_browser_args(crate::memory::BROWSER_ARGS)
-        .build()?;
+        .additional_browser_args(crate::memory::BROWSER_ARGS);
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone())?;
+    }
+    let win = builder.build()?;
     crate::memory::trim_when_minimized(&win);
     // Built off the main thread; activate it from there (the window's thread).
     let target = win.clone();
@@ -435,5 +495,55 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn migration_v2_to_v3_sets_oyen_default_and_preserves_custom_coat() {
+        let dir = temp_settings_dir("v2_to_v3");
+        let path = dir.join("settings.json");
+        let v2_default = json!({
+            "rosepine.migrationVersion": 2,
+            "pet.skin": "rosepine"
+        });
+        std::fs::write(&path, serde_json::to_string_pretty(&v2_default).unwrap()).unwrap();
+        let loaded = Settings::load_from_path(path.clone());
+        assert_eq!(loaded.snapshot()["pet.skin"], "oyen");
+
+        let v2_custom = json!({
+            "rosepine.migrationVersion": 2,
+            "pet.skin": "calico"
+        });
+        std::fs::write(&path, serde_json::to_string_pretty(&v2_custom).unwrap()).unwrap();
+        let loaded_custom = Settings::load_from_path(path);
+        assert_eq!(loaded_custom.snapshot()["pet.skin"], "calico");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn legacy_app_data_migration_copies_once_without_overwriting() {
+        let root = temp_settings_dir("legacy_copy");
+        let legacy = root.join("com.heyyczer.dynamicisland");
+        let target = root.join("com.oyenotch.app");
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(legacy.join("settings.json"), r#"{"appearance.size":"large"}"#).unwrap();
+        std::fs::write(legacy.join("shelf.json"), r#"[]"#).unwrap();
+
+        copy_legacy_dir_if_needed(&legacy, &target);
+        assert_eq!(
+            std::fs::read_to_string(target.join("settings.json")).unwrap(),
+            r#"{"appearance.size":"large"}"#
+        );
+        assert!(target.join("shelf.json").exists());
+
+        // Subsequent edits in target are never overwritten by legacy files.
+        std::fs::write(target.join("settings.json"), r#"{"appearance.size":"small"}"#).unwrap();
+        copy_legacy_dir_if_needed(&legacy, &target);
+        assert_eq!(
+            std::fs::read_to_string(target.join("settings.json")).unwrap(),
+            r#"{"appearance.size":"small"}"#
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

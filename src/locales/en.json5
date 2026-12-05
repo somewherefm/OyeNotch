@@ -100,10 +100,10 @@
     quit: "Quit",
     hide: "Hide island",
     show: "Show island",
-    hiddenTooltip: "Island for Windows (hidden): click to show",
+    hiddenTooltip: "OyeNotch (hidden): click to show",
   },
   window: {
-    settings: "Island for Windows — Settings",
+    settings: "OyeNotch — Settings",
   },
 
   // Island chrome
@@ -279,7 +279,7 @@
       quotaUnavailable: "Couldn't read Claude quota right now. Retrying later.",
       hooksTitle: "Claude Code Live Hooks (Opt-In)",
       hooksDesc: "Optionally add fail-safe hooks to `~/.claude/settings.json` for real-time tool pills, pet reactions, and Allow / Reject cards in the notch.",
-      failsafeNote: "Fail-safe: backs up `~/.claude/settings.json` once, preserves all existing settings & hooks, and falls back to Claude's normal prompt if MyIsland is closed.",
+      failsafeNote: "Fail-safe: backs up `~/.claude/settings.json` once, preserves all existing settings & hooks, and falls back to Claude's normal prompt if OyeNotch is closed.",
     },
     codex: {
       title: "OpenAI Codex (App & CLI)",
@@ -443,7 +443,7 @@
       statusInstalled: "Hooks installed",
       statusOff: "Hooks not installed",
       backupSaved: "Backup saved",
-      failsafeNote: "Fail-safe: if MyIsland is closed or times out, hooks return `ask` immediately so agy never hangs. Installing backs up existing hooks.json and preserves other hooks.",
+      failsafeNote: "Fail-safe: if OyeNotch is closed or times out, hooks return `ask` immediately so agy never hangs. Installing backs up existing hooks.json and preserves other hooks.",
       showPreview: "Preview JSON",
       hidePreview: "Hide JSON",
       allow: "Allow",
@@ -988,7 +988,7 @@
     },
     trust: {
       title: "Third-party plugins",
-      body: "Plugins and sources are made by other people, not by Island for Windows. We don't review them and aren't responsible for what they do or for any harm they cause. Only add sources and install plugins from people you trust.",
+      body: "Plugins and sources are made by other people, not by OyeNotch. We don't review them and aren't responsible for what they do or for any harm they cause. Only add sources and install plugins from people you trust.",
     },
     confirm: {
       persistent: "It keeps running in the background while it's on, which uses more memory.",
@@ -997,7 +997,7 @@
       update: "Update {name}?",
       permissions: "It will be able to:",
       none: "It doesn't ask for anything beyond its own sandbox.",
-      warning: "Plugins are made by third parties, not by Island for Windows. We don't review them and aren't responsible for what they do. Only install plugins from people you trust: they can do whatever these permissions allow.",
+      warning: "Plugins are made by third parties, not by OyeNotch. We don't review them and aren't responsible for what they do. Only install plugins from people you trust: they can do whatever these permissions allow.",
       cancel: "Cancel",
       accept: "Install",
     },

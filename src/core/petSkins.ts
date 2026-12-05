@@ -1,7 +1,7 @@
 /**
- * Local asset loader for all 25 bundled 256×128 (8×4 grid of 32×32) pixel-art
- * cat sprite sheets: our custom Rosé Pine default coat plus the 24 upstream
- * `oneko` coats. See `documentation/ABOUT.md` for full artwork credits.
+ * Local asset loader for all 26 bundled 256×128 (8×4 grid of 32×32) pixel-art
+ * cat sprite sheets: our custom Oyen orange tabby default coat, Rosé Pine coat,
+ * plus the 24 upstream `oneko` coats. See `documentation/ABOUT.md` for full artwork credits.
  */
 import { DEFAULT_PET_SKIN } from "./petConfig";
 

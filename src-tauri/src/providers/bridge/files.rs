@@ -27,7 +27,7 @@ pub enum UploadError {
     Io(String),
 }
 
-/// Default dedicated folder: `Downloads\MyIsland Bridge`.
+/// Default dedicated folder: `Downloads\OyeNotch Bridge`.
 pub fn default_download_dir() -> PathBuf {
     #[cfg(windows)]
     {
@@ -43,13 +43,13 @@ pub fn default_download_dir() -> PathBuf {
                 })
         };
         if let Some(downloads) = known {
-            return downloads.join("MyIsland Bridge");
+            return downloads.join("OyeNotch Bridge");
         }
     }
     if let Ok(home) = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")) {
-        return PathBuf::from(home).join("Downloads").join("MyIsland Bridge");
+        return PathBuf::from(home).join("Downloads").join("OyeNotch Bridge");
     }
-    std::env::temp_dir().join("MyIsland Bridge")
+    std::env::temp_dir().join("OyeNotch Bridge")
 }
 
 /// Strictly sanitizes an untrusted client filename into a safe single-component Windows filename.

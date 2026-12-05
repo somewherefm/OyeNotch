@@ -69,6 +69,7 @@ pub fn run() {
         )
         .setup(|app| {
             let handle = app.handle().clone();
+            settings::migrate_legacy_app_data(&handle);
             app.manage(settings::Settings::load(&handle));
             app.manage(plugins::Plugins::load(&handle));
 

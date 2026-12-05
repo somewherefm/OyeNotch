@@ -1004,39 +1004,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
-name = "dynamic-island"
-version = "0.5.3"
-dependencies = [
- "base64 0.23.1",
- "chrono",
- "chrono-tz",
- "drag",
- "getrandom 0.4.3",
- "json5",
- "log",
- "png 0.17.16",
- "rrule",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tiny_http",
- "ureq",
- "url",
- "webview2-com",
- "windows 0.62.2",
- "windows-collections",
- "windows-core 0.62.2",
- "windows-numerics",
- "zip",
-]
-
-[[package]]
 name = "embed-resource"
 version = "3.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2791,6 +2758,39 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "oyenotch"
+version = "1.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "chrono",
+ "chrono-tz",
+ "drag",
+ "getrandom 0.4.3",
+ "json5",
+ "log",
+ "png 0.17.16",
+ "rrule",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tiny_http",
+ "ureq",
+ "url",
+ "webview2-com",
+ "windows 0.62.2",
+ "windows-collections",
+ "windows-core 0.62.2",
+ "windows-numerics",
+ "zip",
 ]
 
 [[package]]

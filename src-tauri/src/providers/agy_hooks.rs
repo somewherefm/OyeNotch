@@ -58,8 +58,8 @@ impl ApprovalDecision {
 
     pub fn to_hook_json(self) -> Value {
         match self {
-            Self::Allow => json!({ "decision": "allow", "reason": "Approved in MyIsland" }),
-            Self::Deny => json!({ "decision": "deny", "reason": "Denied in MyIsland" }),
+            Self::Allow => json!({ "decision": "allow", "reason": "Approved in OyeNotch" }),
+            Self::Deny => json!({ "decision": "deny", "reason": "Denied in OyeNotch" }),
             Self::Ask => json!({ "decision": "ask" }),
         }
     }
@@ -70,14 +70,14 @@ impl ApprovalDecision {
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "allow",
-                    "permissionDecisionReason": "Approved in MyIsland"
+                    "permissionDecisionReason": "Approved in OyeNotch"
                 }
             }),
             Self::Deny => json!({
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "deny",
-                    "permissionDecisionReason": "Denied in MyIsland"
+                    "permissionDecisionReason": "Denied in OyeNotch"
                 }
             }),
             Self::Ask => json!({}),
@@ -274,7 +274,7 @@ pub fn trigger_test_approval() -> String {
     let item = PendingApproval {
         id: id.clone(),
         conversation_id: "test-preview".into(),
-        project: "MyIsland".into(),
+        project: "OyeNotch".into(),
         cwd: None,
         tool_name: "run_command".into(),
         category: "command".into(),
@@ -1109,7 +1109,7 @@ mod tests {
         let approval = PendingApproval {
             id: id.clone(),
             conversation_id: "c1".into(),
-            project: "MyIsland".into(),
+            project: "OyeNotch".into(),
             cwd: None,
             tool_name: "run_command".into(),
             category: "command".into(),

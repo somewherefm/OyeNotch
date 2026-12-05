@@ -10,11 +10,11 @@ pub const IS_STORE: bool = cfg!(feature = "store");
 
 /// `AppExecutionAlias` in `msix/AppxManifest.xml`.
 #[cfg_attr(not(test), allow(dead_code))]
-const ALIAS: &str = "island-for-windows.exe";
+const ALIAS: &str = "oyenotch.exe";
 /// `TaskId` of the `desktop:StartupTask` in `msix/AppxManifest.xml`.
 // Only `autostart.rs`'s Store implementation reads it.
 #[cfg_attr(not(feature = "store"), allow(dead_code))]
-pub const STARTUP_TASK_ID: &str = "IslandStartup";
+pub const STARTUP_TASK_ID: &str = "OyeNotchStartup";
 
 #[cfg(test)]
 mod tests {

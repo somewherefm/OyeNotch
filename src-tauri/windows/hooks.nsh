@@ -6,7 +6,7 @@
 ; app registers it again when notifications are turned back on.
 !macro DI_REMOVE_BROKEN_PACKAGE
   Push $0
-  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$p = Get-AppxPackage -Name DynamicIsland; if ($$p -and (-not $$p.InstallLocation -or -not (Test-Path (Join-Path $$p.InstallLocation 'AppxManifest.xml')))) { $$p | Remove-AppxPackage }"`
+  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$p = Get-AppxPackage -Name OyeNotch; if ($$p -and (-not $$p.InstallLocation -or -not (Test-Path (Join-Path $$p.InstallLocation 'AppxManifest.xml')))) { $$p | Remove-AppxPackage }"`
   Pop $0
   Pop $0
 !macroend

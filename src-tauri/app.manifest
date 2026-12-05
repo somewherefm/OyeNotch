@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="1.0.0.0" name="DynamicIsland.app" />
+  <assemblyIdentity version="1.0.0.0" name="OyeNotch.app" />
   <!--
     Links the exe to the sparse package registered for Windows notifications
     (src/providers/notifications/package.rs). Windows ignores it until that
     package is registered. Must match its Name, Publisher and Application Id.
   -->
-  <msix xmlns="urn:schemas-microsoft-com:msix.v1" publisher="CN=DynamicIsland" packageName="DynamicIsland" applicationId="DynamicIsland" />
+  <msix xmlns="urn:schemas-microsoft-com:msix.v1" publisher="CN=OyeNotch" packageName="OyeNotch" applicationId="OyeNotch" />
   <!-- Same as Tauri's default manifest: Common Controls v6. -->
   <dependency>
     <dependentAssembly>

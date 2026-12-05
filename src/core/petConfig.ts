@@ -75,6 +75,7 @@ export const PET_POSES = {
 export type PetPose = keyof typeof PET_POSES;
 
 export const PET_SKINS: readonly PetSkin[] = [
+	{ id: "oyen", name: "Oyen", description: "Warm orange tabby fur, cream paws, foam Zz and gold sparks" },
 	{ id: "rosepine", name: "Rosé Pine", description: "Iris fur, warm rose paws, foam Zz and gold sparks" },
 	{ id: "classic", name: "Classic", description: "The little cat that started it all" },
 	{ id: "black", name: "Black", description: "A tiny midnight shadow" },
@@ -102,7 +103,7 @@ export const PET_SKINS: readonly PetSkin[] = [
 	{ id: "midnight-blue", name: "Midnight Blue", description: "Navy fur with a silver lining" },
 ] as const;
 
-export const DEFAULT_PET_SKIN = "rosepine";
+export const DEFAULT_PET_SKIN = "oyen";
 
 export const petSettings = {
 	enabled: {
