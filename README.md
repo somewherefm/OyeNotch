@@ -14,11 +14,9 @@ Live AI coding agents · Developer Cockpit · LAN Phone Bridge · Drag-to-Notch 
 [![Theme](https://img.shields.io/badge/Theme-Ros%C3%A9%20Pine-ebbcba?style=flat-square)](https://rosepinetheme.com)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-eb6f92?style=flat-square)](./LICENSE)
 
-<!-- Once you record your demo video/GIF, drop it in docs/demo.gif or embed a GitHub release video URL here:
-<img src="docs/demo.gif" width="780" alt="OyeNotch demo" />
--->
-
 </div>
+
+https://github.com/user-attachments/assets/0a58ef6b-e260-4db6-b4de-da2b1b1bb2a0
 
 ---
 
