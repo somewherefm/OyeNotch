@@ -109,3 +109,21 @@ jobs:
           $zip = "OyeNotch_${version}_x64-portable.zip"
           Compress-Archive -Path $dir -DestinationPath $zip
           gh release upload "v$version" $zip --clobber
+
+      - name: SHA-256 checksums
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $files = @(
+            "src-tauri/target/release/bundle/nsis/OyeNotch_${version}_x64-setup.exe",
+            "src-tauri/target/release/bundle/msi/OyeNotch_${version}_x64_en-US.msi",
+            "OyeNotch_${version}_x64-portable.zip"
+          ) | Where-Object { Test-Path $_ }
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -Algorithm SHA256 $f).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path -Leaf $f)"
+          }
+          [System.IO.File]::WriteAllLines("$PWD/SHA256SUMS.txt", $lines, [System.Text.UTF8Encoding]::new($false))
+          gh release upload "v$version" SHA256SUMS.txt --clobber
