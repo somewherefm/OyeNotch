@@ -204,12 +204,15 @@ fn update_label(app: &AppHandle, version: &str) -> String {
     i18n::t(app, "tray.update").replace("{version}", version)
 }
 
-/// Register autostart the first time the installed app runs.
+/// Register autostart the first time the installed app runs, and repair any
+/// stale `HKCU\...\Run` path left behind by an earlier build or moved folder.
 pub fn enable_autostart_on_first_run(app: &AppHandle) {
     if cfg!(debug_assertions) {
-        return; // never register the dev binary
+        return; // never register or overwrite autostart from the dev binary
     }
-    if crate::portable::is_portable() {
+    let is_portable = crate::portable::is_portable();
+    let _ = crate::autostart::repair_stale_path(app, is_portable);
+    if is_portable {
         return; // may run from a removable drive; left to the user
     }
     let Ok(dir) = app.path().app_config_dir() else {

@@ -95,8 +95,8 @@ pub fn run() {
             window::spawn_hit_test(handle.clone());
             display::spawn_placement(handle.clone());
 
-            tray::setup(&handle)?;
             tray::enable_autostart_on_first_run(&handle);
+            tray::setup(&handle)?;
             updater::spawn(handle.clone());
             Ok(())
         })
