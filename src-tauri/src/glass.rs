@@ -135,8 +135,8 @@ impl GlassLevel {
     pub fn extra_blur(self) -> f32 {
         match self {
             GlassLevel::Subtle => 0.0,
-            GlassLevel::Moderate => 10.0,
-            GlassLevel::Strong => 24.0,
+            GlassLevel::Moderate => 14.0,
+            GlassLevel::Strong => 32.0,
         }
     }
 }

@@ -10,6 +10,7 @@ import { githubModule } from "./github";
 import { hydrationModule } from "./hydration";
 import { monitorModule } from "./monitor";
 import { musicModule } from "./music";
+import { notesModule } from "./notes";
 import { notificationsModule } from "./notifications";
 import { phoneBridgeModule } from "./phone-bridge";
 import { shelfModule } from "./shelf";
@@ -34,6 +35,7 @@ export const modules: IslandModule[] = [
 	phoneBridgeModule,
 	wallpaperModule,
 	weatherModule,
+	notesModule,
 	notificationsModule,
 	findModule,
 	shelfModule,

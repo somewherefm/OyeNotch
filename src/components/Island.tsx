@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { type CSSProperties, useCallback, useEffect, useMemo, useState } from "react";
-import { OPENED_GLASS_TINT, useAppearance } from "../core/appearance";
+import { openedGlassTint, useAppearance } from "../core/appearance";
 import { providerAction, useTauriEvent } from "../core/bridge";
 import { cn } from "../core/cn";
 import { gestureSettings } from "../core/gestures";
@@ -101,7 +101,7 @@ export function Island() {
 	const pet = usePetState(petPaused, petCanRoam);
 	const content = islandContent(ctl, look, v, pet);
 	const openedGlass = big && glassEnabled;
-	const earStyle = { "--ear-fill": openedGlass ? OPENED_GLASS_TINT : "var(--island)" } as CSSProperties;
+	const earStyle = { "--ear-fill": openedGlass ? openedGlassTint(look.glass) : "var(--island)" } as CSSProperties;
 	const shellRim = minimizedResting ? null : (
 		<Rim look={look} notch={!windows} earFade={Math.min(g.ear, Math.floor(g.height * 0.45))} />
 	);

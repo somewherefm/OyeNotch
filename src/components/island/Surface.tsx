@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, type Transition } from "motion/react";
 import type { ReactNode } from "react";
-import { type Appearance, OPENED_GLASS_TINT } from "../../core/appearance";
+import { type Appearance, openedGlassTint } from "../../core/appearance";
 import { cn } from "../../core/cn";
 import { GlassProbes } from "./GlassProbes";
 import { cornerRadius, type Geo } from "./geometry";
@@ -44,7 +44,7 @@ export function Surface({
 			initial={false}
 			animate={{
 				...cornerRadius(g, windows),
-				backgroundColor: openedGlass ? OPENED_GLASS_TINT : "#000000",
+				backgroundColor: openedGlass ? openedGlassTint(look.glass) : "#000000",
 			}}
 			transition={transition}
 		>

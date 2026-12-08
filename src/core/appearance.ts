@@ -22,8 +22,23 @@ export interface BorderPreset {
 	colors: string[];
 }
 
+/**
+ * Rosé Pine surface tint alpha per frosted-glass intensity level:
+ * - `subtle` (25% glass): 0.75 tint alpha
+ * - `moderate` (50% glass): 0.50 tint alpha
+ * - `strong` (75% glass): 0.25 tint alpha
+ */
+export const GLASS_TINT_ALPHA: Record<Exclude<GlassLevel, "off">, number> = {
+	subtle: 0.75,
+	moderate: 0.5,
+	strong: 0.25,
+};
+
 /** Rosé Pine base tint applied to the island surface ONLY when opened with glass enabled. */
-export const OPENED_GLASS_TINT = "rgba(25, 23, 36, 0.65)";
+export function openedGlassTint(level: GlassLevel): string {
+	if (level === "off") return "#000000";
+	return `rgba(25, 23, 36, ${GLASS_TINT_ALPHA[level]})`;
+}
 
 /** "none" is the classic, barely-there hairline. */
 export const BORDER_PRESETS: BorderPreset[] = [
