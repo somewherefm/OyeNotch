@@ -8,6 +8,7 @@
 //! password managers mark as private is never read, and nothing is read while
 //! the module is off.
 
+pub mod eyedropper;
 pub mod image;
 mod os;
 
@@ -71,6 +72,8 @@ struct ItemView {
     copied_at: u64,
     /// Copied again from the island itself: no "copied" pill for it.
     quiet: bool,
+    /// Session-only pin (kept in memory; protected from history eviction).
+    pinned: bool,
 }
 
 enum Content {
@@ -98,13 +101,15 @@ struct Ctx {
 
 impl Ctx {
     fn publish(&self) {
-        let items = self
+        let mut items: Vec<ItemView> = self
             .entries
             .lock()
             .unwrap()
             .iter()
             .map(|e| e.view.clone())
             .collect();
+        // Pinned items stay at the top while preserving relative recency within each group.
+        items.sort_by_key(|item| !item.pinned);
         self.hub.publish(ID, &State { items });
     }
 
@@ -117,12 +122,40 @@ impl Ctx {
             .unwrap_or(true)
     }
 
-    /// Forgets everything. True if there was something.
+    /// Forgets unpinned items (or everything if only pinned items remain). True if anything was removed.
     fn clear(&self) -> bool {
         let mut entries = self.entries.lock().unwrap();
-        let had = !entries.is_empty();
-        entries.drain(..).for_each(delete_file);
-        had
+        if entries.is_empty() {
+            return false;
+        }
+        let has_unpinned = entries.iter().any(|e| !e.view.pinned);
+        if has_unpinned {
+            let mut kept = Vec::with_capacity(entries.len());
+            for e in entries.drain(..) {
+                if e.view.pinned {
+                    kept.push(e);
+                } else {
+                    delete_file(e);
+                }
+            }
+            *entries = kept;
+        } else {
+            entries.drain(..).for_each(delete_file);
+        }
+        true
+    }
+
+    fn toggle_pin(&self, id: u64) -> Result<bool, String> {
+        let mut entries = self.entries.lock().unwrap();
+        let entry = entries
+            .iter_mut()
+            .find(|e| e.view.id == id)
+            .ok_or_else(|| "no such item".to_string())?;
+        entry.view.pinned = !entry.view.pinned;
+        let pinned = entry.view.pinned;
+        drop(entries);
+        self.publish();
+        Ok(pinned)
     }
 
     fn add(&self, copied: Copied, quiet: bool) {
@@ -160,11 +193,18 @@ impl Ctx {
         let mut entries = self.entries.lock().unwrap();
         entries.insert(0, entry);
         let mut pictures = 0;
+        let mut unpinned_kept = 0;
         let mut kept = Vec::with_capacity(entries.len());
-        for (i, e) in entries.drain(..).enumerate() {
+        for e in entries.drain(..) {
             let is_picture = matches!(e.content, Content::Picture { .. });
+            if e.view.pinned {
+                pictures += is_picture as usize;
+                kept.push(e);
+                continue;
+            }
             pictures += is_picture as usize;
-            if i < MAX_ITEMS && (!is_picture || pictures <= MAX_PICTURES) {
+            if unpinned_kept < MAX_ITEMS && (!is_picture || pictures <= MAX_PICTURES) {
+                unpinned_kept += 1;
                 kept.push(e);
             } else {
                 delete_file(e);
@@ -190,6 +230,7 @@ impl Ctx {
             source: copied.source,
             copied_at: 0,
             quiet: false,
+            pinned: false,
         };
         let content = match copied.clip {
             Clip::Text(text) => {
@@ -525,10 +566,37 @@ impl Provider for ClipboardProvider {
         };
         match action {
             "copy" => ctx.copy(id()?)?,
+            "pin" => return Ok(Value::Bool(ctx.toggle_pin(id()?)?)),
             "remove" => ctx.remove(id()?),
             "clear" => {
                 ctx.clear();
                 ctx.publish();
+            }
+            "writeText" => {
+                let text = payload
+                    .as_str()
+                    .ok_or_else(|| "missing text payload".to_string())?;
+                write_text(ctx.hub.app(), text)?;
+            }
+            "pickColor" => {
+                if let Some((r, g, b)) = eyedropper::pick_color()? {
+                    let rgb = eyedropper::format_rgb(r, g, b);
+                    let hex = eyedropper::format_hex(r, g, b);
+                    write_text(ctx.hub.app(), &rgb)?;
+                    return Ok(serde_json::json!({ "rgb": rgb, "hex": hex }));
+                }
+                return Ok(Value::Null);
+            }
+            "openUrl" => {
+                let url = payload
+                    .as_str()
+                    .ok_or_else(|| "missing url payload".to_string())?
+                    .trim();
+                let lower = url.to_ascii_lowercase();
+                if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+                    return Err("only http/https URLs are allowed".into());
+                }
+                crate::settings::open_url(url);
             }
             // Drag a picture or files out to any app.
             "drag" => crate::providers::shelf::start_drag(ctx.hub.app(), ctx.paths(id()?)?),

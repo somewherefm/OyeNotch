@@ -3,7 +3,7 @@ import { SectionLabel } from "../../../components/ui/text";
 import { providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
 import { useLocale, useT } from "../../../core/i18n";
-import { levelColor, MONITOR_PROVIDER, type MonitorState, NETWORK_BLUE } from "../types";
+import { DISK_GOLD, levelColor, MONITOR_PROVIDER, type MonitorState, NETWORK_BLUE, tempColor } from "../types";
 import { Sparkline } from "./Sparkline";
 
 const GIB = 1024 ** 3;
@@ -24,7 +24,7 @@ export function formatRate(bytesPerSec: number, locale: string) {
 	return `${new Intl.NumberFormat(locale, { maximumFractionDigits: v >= 100 || u === 0 ? 0 : 1 }).format(v)} ${units[u]}`;
 }
 
-/** CPU, memory, GPU and network, each with its last minute. */
+/** CPU, memory, GPU (with VRAM), disk I/O and network, each with its last minute. */
 export function MonitorPanel({ state }: { state: MonitorState | undefined }) {
 	const t = useT();
 	const locale = useLocale();
@@ -41,11 +41,24 @@ export function MonitorPanel({ state }: { state: MonitorState | undefined }) {
 
 	const memory = state.memoryUsed != null && state.memoryTotal ? (state.memoryUsed / state.memoryTotal) * 100 : null;
 	const percent = (v: number | null) => (v == null ? "—" : `${Math.round(v)}%`);
+	const gpuDetail =
+		state.gpu == null
+			? t("monitor.unavailable")
+			: state.gpuMemoryUsed != null && state.gpuMemoryUsed > 0
+				? t("monitor.vram", { used: formatGb(state.gpuMemoryUsed, locale) })
+				: "";
 
 	return (
-		<div className="grid h-full grid-cols-4 gap-2">
+		<div className="grid h-full grid-cols-5 gap-2">
 			<Tile
 				label={t("monitor.cpu")}
+				badge={
+					state.tempC != null ? (
+						<span className="text-[10.5px] font-bold tabular-nums" style={{ color: tempColor(state.tempC) }}>
+							{Math.round(state.tempC)}°C
+						</span>
+					) : undefined
+				}
 				value={percent(state.cpu)}
 				detail={t("monitor.threads", { n: state.cores })}
 				color={levelColor(state.cpu ?? 0)}
@@ -68,9 +81,17 @@ export function MonitorPanel({ state }: { state: MonitorState | undefined }) {
 			<Tile
 				label={t("monitor.gpu")}
 				value={percent(state.gpu)}
-				detail={state.gpu == null ? t("monitor.unavailable") : ""}
+				detail={gpuDetail}
 				color={levelColor(state.gpu ?? 0)}
 				chart={<Sparkline values={state.history.gpu} color={levelColor(state.gpu ?? 0)} max={100} />}
+			/>
+			<Tile
+				label={t("monitor.disk")}
+				value={`R ${formatRate(state.diskRead ?? 0, locale)}`}
+				detail={`W ${formatRate(state.diskWrite ?? 0, locale)}`}
+				color={DISK_GOLD}
+				small
+				chart={<Sparkline values={state.history.disk ?? []} color={DISK_GOLD} />}
 			/>
 			<Tile
 				label={t("monitor.network")}
@@ -86,6 +107,7 @@ export function MonitorPanel({ state }: { state: MonitorState | undefined }) {
 
 function Tile({
 	label,
+	badge,
 	value,
 	detail,
 	color,
@@ -93,6 +115,7 @@ function Tile({
 	small,
 }: {
 	label: string;
+	badge?: ReactNode;
 	value: string;
 	detail: string;
 	color: string;
@@ -101,17 +124,20 @@ function Tile({
 }) {
 	return (
 		<div className="flex min-w-0 flex-col rounded-[14px] bg-card px-2.5 pt-2 pb-1.5">
-			<SectionLabel size="sm">{label}</SectionLabel>
+			<div className="flex items-center justify-between gap-1">
+				<SectionLabel size="sm">{label}</SectionLabel>
+				{badge}
+			</div>
 			<span
 				className={cn(
-					"mt-0.5 text-[22px]/[1.15] font-bold whitespace-nowrap tabular-nums",
-					small && "text-[15px]/[1.6]",
+					"mt-0.5 text-[21px]/[1.15] font-bold whitespace-nowrap tabular-nums",
+					small && "text-[13.5px]/[1.75]",
 				)}
 				style={{ color }}
 			>
 				{value}
 			</span>
-			<span className="truncate text-[11px] text-text-dim tabular-nums">{detail || " "}</span>
+			<span className="truncate text-[10.5px] text-text-dim tabular-nums">{detail || " "}</span>
 			{chart}
 		</div>
 	);

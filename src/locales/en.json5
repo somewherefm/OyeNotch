@@ -747,6 +747,29 @@
     },
     open: "Open",
     remove: "Remove",
+    pin: "Pin for this session",
+    unpin: "Unpin",
+    copyHex: "Copy HEX",
+    copyRgb: "Copy RGB",
+    openLink: "Open link in browser",
+    formatJson: "Copy pretty JSON",
+    formattedJson: "Copied formatted JSON!",
+    dropper: {
+      label: "Dropper",
+      tooltip: "Pick any color on screen and copy its RGB code",
+      copied: "Copied {rgb}",
+    },
+    search: {
+      placeholder: "Filter clipboard…",
+      empty: "No matching items.",
+    },
+    filter: {
+      all: "All",
+      pinned: "Pinned",
+      links: "Links",
+      colors: "Colors",
+      images: "Images",
+    },
     // File name for a picture saved from the clipboard (a date follows)
     fileName: "Clipboard",
     privacy: "Text is only kept in memory and is gone when the island closes. What password managers copy is never read.",
@@ -788,7 +811,10 @@
     cpu: "CPU",
     memory: "Memory",
     gpu: "GPU",
+    disk: "Disk",
     network: "Network",
+    // {used}: GPU memory size like "1.4 GB"
+    vram: "{used} VRAM",
     // {used}, {total}: sizes like "9.8 GB"
     memoryDetail: "{used} of {total}",
     // {n}: logical processors
@@ -1417,6 +1443,32 @@
     clearAll: {
       label: "Clear all notes",
       action: "Clear all",
+    },
+  },
+  controlCenter: {
+    title: "Control Center",
+    desc: "Native quick controls for Brightness, Volume, Wi-Fi, Bluetooth, Keep Awake, Focus, Mute, Battery, and Thermal/Power mode.",
+    wifi: "Wi-Fi",
+    bluetooth: "Bluetooth",
+    quietMode: "Focus",
+    keepAwake: "Keep Awake",
+    mute: "Mute",
+    muted: "Muted",
+    soundOn: "Sound on",
+    pluggedIn: "Plugged in",
+    onBattery: "On battery",
+    acPower: "AC power",
+    on: "On",
+    off: "Off",
+    unavailable: "Unavailable",
+    brightness: "Brightness",
+    sound: "Sound",
+    power: {
+      label: "Thermal & Fan Mode",
+      settings: "Power",
+      quiet: "Quiet",
+      balanced: "Balanced",
+      performance: "Performance",
     },
   },
 }

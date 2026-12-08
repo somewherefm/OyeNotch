@@ -64,11 +64,18 @@ struct Sample {
     /// Percent.
     cpu: Option<f32>,
     gpu: Option<f32>,
+    /// Bytes used on the active GPU adapter (dedicated + shared).
+    gpu_memory_used: Option<u64>,
     /// Bytes used, total.
     memory: Option<(u64, u64)>,
     /// Bytes per second.
     down: Option<f64>,
     up: Option<f64>,
+    /// Physical disk bytes per second.
+    disk_read: Option<f64>,
+    disk_write: Option<f64>,
+    /// Hottest valid ACPI thermal zone reading in °C.
+    temp_c: Option<f32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
@@ -79,6 +86,7 @@ struct History {
     gpu: Vec<f32>,
     down: Vec<f64>,
     up: Vec<f64>,
+    disk: Vec<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
@@ -86,10 +94,14 @@ struct History {
 struct MonitorState {
     cpu: Option<f32>,
     gpu: Option<f32>,
+    gpu_memory_used: Option<u64>,
     memory_used: Option<u64>,
     memory_total: Option<u64>,
     down: Option<f64>,
     up: Option<f64>,
+    disk_read: Option<f64>,
+    disk_write: Option<f64>,
+    temp_c: Option<f32>,
     /// Oldest first, one value per second.
     history: History,
     cores: usize,
@@ -99,8 +111,14 @@ struct Sampler {
     query: Query,
     cpu: Option<Counter>,
     gpu: Option<Counter>,
+    gpu_dedicated: Option<Counter>,
+    gpu_shared: Option<Counter>,
     down: Option<Counter>,
     up: Option<Counter>,
+    disk_read: Option<Counter>,
+    disk_write: Option<Counter>,
+    thermal_hi: Option<Counter>,
+    thermal_std: Option<Counter>,
 }
 
 impl Sampler {
@@ -111,34 +129,79 @@ impl Sampler {
             .add(r"\Processor Information(_Total)\% Processor Utility")
             .or_else(|| query.add(r"\Processor(_Total)\% Processor Time"));
         let gpu = query.add(r"\GPU Engine(*)\Utilization Percentage");
+        let gpu_dedicated = query.add(r"\GPU Adapter Memory(*)\Dedicated Usage");
+        let gpu_shared = query.add(r"\GPU Adapter Memory(*)\Shared Usage");
         let down = query.add(r"\Network Interface(*)\Bytes Received/sec");
         let up = query.add(r"\Network Interface(*)\Bytes Sent/sec");
+        let disk_read = query.add(r"\PhysicalDisk(_Total)\Disk Read Bytes/sec");
+        let disk_write = query.add(r"\PhysicalDisk(_Total)\Disk Write Bytes/sec");
+        let thermal_hi = query.add(r"\Thermal Zone Information(*)\High Precision Temperature");
+        let thermal_std = query.add(r"\Thermal Zone Information(*)\Temperature");
         query.collect();
         Some(Sampler {
             query,
             cpu,
             gpu,
+            gpu_dedicated,
+            gpu_shared,
             down,
             up,
+            disk_read,
+            disk_write,
+            thermal_hi,
+            thermal_std,
         })
     }
 
     fn sample(&self) -> Sample {
         self.query.collect();
+        let gpu_reading = self.gpu.as_ref().and_then(|c| gpu_usage(&c.values()));
+        let gpu_luid = gpu_reading.as_ref().and_then(|(_, luid)| luid.as_deref());
+        let dedicated = self
+            .gpu_dedicated
+            .as_ref()
+            .map(Counter::values)
+            .unwrap_or_default();
+        let shared = self
+            .gpu_shared
+            .as_ref()
+            .map(Counter::values)
+            .unwrap_or_default();
+        let hi_temps = self
+            .thermal_hi
+            .as_ref()
+            .map(Counter::values)
+            .unwrap_or_default();
+        let std_temps = if hi_temps.is_empty() {
+            self.thermal_std
+                .as_ref()
+                .map(Counter::values)
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         Sample {
             cpu: self
                 .cpu
                 .as_ref()
                 .and_then(Counter::value)
                 .map(|v| round(v.clamp(0.0, 100.0))),
-            gpu: self
-                .gpu
-                .as_ref()
-                .and_then(|c| gpu_usage(&c.values()))
-                .map(round),
+            gpu: gpu_reading.as_ref().map(|(pct, _)| round(*pct)),
+            gpu_memory_used: gpu_memory_bytes(&dedicated, &shared, gpu_luid),
             memory: memory(),
             down: self.down.as_ref().map(|c| network_total(&c.values())),
             up: self.up.as_ref().map(|c| network_total(&c.values())),
+            disk_read: self
+                .disk_read
+                .as_ref()
+                .and_then(Counter::value)
+                .map(|v| v.max(0.0)),
+            disk_write: self
+                .disk_write
+                .as_ref()
+                .and_then(Counter::value)
+                .map(|v| v.max(0.0)),
+            temp_c: thermal_celsius(&hi_temps, &std_temps),
         }
     }
 }
@@ -159,9 +222,22 @@ fn memory() -> Option<(u64, u64)> {
     ))
 }
 
+/// Extracts the adapter LUID key (`luid_0x..._0x...`) from a PDH GPU instance.
+fn extract_luid(name: &str) -> Option<&str> {
+    let start = name.find("luid_")?;
+    let rest = &name[start..];
+    let mut parts = rest.split('_');
+    let p0 = parts.next()?; // "luid"
+    let p1 = parts.next()?; // "0x00000000"
+    let p2 = parts.next()?; // "0x0000f123"
+    let len = p0.len() + 1 + p1.len() + 1 + p2.len();
+    rest.get(..len)
+}
+
 /// Like Task Manager: each engine (3D, copy, video…) sums its processes'
-/// share, and the GPU is as busy as its busiest engine.
-fn gpu_usage(instances: &[(String, f64)]) -> Option<f64> {
+/// share, and the GPU is as busy as its busiest engine. Also returns that
+/// busiest engine's adapter LUID so VRAM matches the active adapter.
+fn gpu_usage(instances: &[(String, f64)]) -> Option<(f64, Option<String>)> {
     if instances.is_empty() {
         return None;
     }
@@ -173,7 +249,57 @@ fn gpu_usage(instances: &[(String, f64)]) -> Option<f64> {
             .map_or(name.as_str(), |(_, rest)| rest);
         *engines.entry(engine).or_default() += value;
     }
-    Some(engines.into_values().fold(0.0, f64::max).min(100.0))
+    let (busiest_engine, busiest_val) = engines
+        .into_iter()
+        .max_by(|a, b| a.1.total_cmp(&b.1))?;
+    let luid = extract_luid(&format!("luid_{busiest_engine}")).map(str::to_string);
+    Some((busiest_val.min(100.0), luid))
+}
+
+/// Per-LUID GPU memory usage (Dedicated + Shared) so AMD integrated GPUs
+/// (whose allocations live primarily in Shared memory) report accurate totals.
+fn gpu_memory_bytes(
+    dedicated: &[(String, f64)],
+    shared: &[(String, f64)],
+    active_luid: Option<&str>,
+) -> Option<u64> {
+    let mut per_luid: HashMap<String, f64> = HashMap::new();
+    for (name, val) in dedicated.iter().chain(shared.iter()) {
+        if !val.is_finite() || *val < 0.0 {
+            continue;
+        }
+        let key = extract_luid(name).unwrap_or(name.as_str()).to_string();
+        *per_luid.entry(key).or_default() += *val;
+    }
+    if per_luid.is_empty() {
+        return None;
+    }
+    let bytes = active_luid
+        .and_then(|luid| per_luid.get(luid).copied())
+        .or_else(|| per_luid.values().copied().reduce(f64::max))?;
+    Some(bytes.round().max(0.0) as u64)
+}
+
+/// Converts PDH ACPI Thermal Zone readings (tenths of Kelvin or Kelvin) to °C
+/// and returns the hottest valid sensor in `[10.0, 120.0]`.
+fn thermal_celsius(hi: &[(String, f64)], std: &[(String, f64)]) -> Option<f32> {
+    let parse = |entries: &[(String, f64)]| -> Option<f32> {
+        entries
+            .iter()
+            .filter_map(|(_, raw)| {
+                if !raw.is_finite() || *raw <= 0.0 {
+                    return None;
+                }
+                let c = if *raw > 1000.0 {
+                    (*raw / 10.0) - 273.15
+                } else {
+                    *raw - 273.15
+                };
+                (10.0..=120.0).contains(&c).then_some(round(c))
+            })
+            .reduce(f32::max)
+    };
+    parse(hi).or_else(|| parse(std))
 }
 
 fn network_total(instances: &[(String, f64)]) -> f64 {
@@ -361,10 +487,14 @@ fn snapshot(history: &VecDeque<Sample>, cores: usize) -> MonitorState {
     MonitorState {
         cpu: last.cpu,
         gpu: last.gpu,
+        gpu_memory_used: last.gpu_memory_used,
         memory_used: last.memory.map(|m| m.0),
         memory_total: last.memory.map(|m| m.1),
         down: last.down,
         up: last.up,
+        disk_read: last.disk_read,
+        disk_write: last.disk_write,
+        temp_c: last.temp_c,
         history: History {
             cpu: history.iter().map(|s| s.cpu.unwrap_or(0.0)).collect(),
             memory: history
@@ -374,6 +504,10 @@ fn snapshot(history: &VecDeque<Sample>, cores: usize) -> MonitorState {
             gpu: history.iter().map(|s| s.gpu.unwrap_or(0.0)).collect(),
             down: history.iter().map(|s| s.down.unwrap_or(0.0)).collect(),
             up: history.iter().map(|s| s.up.unwrap_or(0.0)).collect(),
+            disk: history
+                .iter()
+                .map(|s| s.disk_read.unwrap_or(0.0) + s.disk_write.unwrap_or(0.0))
+                .collect(),
         },
         cores,
     }
@@ -488,15 +622,46 @@ mod tests {
             ("pid_22_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 25.0),
             ("pid_10_luid_0x0_0x1_phys_0_eng_3_engtype_VideoDecode", 40.0),
         ]);
-        assert_eq!(gpu_usage(&engines), Some(55.0));
+        assert_eq!(gpu_usage(&engines), Some((55.0, Some("luid_0x0_0x1".into()))));
         assert_eq!(gpu_usage(&[]), None);
         assert_eq!(
             gpu_usage(&named(&[
-                ("pid_1_luid_a_eng_0", 70.0),
-                ("pid_2_luid_a_eng_0", 60.0)
+                ("pid_1_luid_0x0_0xa_eng_0", 70.0),
+                ("pid_2_luid_0x0_0xa_eng_0", 60.0)
             ])),
-            Some(100.0)
+            Some((100.0, Some("luid_0x0_0xa".into())))
         );
+    }
+
+    #[test]
+    fn gpu_memory_combines_dedicated_and_shared_per_luid() {
+        let dedicated = named(&[
+            ("luid_0x0_0x1_phys_0", 512.0 * 1024.0 * 1024.0),
+            ("luid_0x0_0x2_phys_0", 2048.0 * 1024.0 * 1024.0),
+        ]);
+        let shared = named(&[
+            ("luid_0x0_0x1_phys_0", 1024.0 * 1024.0 * 1024.0),
+            ("luid_0x0_0x2_phys_0", 256.0 * 1024.0 * 1024.0),
+        ]);
+        // Active AMD iGPU LUID 0x1 gets its own 512 MB dedicated + 1024 MB shared = 1.5 GB.
+        assert_eq!(
+            gpu_memory_bytes(&dedicated, &shared, Some("luid_0x0_0x1")),
+            Some(1536 * 1024 * 1024)
+        );
+        // Without active LUID, picks the adapter with highest combined memory.
+        assert_eq!(
+            gpu_memory_bytes(&dedicated, &shared, None),
+            Some(2304 * 1024 * 1024)
+        );
+    }
+
+    #[test]
+    fn thermal_parses_tenths_kelvin_and_filters_outliers() {
+        let hi = named(&[("\\_tz.thrm", 3572.0), ("\\_tz.bad", 0.0)]);
+        assert_eq!(thermal_celsius(&hi, &[]), Some(84.1));
+        let std = named(&[("\\_tz.std", 328.15)]);
+        assert_eq!(thermal_celsius(&[], &std), Some(55.0));
+        assert_eq!(thermal_celsius(&named(&[("\\_tz.hot", 9999.0)]), &[]), None);
     }
 
     #[test]

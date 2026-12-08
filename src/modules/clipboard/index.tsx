@@ -59,7 +59,6 @@ export const clipboardModule: IslandModule = {
 			// A 3 s flash: above music and a working/finished agent, under an agent
 			// waiting for permission and the system alerts (volume…).
 			priority: 75,
-			hidden: items.length === 0,
 			accent: CLIPBOARD_YELLOW,
 			icon: <ClipboardIcon size={14} color={CLIPBOARD_YELLOW} />,
 			compact: latest && {
@@ -68,7 +67,7 @@ export const clipboardModule: IslandModule = {
 				width: 340,
 			},
 			expanded: <ClipboardPanel state={state} hero={hero} />,
-			expandedSize: { width: 560, height: 46 + (hero ? 124 : 0) + rows * ROW },
+			expandedSize: { width: 580, height: 64 + (hero ? 124 : 0) + rows * ROW },
 			activityKey:
 				peekOnScreenshot && latest?.screenshot && !latest.quiet ? `shot:${latest.id}:${latest.copiedAt}` : undefined,
 		};

@@ -17,6 +17,7 @@ src-tauri/gen/
 .playwright-mcp/
 documentation/prompt.txt
 documentation/inspo/
+SESSION_HANDOFF.md
 
 # Built plugin packages (`island-plugin index`); published as release assets, not committed
 examples/plugins/packages/

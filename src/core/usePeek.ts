@@ -7,7 +7,7 @@ const PEEK_DURATION = 3800;
  * Briefly shows a module when it reports new activity (its `activityKey`
  * changes), or on demand with `peek`.
  */
-export function usePeek(entries: ModuleEntry[]) {
+export function usePeek(entries: ModuleEntry[], quiet = false) {
 	const [peekId, setPeekId] = useState<string | null>(null);
 	const timer = useRef<number | undefined>(undefined);
 
@@ -41,9 +41,9 @@ export function usePeek(entries: ModuleEntry[]) {
 			const seen = lastKeys.current.has(module.id);
 			const prev = lastKeys.current.get(module.id);
 			lastKeys.current.set(module.id, view.activityKey);
-			if (seen && view.activityKey && view.activityKey !== prev && !view.peekSticky) peek(module.id);
+			if (seen && view.activityKey && view.activityKey !== prev && !view.peekSticky && !quiet) peek(module.id);
 		}
-	}, [keySignature]);
+	}, [keySignature, quiet]);
 
 	return { peekId: stickyId ?? peekId, peek, endPeek };
 }

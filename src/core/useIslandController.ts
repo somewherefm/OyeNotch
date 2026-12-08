@@ -1,4 +1,5 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState, type WheelEvent } from "react";
+import { QUIET_MODE_KEY } from "../modules/control-center/types";
 import { command, isTauri, providerAction, useTauriEvent } from "./bridge";
 import { computeVolumeWheelDelta, gestureSettings, SCROLL_SUPPRESS_MS } from "./gestures";
 import { usePluginEntries, usePluginModules } from "./plugins/modules";
@@ -46,7 +47,8 @@ export function useIslandController(modules: IslandModule[]) {
 	const forcedId = entries.find((e) => e.view.forceExpanded)?.module.id ?? null;
 	const attentionId = forcedId ?? entries.find((e) => e.view.attention)?.module.id ?? null;
 	const tabMemory = useTabMemory(attentionId);
-	const { peekId, peek, endPeek } = usePeek(entries);
+	const quietMode = settings[QUIET_MODE_KEY] === true;
+	const { peekId, peek, endPeek } = usePeek(entries, quietMode);
 	const hover = useIslandHover({
 		// While a maximized window is open, require a click to open (still collapses on mouse-leave).
 		expandOnHover: openTrigger(settings) === "hover" && !maximized,

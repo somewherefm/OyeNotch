@@ -8,13 +8,14 @@ import { useSyncLocale } from "../core/i18n";
 import { type IslandApi, IslandContext } from "../core/island";
 import { usePetState } from "../core/petState";
 import { setIslandControls } from "../core/plugins/host";
-import { useSetting } from "../core/settings";
+import { useSetting, useSettings } from "../core/settings";
 import { useGlass } from "../core/useGlass";
 import { useHitRects } from "../core/useHitRects";
 import { useIslandController } from "../core/useIslandController";
 import { useIslandDrag } from "../core/useIslandDrag";
 import { modules } from "../modules";
 import { requestAskFocus } from "../modules/ask/store";
+import { QUIET_MODE_KEY } from "../modules/control-center/types";
 import { requestFindFocus } from "../modules/find/store";
 import { PetBubble } from "./DesktopPet";
 import { AmbientBubbles, SecondaryBubble } from "./island/Bubbles";
@@ -93,8 +94,9 @@ export function Island() {
 		return () => ctl.lockHover(false);
 	}, [quickMenuOpen, ctl.lockHover]);
 
+	const allSettings = useSettings();
 	const petPaused = hidden || swallowed || mode !== "idle" || minimized;
-	const quietContext = ctl.foreground.context === "quiet";
+	const quietContext = ctl.foreground.context === "quiet" || allSettings[QUIET_MODE_KEY] === true;
 	const hasContextMiniView = ctl.foreground.context === "dev" || ctl.foreground.context === "media";
 	const petCanRoam = !look.idleClock && !hasContextMiniView;
 	const { roamRangePx: petRoamRangePx } = sizeMetrics(look.size, windows);

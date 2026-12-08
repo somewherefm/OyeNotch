@@ -4,6 +4,7 @@ import { aiAgentsModule } from "./ai-agents";
 import { askModule } from "./ask";
 import { clipboardModule } from "./clipboard";
 import { clockModule } from "./clock";
+import { controlCenterModule } from "./control-center";
 import { devCockpitModule } from "./dev-cockpit";
 import { findModule } from "./find";
 import { githubModule } from "./github";
@@ -31,6 +32,7 @@ export const modules: IslandModule[] = [
 	clockModule,
 	musicModule,
 	monitorModule,
+	controlCenterModule,
 	devCockpitModule,
 	phoneBridgeModule,
 	wallpaperModule,
