@@ -47,8 +47,8 @@ export function agentsExpandedHeight(
 		leftCard += (hasStaleBadge ? 36 : 68) + 10;
 	}
 
-	// Right TOKENS TODAY card: base 176px, +18px when cacheWrite row is present.
-	const rightCard = snapshot.tokensToday && snapshot.tokensToday.cacheWrite > 0 ? 194 : 176;
+	// Right TOKENS TODAY + Session Context Watcher card: base 248px, +18px when cacheWrite row is present.
+	const rightCard = snapshot.tokensToday && snapshot.tokensToday.cacheWrite > 0 ? 266 : 248;
 	const agentCard = Math.max(leftCard, rightCard);
 
 	const approval = hasApproval ? APPROVAL_BLOCK_PX : 0;

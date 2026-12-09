@@ -87,6 +87,10 @@ struct CliSession {
     finished_at: Option<u64>,
     last_event_at: u64,
     model: Option<String>,
+    context_used: Option<u64>,
+    context_window: Option<u64>,
+    context_pct: Option<f64>,
+    context_compacted_at: Option<u64>,
     summary: Option<String>,
     prompt: Option<String>,
 }
@@ -137,7 +141,22 @@ fn default_cli_executable() -> PathBuf {
         .join("agy.exe")
 }
 
-/// Resolves `agy.exe`: user setting → running `agy` process → default install → `PATH`.
+/// Rejects in-place updater backups (e.g. `agy.exe.<ts>.old`) reported by
+/// `QueryFullProcessImageNameW` for a long-running process, preferring the live
+/// sibling `agy.exe` in the same folder when present.
+fn normalize_running_cli_exe(running: PathBuf) -> Option<PathBuf> {
+    let is_agy_exe = running
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("agy.exe"));
+    if is_agy_exe && running.is_file() {
+        return Some(running);
+    }
+    let sibling = running.parent()?.join("agy.exe");
+    sibling.is_file().then_some(sibling)
+}
+
+/// Resolves `agy.exe`: user setting → default install → `PATH` → running `agy` process.
 fn cli_executable(hub: &Hub) -> PathBuf {
     if let Some(custom) = hub
         .app()
@@ -151,9 +170,6 @@ fn cli_executable(hub: &Hub) -> PathBuf {
     {
         return custom;
     }
-    if let Some(running) = super::process::find_exe("agy") {
-        return running;
-    }
     let default = default_cli_executable();
     if default.is_file() {
         return default;
@@ -165,6 +181,9 @@ fn cli_executable(hub: &Hub) -> PathBuf {
                 return candidate;
             }
         }
+    }
+    if let Some(running) = super::process::find_exe("agy").and_then(normalize_running_cli_exe) {
+        return running;
     }
     default
 }
@@ -306,25 +325,36 @@ fn fetch_cli_quota(exe: &Path) -> Option<Vec<LimitItem>> {
     }
 
     let mut child = cmd.spawn().ok()?;
+    // Drain stdout on a reader thread while waiting so a >4 KiB payload can never
+    // fill Windows' anonymous pipe buffer and deadlock `try_wait()`.
+    let stdout_handle = child.stdout.take().map(|stdout| {
+        std::thread::spawn(move || {
+            let mut buf = String::new();
+            let _ = stdout.take(512 * 1024).read_to_string(&mut buf);
+            buf
+        })
+    });
+
     let started = Instant::now();
-    loop {
+    let succeeded = loop {
         match child.try_wait() {
-            Ok(Some(status)) if status.success() => break,
+            Ok(Some(status)) => break status.success(),
             Ok(None) if started.elapsed() < USAGE_CMD_TIMEOUT => {
                 std::thread::sleep(Duration::from_millis(120));
             }
-            Ok(Some(_)) => return None,
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return None;
+                break false;
             }
         }
-    }
+    };
 
-    let mut output = String::new();
-    if let Some(stdout) = child.stdout.take() {
-        let _ = stdout.take(512 * 1024).read_to_string(&mut output);
+    let output = stdout_handle
+        .and_then(|h| h.join().ok())
+        .unwrap_or_default();
+    if !succeeded {
+        return None;
     }
     let limits = parse_cli_usage_json(&output);
     (!limits.is_empty()).then_some(limits)
@@ -580,6 +610,10 @@ struct ParsedTranscript {
     finished_at: Option<u64>,
     last_event_at: u64,
     model: Option<String>,
+    context_used: Option<u64>,
+    context_window: Option<u64>,
+    context_pct: Option<f64>,
+    context_compacted_at: Option<u64>,
     activity: Option<CliActivity>,
     summary: Option<String>,
     prompt: Option<String>,
@@ -591,6 +625,9 @@ fn parse_transcript_lines(lines: &[String]) -> Option<ParsedTranscript> {
     let mut finished_at = None;
     let mut last_event_at = 0u64;
     let mut model = None;
+    let mut prev_context_used: Option<u64> = None;
+    let mut context_used: Option<u64> = None;
+    let mut context_compacted_at: Option<u64> = None;
     let mut activity = None;
     let mut summary = None;
     let mut prompt = None;
@@ -627,6 +664,17 @@ fn parse_transcript_lines(lines: &[String]) -> Option<ParsedTranscript> {
                 if let Some(m) = v["model"].as_str().filter(|s| !s.is_empty()) {
                     model = Some(m.to_string());
                 }
+                let turn_ctx = v["input_tokens"]
+                    .as_u64()
+                    .unwrap_or(0)
+                    .saturating_add(v["cache_read_tokens"].as_u64().unwrap_or(0));
+                if turn_ctx > 0 {
+                    if super::agy_hooks::is_compaction_drop(prev_context_used, turn_ctx) {
+                        context_compacted_at = created_at.or(Some(last_event_at));
+                    }
+                    prev_context_used = Some(turn_ctx);
+                    context_used = Some(turn_ctx);
+                }
                 let tools = v["tool_calls"].as_array();
                 let has_tools = tools.is_some_and(|t| !t.is_empty());
                 if has_tools {
@@ -648,15 +696,30 @@ fn parse_transcript_lines(lines: &[String]) -> Option<ParsedTranscript> {
                 turn_open = true;
                 finished_at = None;
             }
+            other if other.contains("COMPACT") => {
+                context_compacted_at = created_at.or(Some(last_event_at));
+            }
             _ => {}
         }
     }
+
+    let (context_window, context_pct) = match context_used {
+        Some(used) => {
+            let win = super::agy_hooks::infer_context_window(model.as_deref(), used);
+            (Some(win), super::agy_hooks::compute_context_pct(used, win))
+        }
+        None => (None, None),
+    };
 
     saw_any.then_some(ParsedTranscript {
         turn_started_at,
         finished_at,
         last_event_at,
         model,
+        context_used,
+        context_window,
+        context_pct,
+        context_compacted_at,
         activity,
         summary,
         prompt,
@@ -883,43 +946,62 @@ fn read_cli_snapshot(
         }
         let fresh_at = last_event_at.max(wal_mtime);
 
-        let (status, activity, turn_started_at, finished_at, summary, model, prompt) =
-            if let Some(p) = parsed {
-                let status = if p.turn_open {
-                    if running && now.saturating_sub(fresh_at) < CLI_WORKING_TIMEOUT_MS {
-                        "working"
-                    } else {
-                        "idle"
-                    }
-                } else if let Some(fin) = p.finished_at {
-                    if now.saturating_sub(fin) < CLI_DONE_WINDOW_MS {
-                        "done"
-                    } else {
-                        "idle"
-                    }
+        let (
+            status,
+            activity,
+            turn_started_at,
+            finished_at,
+            summary,
+            model,
+            prompt,
+            context_used,
+            context_window,
+            context_pct,
+            context_compacted_at,
+        ) = if let Some(p) = parsed {
+            let status = if p.turn_open {
+                if running && now.saturating_sub(fresh_at) < CLI_WORKING_TIMEOUT_MS {
+                    "working"
                 } else {
                     "idle"
-                };
-                (
-                    status,
-                    if status == "working" { p.activity } else { None },
-                    p.turn_started_at.or(Some(hist_ts).filter(|&t| t > 0)),
-                    p.finished_at,
-                    p.summary,
-                    p.model,
-                    hist.and_then(|h| h.prompt.clone()).or(p.prompt),
-                )
+                }
+            } else if let Some(fin) = p.finished_at {
+                if now.saturating_sub(fin) < CLI_DONE_WINDOW_MS {
+                    "done"
+                } else {
+                    "idle"
+                }
             } else {
-                (
-                    "idle",
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
-                    hist.and_then(|h| h.prompt.clone()),
-                )
+                "idle"
             };
+            (
+                status,
+                if status == "working" { p.activity } else { None },
+                p.turn_started_at.or(Some(hist_ts).filter(|&t| t > 0)),
+                p.finished_at,
+                p.summary,
+                p.model,
+                hist.and_then(|h| h.prompt.clone()).or(p.prompt),
+                p.context_used,
+                p.context_window,
+                p.context_pct,
+                p.context_compacted_at,
+            )
+        } else {
+            (
+                "idle",
+                None,
+                None,
+                None,
+                None,
+                None,
+                hist.and_then(|h| h.prompt.clone()),
+                None,
+                None,
+                None,
+                None,
+            )
+        };
 
         let cwd = hist.and_then(|h| h.workspace.clone());
         let project = cwd
@@ -937,6 +1019,10 @@ fn read_cli_snapshot(
             finished_at,
             last_event_at,
             model,
+            context_used,
+            context_window,
+            context_pct,
+            context_compacted_at,
             summary,
             prompt,
         });
@@ -1114,6 +1200,10 @@ impl AntigravityProvider {
                         finished_at: None,
                         last_event_at: approval.created_at,
                         model: cli.model.clone(),
+                        context_used: None,
+                        context_window: None,
+                        context_pct: None,
+                        context_compacted_at: None,
                         summary: Some(approval.preview.clone()),
                         prompt: None,
                     },
@@ -1513,6 +1603,62 @@ mod tests {
                 messages: 2,
             }
         );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn extracts_antigravity_context_and_compaction_drop() {
+        let lines = vec![
+            json!({
+                "type": "PLANNER_RESPONSE",
+                "status": "DONE",
+                "created_at": "2026-12-09T10:00:00Z",
+                "model": "gemini-4-neon-high",
+                "input_tokens": 10_000,
+                "cache_read_tokens": 840_000,
+                "output_tokens": 500
+            })
+            .to_string(),
+            json!({
+                "type": "PLANNER_RESPONSE",
+                "status": "DONE",
+                "created_at": "2026-12-09T10:02:00Z",
+                "model": "gemini-4-neon-high",
+                "input_tokens": 5_000,
+                "cache_read_tokens": 195_000,
+                "output_tokens": 300
+            })
+            .to_string(),
+        ];
+        let parsed = parse_transcript_lines(&lines).expect("parsed");
+        assert_eq!(parsed.context_used, Some(200_000));
+        assert_eq!(parsed.context_window, Some(1_000_000));
+        assert_eq!(parsed.context_pct, Some(20.0));
+        assert_eq!(
+            parsed.context_compacted_at,
+            parse_rfc3339_ms("2026-12-09T10:02:00Z")
+        );
+    }
+
+    #[test]
+    fn normalize_running_cli_exe_redirects_old_updater_backup_to_live_agy_exe() {
+        let dir = std::env::temp_dir().join(format!("oyenotch-agy-exe-{}", now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let live_exe = dir.join("agy.exe");
+        let renamed_old = dir.join("agy.exe.1796819987914707200.old");
+        std::fs::write(&live_exe, b"live").unwrap();
+        std::fs::write(&renamed_old, b"old").unwrap();
+
+        assert_eq!(
+            normalize_running_cli_exe(renamed_old.clone()),
+            Some(live_exe.clone())
+        );
+        assert_eq!(normalize_running_cli_exe(live_exe.clone()), Some(live_exe));
+
+        // When no live sibling `agy.exe` exists, do not try to run a `.old` backup.
+        let _ = std::fs::remove_file(dir.join("agy.exe"));
+        assert_eq!(normalize_running_cli_exe(renamed_old), None);
+
         let _ = std::fs::remove_dir_all(dir);
     }
 }

@@ -1552,5 +1552,19 @@
     calendarSyncError: "Calendar sync error",
     aboutSourceDesc: "somewherefm/OyeNotch · Based on HeyyCzer/windows-island",
     aboutLicenseDesc: "GNU GPL v3.0 · Upstream credits: HeyyCzer & oneko artists",
+    contextTitle: "Context",
+    contextEmpty: "No session context yet",
+    contextPin: "Pin session to context watcher",
+    contextUnpin: "Unpin session (follow active)",
+    contextAuto: "Auto",
+    contextCompacted: "Compacted",
+    contextHighPeekTitle: "Context {pct}% full",
+    contextHighPeekDesc: "{session} · {used} / {window} — consider compacting",
+  },
+  agentsContextWatcher: {
+    peekOnHighContext: {
+      label: "Warn when context reaches 85%",
+      desc: "Peek a warning in the notch when the watched AI session approaches its context window limit.",
+    },
   },
 }

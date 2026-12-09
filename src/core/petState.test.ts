@@ -195,6 +195,8 @@ describe("petState", () => {
 		expect(classifyAgentToolMood(0, { category: "editing", inProgress: true }, false)).toBe("typing");
 		expect(classifyAgentToolMood(0, { category: "command", inProgress: true }, false)).toBe("working");
 		expect(classifyAgentToolMood(0, { category: "reading", inProgress: false }, true)).toBe("working");
+		expect(classifyAgentToolMood(0, null, true, true)).toBe("shocked");
+		expect(classifyAgentToolMood(1, null, true, true)).toBe("alert");
 		expect(classifyAgentToolMood(0, null, false)).toBeNull();
 
 		// Pending approval alert takes priority over music and idle sleep.

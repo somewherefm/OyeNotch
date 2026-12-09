@@ -1460,5 +1460,19 @@
     calendarSyncError: "Erro na sincronização da agenda",
     aboutSourceDesc: "somewherefm/OyeNotch · Baseado em HeyyCzer/windows-island",
     aboutLicenseDesc: "GNU GPL v3.0 · Créditos upstream: HeyyCzer e artistas do oneko",
+    contextTitle: "Contexto",
+    contextEmpty: "Sem contexto de sessão",
+    contextPin: "Fixar sessão no monitor de contexto",
+    contextUnpin: "Desafixar sessão (seguir ativa)",
+    contextAuto: "Auto",
+    contextCompacted: "Compactado",
+    contextHighPeekTitle: "Contexto em {pct}%",
+    contextHighPeekDesc: "{session} · {used} / {window} — considere compactar",
+  },
+  agentsContextWatcher: {
+    peekOnHighContext: {
+      label: "Avisar quando o contexto chegar a 85%",
+      desc: "Mostra um aviso no notch quando a sessão monitorada se aproxima do limite de contexto.",
+    },
   },
 }

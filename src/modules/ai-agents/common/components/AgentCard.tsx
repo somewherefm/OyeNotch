@@ -1,17 +1,33 @@
+import { PinIcon, PinOffIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { SectionLabel } from "../../../../components/ui/text";
 import { command } from "../../../../core/bridge";
 import { cn } from "../../../../core/cn";
 import { useLocale, useT } from "../../../../core/i18n";
+import { contextSeverity, isRecentlyCompacted } from "../context";
 import { formatTokens } from "../format";
-import type { AgentDefinition, AgentSnapshot } from "../types";
+import type { AgentDefinition, AgentSession, AgentSnapshot } from "../types";
 import { LimitBar } from "./LimitBar";
 
 const LIMITS_REFRESH_MS = 2 * 60_000;
 
-/** Antigravity summary: Desktop plan quota on the left, today's CLI tokens on the right. */
-export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; snapshot: AgentSnapshot; now: number }) {
+/** Antigravity summary: Desktop plan quota on the left, today's CLI tokens + session context watcher on the right. */
+export function AgentCard({
+	agent,
+	snapshot,
+	now,
+	watchedSession,
+	pinned,
+	onUnpin,
+}: {
+	agent: AgentDefinition;
+	snapshot: AgentSnapshot;
+	now: number;
+	watchedSession?: AgentSession | null;
+	pinned?: boolean;
+	onUnpin?: () => void;
+}) {
 	const tr = useT();
 	const locale = useLocale();
 	const t = snapshot.tokensToday;
@@ -108,7 +124,106 @@ export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; sn
 						)}
 					</dl>
 				)}
+				<ContextWatcherBlock
+					session={watchedSession ?? null}
+					pinned={!!pinned}
+					onUnpin={onUnpin}
+					color={agent.color}
+					now={now}
+				/>
 			</div>
+		</div>
+	);
+}
+
+function ContextWatcherBlock({
+	session,
+	pinned,
+	onUnpin,
+	color,
+	now,
+}: {
+	session: AgentSession | null;
+	pinned: boolean;
+	onUnpin?: () => void;
+	color: string;
+	now: number;
+}) {
+	const tr = useT();
+	const pct = session?.contextPct ?? null;
+	const severity = pct != null ? contextSeverity(pct) : "normal";
+	const compacted = isRecentlyCompacted(session, now);
+	const fillClass = severity === "high" ? "bg-danger" : severity === "warn" ? "bg-warn" : "";
+	const textClass = severity === "high" ? "text-danger" : severity === "warn" ? "text-warn" : "text-text";
+
+	return (
+		<div className="mt-auto flex flex-col gap-1.5 border-t border-hairline pt-2.5">
+			<div className="flex min-w-0 items-center justify-between gap-1.5">
+				<div className="flex min-w-0 items-center gap-1.5">
+					<SectionLabel size="sm" className="shrink-0">
+						{tr("common.contextTitle")}
+					</SectionLabel>
+					{session && (
+						<span className="min-w-0 truncate text-[11px] font-semibold text-text-dim" title={session.title}>
+							· {session.title}
+						</span>
+					)}
+				</div>
+				{pinned && onUnpin ? (
+					<button
+						type="button"
+						className="grid size-5 shrink-0 cursor-pointer place-items-center rounded-md bg-[color-mix(in_srgb,var(--agent)_18%,transparent)] text-(--agent) transition-colors hover:bg-[color-mix(in_srgb,var(--agent)_28%,transparent)] focus-visible:outline-2 focus-visible:outline-accent"
+						title={tr("common.contextUnpin")}
+						aria-label={tr("common.contextUnpin")}
+						aria-pressed="true"
+						onClick={(e) => {
+							e.stopPropagation();
+							onUnpin();
+						}}
+					>
+						<PinOffIcon size={11} aria-hidden="true" />
+					</button>
+				) : session && pct != null ? (
+					<span
+						className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-text-dim"
+						title={tr("common.contextPin")}
+					>
+						<PinIcon size={9} className="opacity-65" aria-hidden="true" />
+						{tr("common.contextAuto")}
+					</span>
+				) : null}
+			</div>
+
+			{session && pct != null ? (
+				<>
+					<div className="h-1.5 overflow-hidden rounded-full bg-hairline">
+						<motion.div
+							className={cn("h-full rounded-full", fillClass)}
+							style={severity === "normal" ? { background: color } : undefined}
+							initial={false}
+							animate={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+							transition={{ type: "spring", stiffness: 220, damping: 28 }}
+						/>
+					</div>
+					<div className="flex items-center justify-between gap-1.5 text-[11px] tabular-nums">
+						<span className="min-w-0 truncate text-text-dim">
+							{session.contextUsed != null && session.contextWindow != null
+								? `${formatTokens(session.contextUsed)} / ${formatTokens(session.contextWindow)}`
+								: tr("agents.contextUsed")}
+						</span>
+						<div className="flex shrink-0 items-center gap-1.5">
+							{compacted && (
+								<span className="rounded-full bg-ok/16 px-1.5 py-px text-[10px] font-semibold text-ok">
+									{tr("common.contextCompacted")}
+								</span>
+							)}
+							<span className={cn("font-bold", textClass)}>{Math.round(pct)}%</span>
+						</div>
+					</div>
+				</>
+			) : (
+				<span className="text-[11px] text-text-dim">{tr("common.contextEmpty")}</span>
+			)}
 		</div>
 	);
 }

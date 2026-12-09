@@ -998,4 +998,14 @@ export type MessageKey =
 	| "common.calendarLoading"
 	| "common.calendarSyncError"
 	| "common.aboutSourceDesc"
-	| "common.aboutLicenseDesc";
+	| "common.aboutLicenseDesc"
+	| "common.contextTitle"
+	| "common.contextEmpty"
+	| "common.contextPin"
+	| "common.contextUnpin"
+	| "common.contextAuto"
+	| "common.contextCompacted"
+	| "common.contextHighPeekTitle"
+	| "common.contextHighPeekDesc"
+	| "agentsContextWatcher.peekOnHighContext.label"
+	| "agentsContextWatcher.peekOnHighContext.desc";

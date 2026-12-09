@@ -18,6 +18,12 @@ export const agentSettings = {
 		description: "agents.peekOnLimitsReset.desc",
 		default: true,
 	},
+	peekOnHighContext: {
+		key: "agents.peekOnHighContext",
+		label: "agentsContextWatcher.peekOnHighContext.label",
+		description: "agentsContextWatcher.peekOnHighContext.desc",
+		default: true,
+	},
 } satisfies Record<string, SettingDef>;
 
 export const providerSwitcherSettings = {

@@ -57,13 +57,14 @@ export interface ChoreoStep {
 
 export type PetHudReactionKind = "volume" | "mute" | "brightness";
 export type PetAlertKind = "shocked" | "angry";
-export type AgentPetMood = "alert" | "curious" | "typing" | "working";
+export type AgentPetMood = "alert" | "shocked" | "curious" | "typing" | "working";
 
-/** Maps live Antigravity hook telemetry & approvals into TwoCode-style pet reactions. */
+/** Maps live agent hook telemetry, pending approvals, and high-context warnings into TwoCode-style pet reactions. */
 export function classifyAgentToolMood(
 	pendingApprovals: number,
 	liveTool: { category: string; inProgress: boolean } | null | undefined,
 	sessionsWorking: boolean,
+	highContext = false,
 ): AgentPetMood | null {
 	if (pendingApprovals > 0) return "alert";
 	if (liveTool?.inProgress) {
@@ -71,6 +72,7 @@ export function classifyAgentToolMood(
 		if (liveTool.category === "editing") return "typing";
 		return "working";
 	}
+	if (highContext) return "shocked";
 	if (sessionsWorking) return "working";
 	return null;
 }
@@ -410,7 +412,15 @@ export function usePetState(paused: boolean, canRoam = true): PetLiveState {
 
 	const musicPlaying = !!(music?.available && music?.playing);
 	const agentWorking = !!ag?.sessions.some((s) => s.status === "working");
-	const agentMood = classifyAgentToolMood(ag?.pendingApprovals?.length ?? 0, ag?.liveTool, agentWorking);
+	const agentHighContext = !!ag?.sessions.some(
+		(s) => (s.contextPct ?? 0) >= 85 && (s.status === "working" || Date.now() - s.lastEventAt < 30 * 60_000),
+	);
+	const agentMood = classifyAgentToolMood(
+		ag?.pendingApprovals?.length ?? 0,
+		ag?.liveTool,
+		agentWorking,
+		agentHighContext,
+	);
 	const choreoPaused =
 		!active ||
 		typing ||

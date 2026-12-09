@@ -33,7 +33,10 @@ interface RawSession {
 	finishedAt: number | null;
 	lastEventAt: number;
 	model: string | null;
+	contextUsed?: number | null;
+	contextWindow?: number | null;
 	contextPct?: number | null;
+	contextCompactedAt?: number | null;
 	summary: string | null;
 	prompt: string | null;
 }
@@ -147,7 +150,10 @@ export function useActiveAgent(activeId: ActiveAgentProvider): {
 			finishedAt: s.finishedAt,
 			lastEventAt: s.lastEventAt,
 			model: s.model,
+			contextUsed: s.contextUsed,
+			contextWindow: s.contextWindow,
 			contextPct: s.contextPct,
+			contextCompactedAt: s.contextCompactedAt,
 			summary: s.summary,
 			prompt: s.prompt,
 			cwd: s.cwd,

@@ -26,6 +26,10 @@ interface MockSession {
 	finishedAt: number | null;
 	lastEventAt: number;
 	model: string | null;
+	contextUsed?: number | null;
+	contextWindow?: number | null;
+	contextPct?: number | null;
+	contextCompactedAt?: number | null;
 	summary: string | null;
 	prompt: string | null;
 }
@@ -33,14 +37,18 @@ interface MockSession {
 export const antigravitySessions: MockSession[] = [
 	{
 		id: "ag-1",
-		project: "MyIsland",
-		cwd: String.raw`C:\Users\me\projects\MyIsland`,
+		project: "OyeNotch",
+		cwd: String.raw`C:\Users\me\projects\OyeNotch`,
 		status: "working",
 		activity: { kind: "edit", arg: "AgentCard.tsx" },
 		turnStartedAt: now - 54_000,
 		finishedAt: null,
 		lastEventAt: now,
 		model: "gemini-4-neon-high",
+		contextUsed: 382_000,
+		contextWindow: 1_000_000,
+		contextPct: 38.2,
+		contextCompactedAt: null,
 		summary: null,
 		prompt: "Read Antigravity quota directly from agy CLI",
 	},
@@ -54,6 +62,10 @@ export const antigravitySessions: MockSession[] = [
 		finishedAt: now - 480_000,
 		lastEventAt: now - 480_000,
 		model: "gemini-4-neon-high",
+		contextUsed: 184_000,
+		contextWindow: 1_000_000,
+		contextPct: 18.4,
+		contextCompactedAt: now - 300_000,
 		summary: "Updated responsive grid and verified production build.",
 		prompt: "Fix mobile spacing on hero cards",
 	},
@@ -134,6 +146,10 @@ const claudeState = provider("claude", {
 			finishedAt: now - 60_000,
 			lastEventAt: now - 60_000,
 			model: "claude-sonnet-4-6",
+			contextUsed: 142_000,
+			contextWindow: 200_000,
+			contextPct: 71,
+			contextCompactedAt: null,
 			summary: "Refactored switcher settings and verified tests.",
 			prompt: "Add multi-agent provider switcher",
 		},
@@ -187,7 +203,10 @@ const codexState = provider("codex", {
 			finishedAt: now - 40_000,
 			lastEventAt: now - 40_000,
 			model: "gpt-5-codex",
+			contextUsed: 72_000,
+			contextWindow: 400_000,
 			contextPct: 18,
+			contextCompactedAt: null,
 			summary: "All tests passing.",
 			prompt: "Check rollout parser",
 		},
@@ -263,6 +282,33 @@ export const antigravity = defineMock({
 					limitsResetAt: Date.now(),
 				}));
 				setTimeout(() => antigravityState.set((s) => ({ ...s, limitsResetAt: null })), 6_000);
+			},
+		},
+		{
+			kind: "button",
+			label: "Context 88%",
+			run: () => {
+				antigravityState.set((s) => ({
+					...s,
+					sessions: s.sessions.map((sess, idx) =>
+						idx === 0 ? { ...sess, contextUsed: 880_000, contextWindow: 1_000_000, contextPct: 88 } : sess,
+					),
+				}));
+			},
+		},
+		{
+			kind: "button",
+			label: "Compact context",
+			run: () => {
+				const t = Date.now();
+				antigravityState.set((s) => ({
+					...s,
+					sessions: s.sessions.map((sess, idx) =>
+						idx === 0
+							? { ...sess, contextUsed: 210_000, contextWindow: 1_000_000, contextPct: 21, contextCompactedAt: t }
+							: sess,
+					),
+				}));
 			},
 		},
 	],

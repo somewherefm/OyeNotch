@@ -33,7 +33,7 @@ describe("agentsExpandedHeight", () => {
 		};
 		const one = agentsExpandedHeight(base, 1, false, NOW);
 		const three = agentsExpandedHeight(base, 3, false, NOW);
-		expect(one).toBe(272);
+		expect(one).toBe(344);
 		expect(three - one).toBe(60);
 	});
 

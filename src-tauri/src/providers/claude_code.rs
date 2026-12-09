@@ -78,6 +78,10 @@ struct ClaudeSession {
     finished_at: Option<u64>,
     last_event_at: u64,
     model: Option<String>,
+    context_used: Option<u64>,
+    context_window: Option<u64>,
+    context_pct: Option<f64>,
+    context_compacted_at: Option<u64>,
     summary: Option<String>,
     prompt: Option<String>,
     #[serde(skip_serializing)]
@@ -424,6 +428,9 @@ fn parse_claude_session_lines(
     let mut activity: Option<SessionActivity> = None;
     let mut summary: Option<String> = None;
     let mut prompt: Option<String> = None;
+    let mut prev_context_used: Option<u64> = None;
+    let mut context_used: Option<u64> = None;
+    let mut context_compacted_at: Option<u64> = None;
     let mut last_tool_name: Option<String> = None;
     let mut last_tool_preview: Option<String> = None;
 
@@ -492,6 +499,21 @@ fn parse_claude_session_lines(
                 if let Some(m) = v["message"]["model"].as_str().filter(|s| !s.is_empty()) {
                     model = Some(m.to_string());
                 }
+                let usage = &v["message"]["usage"];
+                if usage.is_object() {
+                    let turn_ctx = usage["input_tokens"]
+                        .as_u64()
+                        .unwrap_or(0)
+                        .saturating_add(usage["cache_read_input_tokens"].as_u64().unwrap_or(0))
+                        .saturating_add(usage["cache_creation_input_tokens"].as_u64().unwrap_or(0));
+                    if turn_ctx > 0 {
+                        if agy_hooks::is_compaction_drop(prev_context_used, turn_ctx) {
+                            context_compacted_at = ts.or(Some(last_ts));
+                        }
+                        prev_context_used = Some(turn_ctx);
+                        context_used = Some(turn_ctx);
+                    }
+                }
                 let blocks = v["message"]["content"].as_array();
                 let last_tool = blocks.and_then(|arr| {
                     arr.iter().rev().find(|b| b["type"].as_str() == Some("tool_use"))
@@ -525,6 +547,9 @@ fn parse_claude_session_lines(
                     });
                 }
             }
+            Some("system") if v["subtype"].as_str() == Some("compact_boundary") => {
+                context_compacted_at = ts.or(Some(last_ts));
+            }
             _ => {}
         }
     }
@@ -532,6 +557,14 @@ fn parse_claude_session_lines(
     if last_ts == 0 {
         return None;
     }
+
+    let (context_window, context_pct) = match context_used {
+        Some(used) => {
+            let win = agy_hooks::infer_context_window(model.as_deref(), used);
+            (Some(win), agy_hooks::compute_context_pct(used, win))
+        }
+        None => (None, None),
+    };
 
     let status = if turn_open {
         if (running || now.saturating_sub(last_ts) < 90_000)
@@ -566,6 +599,10 @@ fn parse_claude_session_lines(
         finished_at,
         last_event_at: last_ts,
         model,
+        context_used,
+        context_window,
+        context_pct,
+        context_compacted_at,
         summary,
         prompt,
         surface,
@@ -861,6 +898,10 @@ impl ClaudeCodeProvider {
                         finished_at: None,
                         last_event_at: approval.created_at,
                         model: snap.model.clone(),
+                        context_used: None,
+                        context_window: None,
+                        context_pct: None,
+                        context_compacted_at: None,
                         summary: Some(approval.preview.clone()),
                         prompt: None,
                         surface: "cli",
@@ -1075,5 +1116,42 @@ mod tests {
         assert_eq!(session.last_tool_name.as_deref(), Some("Edit"));
         assert_eq!(session.activity.as_ref().unwrap().kind, "edit");
         assert_eq!(session.activity.as_ref().unwrap().arg.as_deref(), Some("App.tsx"));
+    }
+
+    #[test]
+    fn extracts_claude_context_window_and_detects_compaction() {
+        let now = now_ms();
+        let ts1 = "2026-12-09T10:00:00Z";
+        let ts2 = "2026-12-09T10:05:00Z";
+        let lines = vec![
+            json!({
+                "type": "assistant",
+                "sessionId": "s2",
+                "timestamp": ts1,
+                "message": {
+                    "model": "claude-sonnet-4-6",
+                    "usage": { "input_tokens": 12_000, "cache_read_input_tokens": 148_000, "cache_creation_input_tokens": 10_000 },
+                    "content": [{ "type": "text", "text": "Working on it." }]
+                }
+            })
+            .to_string(),
+            json!({
+                "type": "assistant",
+                "sessionId": "s2",
+                "timestamp": ts2,
+                "message": {
+                    "model": "claude-sonnet-4-6",
+                    "usage": { "input_tokens": 4_000, "cache_read_input_tokens": 36_000, "cache_creation_input_tokens": 0 },
+                    "content": [{ "type": "text", "text": "Compacted and ready." }]
+                }
+            })
+            .to_string(),
+        ];
+
+        let session = parse_claude_session_lines(&lines, "fallback", now, false).unwrap();
+        assert_eq!(session.context_used, Some(40_000));
+        assert_eq!(session.context_window, Some(200_000));
+        assert_eq!(session.context_pct, Some(20.0));
+        assert!(session.context_compacted_at.is_some());
     }
 }

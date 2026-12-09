@@ -35,7 +35,10 @@ export interface AgentSession {
 	finishedAt?: number | null;
 	lastEventAt: number;
 	model?: string | null;
+	contextUsed?: number | null;
+	contextWindow?: number | null;
 	contextPct?: number | null;
+	contextCompactedAt?: number | null;
 	/** Start of the last reply, once the turn ended. */
 	summary?: string | null;
 	/** The last prompt typed in it (tells apart sessions of one project). */

@@ -70,7 +70,10 @@ struct CodexSession {
     finished_at: Option<u64>,
     last_event_at: u64,
     model: Option<String>,
+    context_used: Option<u64>,
+    context_window: Option<u64>,
     context_pct: Option<f64>,
+    context_compacted_at: Option<u64>,
     summary: Option<String>,
     prompt: Option<String>,
     #[serde(skip_serializing)]
@@ -370,7 +373,11 @@ fn parse_rollout_lines(
     let mut activity: Option<SessionActivity> = None;
     let mut summary: Option<String> = None;
     let mut prompt: Option<String> = None;
+    let mut prev_context_used: Option<u64> = None;
+    let mut context_used: Option<u64> = None;
+    let mut context_window: Option<u64> = None;
     let mut context_pct: Option<f64> = None;
+    let mut context_compacted_at: Option<u64> = None;
     let mut latest_limits: Option<CachedQuota> = None;
     let mut last_tool_name: Option<String> = None;
     let mut last_tool_preview: Option<String> = None;
@@ -430,16 +437,26 @@ fn parse_rollout_lines(
                 Some("token_count") => {
                     let info = &payload["info"];
                     if let (Some(total), Some(win)) = (
-                        info["last_token_usage"]["total_tokens"].as_f64(),
-                        info["model_context_window"].as_f64().filter(|w| *w > 0.0),
-                    ) {
-                        context_pct = Some(((total / win) * 100.0).clamp(0.0, 100.0));
+                        info["last_token_usage"]["total_tokens"].as_u64(),
+                        info["model_context_window"].as_u64().filter(|w| *w > 0),
+                    ) && total > 0
+                    {
+                        if agy_hooks::is_compaction_drop(prev_context_used, total) {
+                            context_compacted_at = ts.or(Some(last_ts));
+                        }
+                        prev_context_used = Some(total);
+                        context_used = Some(total);
+                        context_window = Some(win);
+                        context_pct = agy_hooks::compute_context_pct(total, win);
                     }
                     if payload["rate_limits"].is_object()
                         && let Some(q) = parse_rate_limits(&payload["rate_limits"], ts.unwrap_or(last_ts))
                     {
                         latest_limits = Some(q);
                     }
+                }
+                Some("context_compacted") => {
+                    context_compacted_at = ts.or(Some(last_ts));
                 }
                 Some("task_complete") => {
                     turn_open = false;
@@ -526,7 +543,10 @@ fn parse_rollout_lines(
         finished_at,
         last_event_at: last_ts,
         model,
+        context_used,
+        context_window,
         context_pct,
+        context_compacted_at,
         summary,
         prompt,
         surface,
@@ -901,7 +921,10 @@ mod tests {
         assert_eq!(s.project, "app");
         assert_eq!(s.status, "working");
         assert_eq!(s.surface, "cli");
+        assert_eq!(s.context_used, Some(1500));
+        assert_eq!(s.context_window, Some(10000));
         assert_eq!(s.context_pct, Some(15.0));
+        assert_eq!(s.context_compacted_at, None);
         assert_eq!(s.activity.as_ref().unwrap().kind, "run");
         assert_eq!(s.activity.as_ref().unwrap().arg.as_deref(), Some("cargo test"));
         let q = limits.unwrap();

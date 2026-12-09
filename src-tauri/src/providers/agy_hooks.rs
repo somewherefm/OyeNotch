@@ -31,6 +31,50 @@ pub const SURFACE_KEY: &str = "agents.surface";
 pub const APPROVAL_MODE_KEY: &str = "agents.hooks.approvalMode";
 pub const MIRROR_PHONE_KEY: &str = "agents.hooks.mirrorToPhone";
 
+/// Infers a model's context window size in tokens when the provider transcript
+/// doesn't emit an explicit `model_context_window` field.
+///
+/// If a session's observed `used` token count already exceeds 200k on a Claude
+/// or unknown model (e.g. 1M beta context), promotes the window to 1M so the
+/// reported percentage stays honest rather than pinning at 100%.
+pub fn infer_context_window(model: Option<&str>, used: u64) -> u64 {
+    let lower = model.unwrap_or("").to_ascii_lowercase();
+    if lower.contains("gemini") {
+        return 1_000_000;
+    }
+    if lower.contains("claude") {
+        if lower.contains("1m") || used > 200_000 {
+            return 1_000_000;
+        }
+        return 200_000;
+    }
+    if lower.contains("gpt-5") || lower.contains("codex") {
+        return if used > 400_000 { 1_000_000 } else { 400_000 };
+    }
+    if used > 200_000 {
+        1_000_000
+    } else {
+        200_000
+    }
+}
+
+/// Returns true when a session's active context drops sharply (>=35% decrease
+/// from at least 30k tokens), indicating an auto-compaction or context reset.
+pub fn is_compaction_drop(prev: Option<u64>, current: u64) -> bool {
+    match prev {
+        Some(p) if p >= 30_000 && current > 0 => current.saturating_mul(100) <= p.saturating_mul(65),
+        _ => false,
+    }
+}
+
+/// Computes a clamped `[0.0, 100.0]` context fill percentage.
+pub fn compute_context_pct(used: u64, window: u64) -> Option<f64> {
+    if used == 0 || window == 0 {
+        return None;
+    }
+    Some(((used as f64 / window as f64) * 100.0).clamp(0.0, 100.0))
+}
+
 const CLAUDE_HOOK_MARKER: &str = "/claude/hook";
 
 const MYISLAND_HOOK_KEY: &str = "myisland";
@@ -1176,5 +1220,21 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn infers_context_windows_and_compaction_drops() {
+        assert_eq!(infer_context_window(Some("gemini-4-neon-high"), 120_000), 1_000_000);
+        assert_eq!(infer_context_window(Some("claude-sonnet-4-6"), 140_000), 200_000);
+        assert_eq!(infer_context_window(Some("claude-sonnet-4-6"), 250_000), 1_000_000);
+        assert_eq!(infer_context_window(Some("claude-opus-4-6[1m]"), 80_000), 1_000_000);
+        assert_eq!(infer_context_window(Some("gpt-5-codex"), 100_000), 400_000);
+
+        assert!(!is_compaction_drop(None, 20_000));
+        assert!(!is_compaction_drop(Some(20_000), 5_000)); // below 30k floor
+        assert!(!is_compaction_drop(Some(100_000), 75_000)); // only 25% drop
+        assert!(is_compaction_drop(Some(100_000), 60_000)); // 40% drop -> compaction
+        assert_eq!(compute_context_pct(150_000, 200_000), Some(75.0));
+        assert_eq!(compute_context_pct(0, 200_000), None);
     }
 }
