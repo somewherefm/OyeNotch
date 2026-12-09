@@ -1,15 +1,34 @@
-import { ActivityIcon, ShieldAlertIcon } from "lucide-react";
+import { ActivityIcon, BadgeCheckIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { Row } from "../../../components/ui/card";
 import { Input, NumberField, Select } from "../../../components/ui/form";
 import { Chip } from "../../../components/ui/text";
+import { cn } from "../../../core/cn";
 import { matchLocale, type Translate, useLocale, useT } from "../../../core/i18n";
 import { pluginKey, pluginSettingKey } from "../../../core/plugins/store";
 import type { LocalizedText, PluginSettingDef } from "../../../core/plugins/types";
 import { readSetting, setSetting } from "../../../core/settings";
 import { Toggle } from "../../components/Toggle";
+
+/** Compact byte size for plugin packages (`42 KB`, `1.4 MB`). */
+export function formatBytes(bytes?: number | null): string {
+	if (!bytes || bytes <= 0) return "";
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Verified badge for plugins from the built-in Official OyeNotch Store. */
+export function OfficialChip() {
+	const t = useT();
+	return (
+		<Chip className="bg-accent/14 text-accent" icon={<BadgeCheckIcon size={11} />}>
+			{t("plugins.marketplace.officialBadge")}
+		</Chip>
+	);
+}
 
 /** What a permission lets a plugin do, in words. */
 export function permissionLabel(permission: string, t: Translate): string {
@@ -40,19 +59,22 @@ export function useLocalize() {
 	};
 }
 
-export function PermissionList({ permissions }: { permissions: string[] }) {
+export function PermissionList({ permissions, highlight }: { permissions: string[]; highlight?: string[] }) {
 	const t = useT();
 	return (
 		<ul className="flex list-none flex-col gap-1.5 py-1">
-			{permissions.map((p) => (
-				<li key={p} className="flex items-start gap-2 text-[13px]">
-					<span className="mt-1.5 size-1.5 flex-none rounded-full bg-warn" />
-					<span>
-						{permissionLabel(p, t)}
-						<code className="ml-2 font-[Cascadia_Code,Consolas,monospace] text-[11px] text-text-faint">{p}</code>
-					</span>
-				</li>
-			))}
+			{permissions.map((p) => {
+				const isNew = highlight?.includes(p) ?? false;
+				return (
+					<li key={p} className="flex items-start gap-2 text-[13px]">
+						<span className={cn("mt-1.5 size-1.5 flex-none rounded-full", isNew ? "bg-danger" : "bg-warn")} />
+						<span>
+							{permissionLabel(p, t)}
+							<code className="ml-2 font-[Cascadia_Code,Consolas,monospace] text-[11px] text-text-faint">{p}</code>
+						</span>
+					</li>
+				);
+			})}
 		</ul>
 	);
 }
@@ -85,21 +107,37 @@ export function TrustNotice() {
 }
 
 /** A centered dialog over the settings window. */
-export function Dialog({ open, children }: { open: boolean; children: ReactNode }) {
+export function Dialog({
+	open,
+	wide,
+	onBackdrop,
+	children,
+}: {
+	open: boolean;
+	wide?: boolean;
+	onBackdrop?: () => void;
+	children: ReactNode;
+}) {
 	return (
 		<AnimatePresence>
 			{open && (
 				<motion.div
-					className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-8"
+					className="fixed inset-0 z-50 grid place-items-center bg-black/58 p-6 backdrop-blur-[2px]"
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
 					transition={{ duration: 0.15 }}
+					onMouseDown={(e) => {
+						if (e.target === e.currentTarget) onBackdrop?.();
+					}}
 				>
 					<motion.div
 						role="dialog"
 						aria-modal
-						className="flex w-full max-w-110 flex-col gap-3 rounded-2xl bg-[#1a1a20] p-5.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8),inset_0_0_0_1px_var(--hairline)]"
+						className={cn(
+							"flex max-h-[85vh] w-full flex-col gap-3 overflow-y-auto rounded-2xl bg-[#191724] p-5.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85),inset_0_0_0_1px_var(--hairline)]",
+							wide ? "max-w-135" : "max-w-110",
+						)}
 						initial={{ scale: 0.96, y: 8 }}
 						animate={{ scale: 1, y: 0 }}
 						exit={{ scale: 0.96, y: 8 }}
@@ -117,7 +155,10 @@ export function Dialog({ open, children }: { open: boolean; children: ReactNode 
 export function ConfirmInstall({
 	name,
 	update,
+	official,
+	localMeta,
 	permissions,
+	newPermissions,
 	persistent,
 	busy,
 	error,
@@ -126,7 +167,10 @@ export function ConfirmInstall({
 }: {
 	name: string | null;
 	update: boolean;
+	official?: boolean;
+	localMeta?: { size: string; hash: string } | null;
 	permissions: string[];
+	newPermissions?: string[];
 	persistent: boolean;
 	busy: boolean;
 	error: string | null;
@@ -134,12 +178,21 @@ export function ConfirmInstall({
 	onAccept: () => void;
 }) {
 	const t = useT();
+	const hasNew = update && !!newPermissions?.length;
 	return (
-		<Dialog open={name !== null}>
-			<h2 className="text-[17px] font-bold">
-				{t(update ? "plugins.confirm.update" : "plugins.confirm.install", { name: name ?? "" })}
-			</h2>
-			{permissions.length ? (
+		<Dialog open={name !== null} onBackdrop={busy ? undefined : onCancel}>
+			<div className="flex items-center gap-2">
+				<h2 className="text-[17px] font-bold">
+					{t(update ? "plugins.confirm.update" : "plugins.confirm.install", { name: name ?? "" })}
+				</h2>
+				{official && <OfficialChip />}
+			</div>
+			{hasNew ? (
+				<>
+					<p className="text-[13px] font-medium text-warn">{t("plugins.confirm.newPermissions")}</p>
+					<PermissionList permissions={newPermissions ?? []} highlight={newPermissions} />
+				</>
+			) : permissions.length ? (
 				<>
 					<p className="text-[13px] text-text-dim">{t("plugins.confirm.permissions")}</p>
 					<PermissionList permissions={permissions} />
@@ -148,17 +201,31 @@ export function ConfirmInstall({
 				<p className="text-[13px] text-text-dim">{t("plugins.confirm.none")}</p>
 			)}
 			{persistent && <p className="text-[13px] text-warn">{t("plugins.confirm.persistent")}</p>}
-			<p className="flex items-start gap-2 rounded-lg bg-warn/8 px-3 py-2 text-[12.5px]/snug text-text-dim">
-				<ShieldAlertIcon size={14} className="mt-0.5 flex-none text-warn" />
-				{t("plugins.confirm.warning")}
-			</p>
-			{error && <p className="text-[12px] text-[#ff5f57] select-text">{error}</p>}
+			{official ? (
+				<p className="flex items-start gap-2 rounded-lg bg-ok/8 px-3 py-2 text-[12.5px]/snug text-text-dim">
+					<ShieldCheckIcon size={14} className="mt-0.5 flex-none text-ok" />
+					{t("plugins.confirm.officialNote")}
+				</p>
+			) : localMeta ? (
+				<p className="flex items-start gap-2 rounded-lg bg-warn/8 px-3 py-2 text-[12.5px]/snug text-text-dim">
+					<ShieldAlertIcon size={14} className="mt-0.5 flex-none text-warn" />
+					{t("plugins.confirm.localNote", { size: localMeta.size, hash: localMeta.hash })}
+				</p>
+			) : (
+				<p className="flex items-start gap-2 rounded-lg bg-warn/8 px-3 py-2 text-[12.5px]/snug text-text-dim">
+					<ShieldAlertIcon size={14} className="mt-0.5 flex-none text-warn" />
+					{t("plugins.confirm.warning")}
+				</p>
+			)}
+			{error && <p className="text-[12px] text-danger select-text">{error}</p>}
 			<div className="mt-1 flex justify-end gap-2">
 				<Button onClick={onCancel} disabled={busy}>
 					{t("plugins.confirm.cancel")}
 				</Button>
 				<Button variant="primary" onClick={onAccept} disabled={busy}>
-					{busy ? t("plugins.marketplace.installing") : t("plugins.confirm.accept")}
+					{busy
+						? t("plugins.marketplace.installing")
+						: t(update ? "plugins.confirm.acceptUpdate" : "plugins.confirm.accept")}
 				</Button>
 			</div>
 		</Dialog>

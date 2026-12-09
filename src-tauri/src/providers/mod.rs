@@ -12,7 +12,6 @@
 pub mod activities;
 pub mod agy_hooks;
 pub mod antigravity;
-pub mod ask;
 pub mod bridge;
 pub mod calendar;
 pub mod claude_code;
@@ -22,7 +21,6 @@ pub mod control_center;
 pub mod credentials;
 pub mod dev_cockpit;
 pub mod find;
-pub mod github;
 pub mod monitor;
 pub mod music;
 pub mod notifications;
@@ -60,7 +58,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(activities::ActivitiesProvider),
         Arc::new(music::MusicProvider::default()),
         Arc::new(notifications::NotificationsProvider::default()),
-        Arc::new(ask::AskProvider::default()),
         Arc::new(find::FindProvider::default()),
         Arc::new(shelf::ShelfProvider::default()),
         Arc::new(clipboard::ClipboardProvider::default()),
@@ -69,7 +66,6 @@ pub fn registry() -> Vec<Arc<dyn Provider>> {
         Arc::new(codex::CodexProvider::default()),
         Arc::new(dev_cockpit::DevCockpitProvider::default()),
         Arc::new(bridge::BridgeProvider::default()),
-        Arc::new(github::GithubProvider::default()),
         Arc::new(monitor::MonitorProvider::default()),
         Arc::new(control_center::ControlCenterProvider::default()),
         Arc::new(calendar::CalendarProvider::default()),

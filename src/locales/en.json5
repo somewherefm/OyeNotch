@@ -970,7 +970,7 @@
     desc: "Add modules, settings and shortcuts to the island. Plugins run in a sandbox and can only do what you allow.",
     tabs: {
       installed: "Installed",
-      marketplace: "Marketplace",
+      marketplace: "Store",
       sources: "Sources",
     },
     enabled: {
@@ -997,12 +997,36 @@
       installing: "Installing…",
       // {version}: the new version
       update: "Update to {version}",
+      updateAll: "Update all ({count})",
+      updating: "Updating…",
       installed: "Installed",
+      installedOther: "From another source",
       incompatible: "Needs a newer app",
       // {author}: who made the plugin
       by: "by {author}",
       // {error}: what went wrong
       error: "Couldn't read this source: {error}",
+      cachedNotice: "Offline — showing cached catalog from {time}",
+      searchPlaceholder: "Search plugins, tags, authors…",
+      noResults: "No plugins match your filter.",
+      officialBadge: "Official",
+      freeBadge: "Free",
+      localBadge: "Local .zip",
+      installZip: "Install .zip",
+      configure: "Configure",
+      details: "Details",
+      changelog: "What's new",
+      size: "Package size",
+      filter: {
+        all: "All",
+        official: "Official",
+        developer: "Developer",
+        productivity: "Productivity",
+        lifestyle: "Lifestyle",
+        media: "Media",
+        installed: "Installed",
+        updates: "Updates",
+      },
     },
     sources: {
       confirm: {
@@ -1011,11 +1035,12 @@
         body: "Whoever controls this source decides which plugins and updates you're offered. We don't review sources or their plugins and aren't responsible for them. Only add sources from people you trust.",
         accept: "Add source",
       },
-      desc: "A source is a GitHub repository (owner/repo or its link), or the link to an island-plugins.json. Only add sources you trust.",
+      desc: "A source is a GitHub repository (owner/repo or its link), or the link to an island-plugins.json. Official OyeNotch Store is included automatically.",
       placeholder: "owner/repo",
       add: "Add",
       adding: "Checking…",
       remove: "Remove",
+      restoreOfficial: "Restore Official Store",
       empty: "No sources yet.",
     },
     trust: {
@@ -1028,10 +1053,14 @@
       install: "Install {name}?",
       update: "Update {name}?",
       permissions: "It will be able to:",
+      newPermissions: "This update asks for new permissions:",
       none: "It doesn't ask for anything beyond its own sandbox.",
       warning: "Plugins are made by third parties, not by OyeNotch. We don't review them and aren't responsible for what they do. Only install plugins from people you trust: they can do whatever these permissions allow.",
+      officialNote: "Official OyeNotch plugin — verified SHA-256 package from somewherefm/oyenotch-plugins.",
+      localNote: "Local package ({size} · SHA-256 {hash}). Only install .zip files from people you trust.",
       cancel: "Cancel",
       accept: "Install",
+      acceptUpdate: "Update",
     },
     permission: {
       // {host}: e.g. api.github.com
@@ -1066,6 +1095,8 @@
       unverified: "Not checked in developer mode",
       uninstall: "Remove",
       uninstallConfirm: "Click again to remove",
+      keepData: "Keep saved plugin data",
+      sourceLocal: "Local package (.zip)",
     },
     problem: {
       tampered: "Its files changed after it was installed, so it won't run. Install it again.",

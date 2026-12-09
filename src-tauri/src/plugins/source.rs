@@ -15,6 +15,13 @@ pub const INDEX_FILE: &str = "island-plugins.json";
 /// Index format this build reads.
 pub const INDEX_SCHEMA: u32 = 1;
 
+/// Official OyeNotch plugin catalog repository (`owner/repo`).
+pub const OFFICIAL_REPO: &str = "somewherefm/oyenotch-plugins";
+/// Stable source id for the official OyeNotch Store.
+pub const OFFICIAL_SOURCE_ID: &str = "github:somewherefm/oyenotch-plugins";
+/// Source id assigned to plugins installed from a local `.zip` package.
+pub const LOCAL_SOURCE_ID: &str = "local";
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Source {
@@ -26,6 +33,20 @@ pub struct Source {
 }
 
 impl Source {
+    /// The built-in Official OyeNotch Store source.
+    pub fn official() -> Self {
+        Self {
+            id: OFFICIAL_SOURCE_ID.to_string(),
+            label: "OyeNotch Official Store".to_string(),
+            index_url: format!(
+                "https://raw.githubusercontent.com/{OFFICIAL_REPO}/HEAD/{INDEX_FILE}"
+            ),
+        }
+    }
+
+    pub fn is_official(&self) -> bool {
+        self.id == OFFICIAL_SOURCE_ID
+    }
     /// Accepts `owner/repo`, `owner/repo@ref`, `https://github.com/owner/repo`
     /// (`/tree/<ref>` too) or the HTTPS URL of an index file.
     pub fn parse(input: &str) -> Result<Self, String> {
@@ -142,6 +163,27 @@ pub struct Listing {
     /// Image URL, absolute or relative to the index.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// Store category (`productivity`, `media`, `developer`, `lifestyle`, `gaming`, `utilities`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    /// Free-form search tags shown in the store.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// Preview screenshot URLs, absolute or relative to the index (HTTPS only).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub screenshots: Vec<String>,
+    /// Catalog tier (`official`, `community`, `pack`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<String>,
+    /// Price label (`free` for all current store plugins).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<String>,
+    /// Zip package size in bytes, if advertised by the index.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_bytes: Option<u64>,
+    /// Release notes for the current version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changelog: Option<Text>,
     #[serde(default)]
     pub permissions: Vec<String>,
     /// The plugin keeps a background running (`persistent` in its manifest).
@@ -193,6 +235,24 @@ impl Listing {
             .as_deref()
             .map(|icon| resolve(base, icon))
             .transpose()?;
+        self.screenshots = self
+            .screenshots
+            .iter()
+            .filter_map(|shot| resolve(base, shot).ok())
+            .take(6)
+            .collect();
+        self.tags = self
+            .tags
+            .iter()
+            .map(|t| t.trim().to_ascii_lowercase())
+            .filter(|t| !t.is_empty() && t.len() <= 32)
+            .take(10)
+            .collect();
+        self.category = self
+            .category
+            .as_deref()
+            .map(|c| c.trim().to_ascii_lowercase())
+            .filter(|c| !c.is_empty() && c.len() <= 32);
         if let Some(home) = &self.homepage
             && !home.starts_with("https://")
         {

@@ -1,9 +1,12 @@
 import { CommandIcon, InfoIcon, MousePointerClickIcon, PaletteIcon, PuzzleIcon, SettingsIcon } from "lucide-react";
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { command } from "../core/bridge";
 import { cn } from "../core/cn";
 import { useSyncLocale, useT } from "../core/i18n";
+import { setPluginUpdatesCount, usePluginUpdatesCount } from "../core/plugins/store";
+import type { CatalogSource } from "../core/plugins/types";
 import { useSettings } from "../core/settings";
 import { ModulesNav } from "./components/ModulesNav";
 import { NavItem, NavSection } from "./components/NavItem";
@@ -32,7 +35,22 @@ const scrollbar =
 export function SettingsApp() {
 	const values = useSettings();
 	const t = useT();
+	const pluginUpdates = usePluginUpdatesCount();
 	useSyncLocale();
+
+	useEffect(() => {
+		let cancelled = false;
+		void command<CatalogSource[]>("plugin_catalog")
+			.then((catalog) => {
+				if (cancelled || !catalog) return;
+				const count = catalog.reduce((sum, src) => sum + src.plugins.filter((p) => p.compatible && p.update).length, 0);
+				setPluginUpdatesCount(count);
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	}, []);
 
 	return (
 		<MemoryRouter>
@@ -58,7 +76,13 @@ export function SettingsApp() {
 							<NavSection label={t("settings.section.island")} />
 							<ModulesNav values={values} />
 							<NavItem to="/shortcuts" icon={<CommandIcon size={14} />} label={t("shortcuts.title")} />
-							<NavItem to="/plugins" end={false} icon={<PuzzleIcon size={14} />} label={t("plugins.title")} />
+							<NavItem
+								to="/plugins"
+								end={false}
+								icon={<PuzzleIcon size={14} />}
+								label={t("plugins.title")}
+								badge={pluginUpdates}
+							/>
 						</div>
 						<NavItem to="/about" icon={<InfoIcon size={15} />} label={t("settings.about.title")} />
 					</nav>

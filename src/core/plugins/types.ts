@@ -95,6 +95,13 @@ export interface CatalogEntry {
 	author?: string;
 	homepage?: string;
 	icon?: string;
+	category?: string;
+	tags?: string[];
+	screenshots?: string[];
+	tier?: string;
+	price?: string;
+	sizeBytes?: number;
+	changelog?: LocalizedText;
 	permissions: string[];
 	/** Keeps a background running (shown in the marketplace). */
 	persistent?: boolean;
@@ -102,14 +109,33 @@ export interface CatalogEntry {
 	sha256: string;
 	compatible: boolean;
 	installed: string | null;
+	installedFromOther?: string | null;
 	update: boolean;
+	newPermissions?: string[];
 }
 
 export interface CatalogSource {
 	source: PluginSource;
+	official: boolean;
 	name: LocalizedText | null;
 	plugins: CatalogEntry[];
 	error: string | null;
+	cached: boolean;
+	fetchedAt: number | null;
+}
+
+/** Local `.zip` package preview returned by `plugin_inspect_zip`. */
+export interface ZipPreview {
+	path: string;
+	sha256: string;
+	sizeBytes: number;
+	manifest: Manifest;
+	messages: PluginMessages;
+	compatible: boolean;
+	installedVersion: string | null;
+	installedSource: string | null;
+	update: boolean;
+	newPermissions: string[];
 }
 
 /** See `Segment` in the SDK. */

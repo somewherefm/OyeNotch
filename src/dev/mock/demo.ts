@@ -4,7 +4,6 @@
  */
 import { clearActivities, showVolume } from "./activities";
 import { antigravitySessions, antigravityState } from "./agents";
-import { setAsk } from "./ask";
 import { setClipboard } from "./clipboard";
 import type { Mock } from "./kit";
 import { playTrack } from "./music";
@@ -28,7 +27,6 @@ export function startDemo(mocks: Mock[]) {
 		...s,
 		items: [notificationMessage(2, "Outlook", "Weekly sync", "Moved to 3 PM", now - 1_800_000)],
 	}));
-	setAsk((s) => ({ ...s, messages: [] }));
 	setShelf({ items: [] });
 	setClipboard({ items: [] });
 

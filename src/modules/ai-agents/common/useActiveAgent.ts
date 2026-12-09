@@ -1,10 +1,10 @@
 import { useCallback } from "react";
 import { providerAction, useProvider } from "../../../core/bridge";
 import { type MessageKey, type Translate, useT } from "../../../core/i18n";
-import { ClaudeIcon } from "../../ask/components/ClaudeIcon";
 import { AntigravityIcon } from "../antigravity/AntigravityIcon";
 import { CodexIcon } from "../codex/CodexIcon";
 import type { ActiveAgentProvider } from "../settings";
+import { ClaudeIcon } from "./ClaudeIcon";
 import type {
 	AgentDefinition,
 	AgentSession,

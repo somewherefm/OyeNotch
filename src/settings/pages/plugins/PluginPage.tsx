@@ -24,6 +24,7 @@ function PluginDetails({ plugin, values }: { plugin: PluginInfo; values: Record<
 	const t = useT();
 	const navigate = useNavigate();
 	const [confirming, setConfirming] = useState(false);
+	const [keepData, setKeepData] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const manifest = plugin.manifest;
 	const tr = (key: string) => t(pluginKey(plugin.id, key));
@@ -36,7 +37,7 @@ function PluginDetails({ plugin, values }: { plugin: PluginInfo; values: Record<
 			return;
 		}
 		try {
-			await command("plugin_uninstall", { id: plugin.id });
+			await command("plugin_uninstall", { id: plugin.id, keepData });
 			navigate("/plugins", { replace: true });
 		} catch (e) {
 			setError(e instanceof Error ? e.message : String(e));
@@ -79,7 +80,9 @@ function PluginDetails({ plugin, values }: { plugin: PluginInfo; values: Record<
 						{plugin.dev ? (
 							<Fact label={t("plugins.page.folder")}>{plugin.devPath ?? "—"}</Fact>
 						) : (
-							<Fact label={t("plugins.page.source")}>{plugin.source ?? "—"}</Fact>
+							<Fact label={t("plugins.page.source")}>
+								{plugin.source === "local" ? t("plugins.page.sourceLocal") : (plugin.source ?? "—")}
+							</Fact>
 						)}
 						{manifest?.author && <Fact label={t("plugins.page.author")}>{manifest.author}</Fact>}
 						{manifest?.homepage && (
@@ -157,11 +160,22 @@ function PluginDetails({ plugin, values }: { plugin: PluginInfo; values: Record<
 				</Card>
 			)}
 
-			<div className="flex items-center justify-end gap-3">
-				{error && <Desc tone="error">{error}</Desc>}
-				<Button variant="danger" onClick={uninstall} onBlur={() => setConfirming(false)}>
-					{confirming ? t("plugins.page.uninstallConfirm") : t("plugins.page.uninstall")}
-				</Button>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-text-dim select-none">
+					<input
+						type="checkbox"
+						className="size-3.5 accent-accent"
+						checked={keepData}
+						onChange={(e) => setKeepData(e.target.checked)}
+					/>
+					<span>{t("plugins.page.keepData")}</span>
+				</label>
+				<div className="flex items-center gap-3">
+					{error && <Desc tone="error">{error}</Desc>}
+					<Button variant="danger" onClick={uninstall} onBlur={() => setConfirming(false)}>
+						{confirming ? t("plugins.page.uninstallConfirm") : t("plugins.page.uninstall")}
+					</Button>
+				</div>
 			</div>
 		</>
 	);

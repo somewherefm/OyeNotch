@@ -41,7 +41,19 @@
 		messages: {},
 		settings: {},
 		state: null,
+		theme: {},
 	};
+
+	function applyTheme(tokens) {
+		if (!tokens || typeof tokens !== "object") return;
+		const root = document.documentElement;
+		if (!root) return;
+		for (const [key, value] of Object.entries(tokens)) {
+			if (key.startsWith("--island-") && typeof value === "string") {
+				root.style.setProperty(key, value);
+			}
+		}
+	}
 
 	const post = (message) => window.parent.postMessage({ island: PROTOCOL, ...message }, "*");
 
@@ -104,6 +116,7 @@
 		switch (msg.type) {
 			case "init":
 				info = { ...info, ...msg.data };
+				if (msg.data?.theme) applyTheme(msg.data.theme);
 				initialized = true;
 				for (const queued of queue.splice(0)) post(queued);
 				resolveReady(island);
@@ -124,6 +137,9 @@
 					info.settings = msg.data;
 				} else if (msg.name === "state") {
 					info.state = msg.data;
+				} else if (msg.name === "theme") {
+					info.theme = msg.data;
+					applyTheme(msg.data);
 				}
 				{
 					const data = msg.name === "locale" ? msg.data.locale : msg.data;

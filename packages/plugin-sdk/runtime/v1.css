@@ -1,20 +1,23 @@
 /*
- * Island plugin SDK v1: base styles injected before a plugin's own CSS, so a
- * panel looks at home in the island without any framework. Override freely.
+ * OyeNotch plugin SDK v1: base Rosé Pine styles injected before a plugin's own
+ * CSS, so every panel looks native in the island without any framework.
+ * Host theme tokens override these custom properties dynamically at runtime.
  */
 :root {
-	--island-bg: #000;
-	--island-text: #f5f5f7;
-	--island-text-dim: rgba(245, 245, 247, 0.56);
-	--island-text-faint: rgba(245, 245, 247, 0.32);
-	--island-hairline: rgba(255, 255, 255, 0.07);
-	--island-card: rgba(255, 255, 255, 0.055);
-	--island-accent: #a0a4ff;
-	--island-danger: #ff6b63;
-	--island-ok: #34c759;
-	--island-warn: #ffbd2e;
+	--island-bg: #191724;
+	--island-surface: #1f1d2e;
+	--island-text: #e0def4;
+	--island-text-dim: #908caa;
+	--island-text-faint: #6e6a86;
+	--island-hairline: rgba(224, 222, 244, 0.1);
+	--island-card: rgba(38, 35, 58, 0.62);
+	--island-accent: #c4a7e7;
+	--island-rose: #ebbcba;
+	--island-danger: #eb6f92;
+	--island-ok: #9ccfd8;
+	--island-warn: #f6c177;
 	--island-radius: 12px;
-	--island-font: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+	--island-font: "Nunito", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 	--island-mono: "Cascadia Code", Consolas, monospace;
 	/* The island is dark: a light scheme would paint the frame white. */
 	color-scheme: dark;

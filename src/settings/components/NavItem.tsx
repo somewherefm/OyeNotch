@@ -20,6 +20,7 @@ export function NavItem({
 	to,
 	icon,
 	label,
+	badge,
 	off,
 	end = true,
 	size = "md",
@@ -28,6 +29,7 @@ export function NavItem({
 	to: string;
 	icon: ReactNode;
 	label: string;
+	badge?: number;
 	off?: boolean;
 	end?: boolean;
 	size?: "md" | "sm";
@@ -61,7 +63,12 @@ export function NavItem({
 					>
 						{icon}
 					</span>
-					<span className={cn("relative truncate", off && "opacity-50")}>{label}</span>
+					<span className={cn("relative flex-1 truncate", off && "opacity-50")}>{label}</span>
+					{badge !== undefined && badge > 0 && (
+						<span className="relative rounded-full bg-accent/20 px-1.75 py-0.25 text-[10.5px] font-bold text-accent tabular-nums">
+							{badge}
+						</span>
+					)}
 				</>
 			)}
 		</NavLink>

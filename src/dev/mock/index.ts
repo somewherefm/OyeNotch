@@ -7,12 +7,10 @@
 import { handleLocalCalls } from "../../core/bridge";
 import { activities } from "./activities";
 import { antigravity } from "./agents";
-import { ask } from "./ask";
 import { calendarMock } from "./calendar";
 import { clipboard } from "./clipboard";
 import { startDemo } from "./demo";
 import { devCockpit } from "./devCockpit";
-import { github } from "./github";
 import { logCall, type Mock } from "./kit";
 import { monitor } from "./monitor";
 import { music } from "./music";
@@ -36,9 +34,7 @@ export const mocks: Mock[] = [
 	activities,
 	notifications,
 	clipboard,
-	ask,
 	shelf,
-	github,
 	calendarMock,
 	monitor,
 	pluginsMock,
@@ -61,7 +57,7 @@ export function startMock() {
 	handleLocalCalls(answer);
 	// `?demo` plays the scripted README tour instead.
 	if (new URLSearchParams(location.search).has("demo")) {
-		startDemo([system, music, antigravity, activities, notifications, clipboard, ask, shelf, monitor]);
+		startDemo([system, music, antigravity, activities, notifications, clipboard, shelf, monitor]);
 		return;
 	}
 	for (const m of mocks) m.start?.();

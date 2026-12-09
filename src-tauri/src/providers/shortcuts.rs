@@ -30,20 +30,12 @@ struct Action {
     enabled_by_default: bool,
 }
 
-const BUILTIN_ACTIONS: [Action; 2] = [
-    Action {
-        id: "ask",
-        default: "Ctrl+Alt+Space",
-        fallback: Some("Ctrl+Shift+Space"),
-        enabled_by_default: false,
-    },
-    Action {
-        id: "find",
-        default: "Ctrl+Alt+F",
-        fallback: None,
-        enabled_by_default: true,
-    },
-];
+const BUILTIN_ACTIONS: [Action; 1] = [Action {
+    id: "find",
+    default: "Ctrl+Alt+F",
+    fallback: None,
+    enabled_by_default: true,
+}];
 
 #[derive(Clone)]
 struct RegisteredShortcut {
@@ -71,7 +63,6 @@ pub fn event_for(shortcut: &Shortcut) -> Option<ShortcutTarget> {
         .find(|entry| &entry.shortcut == shortcut)?
         .id;
     match id.as_str() {
-        "ask" => Some(ShortcutTarget::Event("island://ask")),
         "find" => Some(ShortcutTarget::Event("island://find")),
         _ => {
             if let Some((plugin, shortcut)) =
@@ -160,8 +151,8 @@ fn module_enabled_in(snapshot: &Map<String, Value>, id: &str, default: bool) -> 
         .unwrap_or(default)
 }
 
-fn default_module_enabled(id: &str) -> bool {
-    !matches!(id, "ask" | "hydration")
+fn default_module_enabled(_id: &str) -> bool {
+    true
 }
 
 fn desired_module_shortcuts(snapshot: &Map<String, Value>) -> Vec<DesiredShortcut> {
@@ -298,34 +289,34 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn ask_shortcut_is_skipped_when_disabled_or_default() {
+    fn find_shortcut_is_skipped_when_disabled() {
         let empty = Map::new();
         let ids: Vec<String> = desired_module_shortcuts(&empty)
             .into_iter()
             .map(|a| a.id)
             .collect();
-        assert!(!ids.contains(&"ask".to_string()));
         assert!(ids.contains(&"find".to_string()));
 
-        let mut enabled = Map::new();
-        enabled.insert("module.ask.enabled".into(), json!(true));
-        let ids: Vec<String> = desired_module_shortcuts(&enabled)
+        let mut disabled = Map::new();
+        disabled.insert("module.find.enabled".into(), json!(false));
+        let ids: Vec<String> = desired_module_shortcuts(&disabled)
             .into_iter()
             .map(|a| a.id)
             .collect();
-        assert!(ids.contains(&"ask".to_string()));
+        assert!(!ids.contains(&"find".to_string()));
     }
 
     #[test]
     fn custom_module_shortcuts_respect_module_enabled_flag() {
         let mut snap = Map::new();
         snap.insert("shortcut.module.clipboard".into(), json!("Ctrl+Alt+C"));
-        snap.insert("shortcut.module.hydration".into(), json!("Ctrl+Alt+H"));
+        snap.insert("shortcut.module.notes".into(), json!("Ctrl+Alt+N"));
+        snap.insert("module.notes.enabled".into(), json!(false));
         let ids: Vec<String> = desired_module_shortcuts(&snap)
             .into_iter()
             .map(|a| a.id)
             .collect();
         assert!(ids.contains(&"module:clipboard".to_string()));
-        assert!(!ids.contains(&"module:hydration".to_string()));
+        assert!(!ids.contains(&"module:notes".to_string()));
     }
 }

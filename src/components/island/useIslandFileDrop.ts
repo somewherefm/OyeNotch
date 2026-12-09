@@ -4,22 +4,19 @@ import { draggingFiles } from "../../core/island";
 import { readSetting, useSettings } from "../../core/settings";
 import { useFileDrop } from "../../core/useFileDrop";
 import type { IslandController } from "../../core/useIslandController";
-import { attachFiles } from "../../modules/ask/store";
 import { addToShelf, SHELF_PROVIDER } from "../../modules/shelf/actions";
 import { dragSession, hitTestDropZone, shelfSettings } from "../../modules/shelf/dropModel";
 import { convertImagesOnCanvas } from "../../modules/shelf/imageConvert";
 
 /**
  * Files dragged over the island: expands Shelf into file-type-aware action drop
- * zones (unless "Ask Claude" is open, or `shelf.actionZones` is off). Dropping
- * on the Shelf zone or outside a specific action tile behaves identically to
- * classic Shelf staging.
+ * zones (unless `shelf.actionZones` is off). Dropping on the Shelf zone or
+ * outside a specific action tile behaves identically to classic Shelf staging.
  */
 export function useIslandFileDrop(ctl: IslandController) {
 	const settings = useSettings();
 	const live = useRef({ ctl, settings });
 	live.current = { ctl, settings };
-	const asking = () => live.current.ctl.mode === "expanded" && live.current.ctl.tab === "ask";
 
 	useFileDrop({
 		onEnter: (e) => {
@@ -32,8 +29,7 @@ export function useIslandFileDrop(ctl: IslandController) {
 				hoveredZone: hitTestDropZone(e.x, e.y),
 			});
 			ctl.keepOpen(true, "files");
-			if (asking()) ctl.expand();
-			else ctl.expand("shelf");
+			ctl.expand("shelf");
 		},
 		onHover: (e) => {
 			const cur = dragSession.get();
@@ -52,16 +48,10 @@ export function useIslandFileDrop(ctl: IslandController) {
 			const zone = hitTestDropZone(e.x, e.y) ?? dragSession.get()?.hoveredZone ?? "shelf";
 			const actionZonesOn = readSetting(live.current.settings, shelfSettings.actionZones);
 			const quality = readSetting(live.current.settings, shelfSettings.imageConvertQuality);
-			const toAsk = asking();
 
 			draggingFiles.set(false);
 			dragSession.set(null);
 			ctl.keepOpen(false, "files");
-
-			if (toAsk) {
-				attachFiles(e.paths);
-				return;
-			}
 
 			if (!actionZonesOn || zone === "shelf") {
 				void addToShelf(e.paths);

@@ -22,6 +22,9 @@ use super::source::Source;
 pub struct Registry {
     #[serde(default)]
     pub sources: Vec<Source>,
+    /// User explicitly removed the pre-seeded Official Store source.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub official_dismissed: bool,
     #[serde(default)]
     pub installed: BTreeMap<String, Installed>,
 }

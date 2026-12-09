@@ -320,6 +320,23 @@ function settingsFor(plugin: PluginInfo, values: Values = getSettings()) {
 	);
 }
 
+function currentTheme(): Record<string, string> {
+	const style = typeof document !== "undefined" ? getComputedStyle(document.documentElement) : null;
+	const pick = (name: string, fallback: string) => style?.getPropertyValue(name).trim() || fallback;
+	return {
+		"--island-bg": pick("--bg", "#191724"),
+		"--island-surface": pick("--surface", "#1f1d2e"),
+		"--island-text": pick("--text", "#e0def4"),
+		"--island-text-dim": pick("--text-dim", "#908caa"),
+		"--island-text-faint": pick("--text-faint", "#6e6a86"),
+		"--island-hairline": pick("--hairline", "rgba(224, 222, 244, 0.1)"),
+		"--island-accent": pick("--accent", "#c4a7e7"),
+		"--island-danger": pick("--danger", "#eb6f92"),
+		"--island-ok": pick("--ok", "#9ccfd8"),
+		"--island-warn": pick("--warn", "#f6c177"),
+	};
+}
+
 function init(frame: Frame) {
 	const locale = currentLocale();
 	const settings = settingsFor(frame.plugin);
@@ -336,6 +353,7 @@ function init(frame: Frame) {
 			messages: messagesFor(frame.plugin, locale),
 			settings,
 			state: states.get(frame.plugin.id) ?? null,
+			theme: currentTheme(),
 		},
 	});
 	if (frame.context === "background") {

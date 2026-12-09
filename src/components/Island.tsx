@@ -14,7 +14,6 @@ import { useHitRects } from "../core/useHitRects";
 import { useIslandController } from "../core/useIslandController";
 import { useIslandDrag } from "../core/useIslandDrag";
 import { modules } from "../modules";
-import { requestAskFocus } from "../modules/ask/store";
 import { QUIET_MODE_KEY } from "../modules/control-center/types";
 import { requestFindFocus } from "../modules/find/store";
 import { PetBubble } from "./DesktopPet";
@@ -64,7 +63,6 @@ export function Island() {
 	});
 
 	// Global shortcut: the page opens (controller) and its input takes the keyboard.
-	useTauriEvent("island://ask", requestAskFocus);
 	useTauriEvent("island://find", requestFindFocus);
 
 	const api: IslandApi = useMemo(

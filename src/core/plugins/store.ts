@@ -62,6 +62,19 @@ export const getPlugins = () => plugins;
 export const usePlugins = () => useSyncExternalStore(subscribe, () => plugins);
 export const usePluginGeneration = () => useSyncExternalStore(subscribe, () => generation);
 
+let updatesCount = 0;
+const updateListeners = new Set<() => void>();
+const subscribeUpdates = (l: () => void) => {
+	updateListeners.add(l);
+	return () => void updateListeners.delete(l);
+};
+export function setPluginUpdatesCount(count: number) {
+	if (updatesCount === count) return;
+	updatesCount = count;
+	for (const l of updateListeners) l();
+}
+export const usePluginUpdatesCount = () => useSyncExternalStore(subscribeUpdates, () => updatesCount);
+
 /** A plugin's string, as a key the app's `t()` understands. */
 export const pluginKey = (pluginId: string, key: string) => `plugin.${pluginId}.${key}` as MessageKey;
 

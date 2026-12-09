@@ -1,12 +1,11 @@
-import { DownloadIcon, FolderIcon, MessageCircleIcon } from "lucide-react";
+import { DownloadIcon, FolderIcon } from "lucide-react";
 import { type PointerEvent, useRef } from "react";
 import { TextButton } from "../../../components/ui/button";
 import { providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
 import { useT } from "../../../core/i18n";
-import { draggingFiles, useIsland } from "../../../core/island";
+import { draggingFiles } from "../../../core/island";
 import { useSetting } from "../../../core/settings";
-import { attachFiles, requestAskFocus, useAskEnabled } from "../../ask/store";
 import { SHELF_PROVIDER, type ShelfItem, type ShelfState, shelfAction } from "../actions";
 import { dragSession, shelfSettings } from "../dropModel";
 import { DropZones } from "./DropZones";
@@ -58,8 +57,6 @@ export function ShelfPanel({ state }: { state: ShelfState | undefined }) {
 
 function Tile({ item }: { item: ShelfItem }) {
 	const t = useT();
-	const island = useIsland();
-	const askEnabled = useAskEnabled();
 	const press = useRef<{ x: number; y: number; id: number } | null>(null);
 
 	// Drag it out to any app (Explorer, WhatsApp, an e-mail…): the OS takes
@@ -95,20 +92,6 @@ function Tile({ item }: { item: ShelfItem }) {
 				)}
 			</div>
 			<span className="line-clamp-2 max-w-22 text-center text-[11px]/[1.25] wrap-break-word">{item.name}</span>
-			{askEnabled && (
-				<button
-					type="button"
-					className="absolute top-1 hidden size-5 place-items-center rounded-full bg-[#3a3a3c] text-[13px] leading-none group-hover:grid hover:bg-[#4a4a4e] left-1"
-					title={t("shelf.ask")}
-					onClick={() => {
-						attachFiles([item.path]);
-						requestAskFocus();
-						island.expand("ask");
-					}}
-				>
-					<MessageCircleIcon size={10} />
-				</button>
-			)}
 			<button
 				type="button"
 				className="absolute top-1 hidden size-5 place-items-center rounded-full bg-[#3a3a3c] text-[13px] leading-none group-hover:grid hover:bg-[#4a4a4e] right-1"

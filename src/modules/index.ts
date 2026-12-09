@@ -1,14 +1,11 @@
 import type { IslandModule } from "../core/types";
 import { activitiesModule } from "./activities";
 import { aiAgentsModule } from "./ai-agents";
-import { askModule } from "./ask";
 import { clipboardModule } from "./clipboard";
 import { clockModule } from "./clock";
 import { controlCenterModule } from "./control-center";
 import { devCockpitModule } from "./dev-cockpit";
 import { findModule } from "./find";
-import { githubModule } from "./github";
-import { hydrationModule } from "./hydration";
 import { monitorModule } from "./monitor";
 import { musicModule } from "./music";
 import { notesModule } from "./notes";
@@ -41,8 +38,5 @@ export const modules: IslandModule[] = [
 	notificationsModule,
 	findModule,
 	shelfModule,
-	githubModule,
 	activitiesModule,
-	askModule,
-	hydrationModule,
 ];

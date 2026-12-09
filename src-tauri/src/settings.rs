@@ -233,6 +233,23 @@ pub fn set(app: &AppHandle, key: &str, value: Value) {
     }
 }
 
+/// Remove every persisted setting whose key starts with `prefix` and broadcast
+/// the updated snapshot if anything changed (e.g., on plugin uninstall).
+pub fn remove_prefix(app: &AppHandle, prefix: &str) {
+    let settings = app.state::<Settings>();
+    let snapshot = {
+        let mut data = settings.data.lock().unwrap();
+        let before = data.len();
+        data.retain(|k, _| !k.starts_with(prefix));
+        if data.len() == before {
+            return;
+        }
+        settings.save(&data);
+        data.clone()
+    };
+    let _ = app.emit(CHANGED_EVENT, snapshot);
+}
+
 #[tauri::command]
 pub fn open_settings(app: AppHandle) -> Result<(), String> {
     open(&app).map_err(|e| e.to_string())

@@ -18,8 +18,26 @@ use zip::{CompressionMethod, ZipWriter};
 
 use super::Provider;
 use super::activities::{self, Activity, Style};
-use super::ask::{data_url, image_media_type};
 use crate::hub::Hub;
+
+fn image_media_type(path: &Path) -> Option<&'static str> {
+    let ext = path.extension()?.to_string_lossy().to_lowercase();
+    Some(match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        _ => return None,
+    })
+}
+
+fn data_url(path: &Path, media: &str) -> Option<String> {
+    let bytes = std::fs::read(path).ok()?;
+    Some(format!(
+        "data:{media};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    ))
+}
 
 pub const ID: &str = "shelf";
 pub const MAX_ITEMS: usize = 12;

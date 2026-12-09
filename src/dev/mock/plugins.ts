@@ -73,16 +73,36 @@ export const pluginsMock = defineMock({
 		plugin_source_remove: (args) => {
 			sources = sources.filter((s) => s.id !== (args as Args).id);
 		},
+		plugin_restore_official: () => {
+			if (!sources.some((s) => s.id === examples.id)) sources = [examples, ...sources];
+			return examples;
+		},
+		plugin_pick_zip: () => null,
+		plugin_inspect_zip: () => {
+			throw new Error("not in the preview");
+		},
+		plugin_install_zip: () => {
+			throw new Error("not in the preview");
+		},
 		plugin_catalog: async (): Promise<CatalogSource[]> =>
 			Promise.all(
 				sources.map(async (source) => {
 					if (!source.indexUrl)
-						return { source, name: null, plugins: [], error: "can't reach this source in the preview" };
+						return {
+							source,
+							official: false,
+							name: null,
+							plugins: [],
+							error: "can't reach this source in the preview",
+							cached: false,
+							fetchedAt: null,
+						};
 					const index = await (await fetch(source.indexUrl)).json();
 					return {
 						source,
+						official: source.id === examples.id,
 						name: index.name ?? null,
-						plugins: index.plugins.map((p: { id: string; icon?: string }) => ({
+						plugins: index.plugins.map((p: { id: string; icon?: string; permissions?: string[] }) => ({
 							...p,
 							// `plugins/<name>/[dist/]icon.svg` in the repo; the dev server serves the
 							// package (the folder, or `dist/` of a bundled one) by plugin id.
@@ -96,9 +116,13 @@ export const pluginsMock = defineMock({
 							compatible: true,
 							// Like the backend: only a plugin installed from this source counts, not dev folders.
 							installed: null,
+							installedFromOther: null,
 							update: false,
+							newPermissions: p.permissions ?? [],
 						})),
 						error: null,
+						cached: false,
+						fetchedAt: Date.now(),
 					};
 				}),
 			),

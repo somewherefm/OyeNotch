@@ -7,7 +7,6 @@ import {
 	FolderIcon,
 	Link2Icon,
 	MailIcon,
-	MessageCircleIcon,
 	PinIcon,
 	PipetteIcon,
 	SearchIcon,
@@ -21,7 +20,6 @@ import { cn } from "../../../core/cn";
 import { type Translate, useT } from "../../../core/i18n";
 import { useIsland } from "../../../core/island";
 import { formatAgo, useNow } from "../../ai-agents/common/format";
-import { attachFiles, draftRequest, requestAskFocus, useAskEnabled } from "../../ask/store";
 import { addToShelf } from "../../shelf/actions";
 import {
 	type ClipFilter,
@@ -279,8 +277,6 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 
 /** Actions shared by rows and the hero, with a short confirmation. */
 function useItemActions(item: ClipItem, smart: SmartClip) {
-	const island = useIsland();
-	const askEnabled = useAskEnabled();
 	const [done, setDone] = useState<"copied" | "kept" | "formatted" | null>(null);
 	const timer = useRef<number | undefined>(undefined);
 	const flash = (what: "copied" | "kept" | "formatted") => {
@@ -320,22 +316,6 @@ function useItemActions(item: ClipItem, smart: SmartClip) {
 				flash("kept");
 			}
 		},
-		// Left out while "Ask Claude" is turned off.
-		ask: askEnabled
-			? async () => {
-					if (item.kind === "text") {
-						const text = await clipAction<string>("text", item.id);
-						if (text) draftRequest.set(text);
-					} else if (item.kind === "image" && item.path) {
-						await attachFiles([item.path]);
-					} else {
-						const paths = await clipAction<string[]>("keep", item.id);
-						if (paths?.length) await attachFiles(paths);
-					}
-					requestAskFocus();
-					island.expand("ask");
-				}
-			: undefined,
 		open: () => clipAction("open", item.id),
 		remove: () => clipAction("remove", item.id),
 	};
@@ -491,7 +471,6 @@ function Row({ item }: { item: ClipItem }) {
 					label={item.pinned ? t("clipboard.unpin") : t("clipboard.pin")}
 					onClick={() => void a.pin()}
 				/>
-				{a.ask && <RowAction icon={<MessageCircleIcon size={11} />} label={t("clipboard.ask")} onClick={a.ask} />}
 				{item.kind !== "text" && (
 					<RowAction icon={<FolderIcon size={11} />} label={t("clipboard.keep")} onClick={a.keep} />
 				)}
@@ -535,16 +514,6 @@ function Hero({ item }: { item: ClipItem }) {
 					>
 						<CopyIcon size={11} /> {t("clipboard.short.copy")}
 					</button>
-					{a.ask && (
-						<button
-							type="button"
-							className="inline-flex items-center gap-1.25 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold hover:bg-white/18"
-							title={t("clipboard.ask")}
-							onClick={a.ask}
-						>
-							<MessageCircleIcon size={11} /> {t("clipboard.short.ask")}
-						</button>
-					)}
 					<button
 						type="button"
 						className="inline-flex items-center gap-1.25 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold hover:bg-white/18"
