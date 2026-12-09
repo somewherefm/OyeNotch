@@ -1,0 +1,4 @@
+# Exclude binary app icons, pet sprite sheets, and tiny SVG icon assets
+src-tauri/icons/
+src/assets/pet-skins/
+*.svg

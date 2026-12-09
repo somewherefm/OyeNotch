@@ -15,6 +15,7 @@ src-tauri/gen/
 # Local AI / editor / personal notes (never push to GitHub)
 .impeccable/
 .playwright-mcp/
+graphify-out/
 documentation/prompt.txt
 documentation/inspo/
 SESSION_HANDOFF.md
