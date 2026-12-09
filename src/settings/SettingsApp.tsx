@@ -1,6 +1,6 @@
 import { CommandIcon, InfoIcon, MousePointerClickIcon, PaletteIcon, PuzzleIcon, SettingsIcon } from "lucide-react";
 import { motion } from "motion/react";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { command } from "../core/bridge";
 import { cn } from "../core/cn";
@@ -36,6 +36,7 @@ export function SettingsApp() {
 	const values = useSettings();
 	const t = useT();
 	const pluginUpdates = usePluginUpdatesCount();
+	const mainRef = useRef<HTMLElement>(null);
 	useSyncLocale();
 
 	useEffect(() => {
@@ -57,7 +58,7 @@ export function SettingsApp() {
 			<div className="flex h-full flex-col" data-settings>
 				<TitleBar />
 				<div className="flex min-h-0 flex-1">
-					<nav className="flex w-53 flex-none flex-col gap-2 px-2.5 pt-2 pb-4">
+					<nav aria-label={t("settings.subtitle")} className="flex w-53 flex-none flex-col gap-2 px-2.5 pt-2 pb-4">
 						{/*
 						 * Scrolls on its own when the module list outgrows the window; "About" stays
 						 * pinned below. The scrollbar's gutter sits in the sidebar's right padding,
@@ -75,11 +76,11 @@ export function SettingsApp() {
 							<NavItem to="/behavior" icon={<MousePointerClickIcon size={15} />} label={t("behavior.title")} />
 							<NavSection label={t("settings.section.island")} />
 							<ModulesNav values={values} />
-							<NavItem to="/shortcuts" icon={<CommandIcon size={14} />} label={t("shortcuts.title")} />
+							<NavItem to="/shortcuts" icon={<CommandIcon size={15} />} label={t("shortcuts.title")} />
 							<NavItem
 								to="/plugins"
 								end={false}
-								icon={<PuzzleIcon size={14} />}
+								icon={<PuzzleIcon size={15} />}
 								label={t("plugins.title")}
 								badge={pluginUpdates}
 							/>
@@ -87,12 +88,13 @@ export function SettingsApp() {
 						<NavItem to="/about" icon={<InfoIcon size={15} />} label={t("settings.about.title")} />
 					</nav>
 					<main
+						ref={mainRef}
 						className={cn(
-							"min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-tl-xl bg-[#1f1d2e] shadow-[inset_1px_1px_0_var(--hairline)]",
+							"min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-tl-xl bg-card shadow-[inset_1px_1px_0_var(--hairline)]",
 							scrollbar,
 						)}
 					>
-						<Page>
+						<Page scrollRef={mainRef}>
 							<Routes>
 								<Route index element={<GeneralPage values={values} />} />
 								<Route path="appearance" element={<AppearancePage values={values} />} />
@@ -113,8 +115,11 @@ export function SettingsApp() {
 }
 
 /** Fades each page in when the route changes. */
-function Page({ children }: { children: ReactNode }) {
+function Page({ children, scrollRef }: { children: ReactNode; scrollRef: RefObject<HTMLElement | null> }) {
 	const { pathname } = useLocation();
+	useEffect(() => {
+		if (pathname && scrollRef.current) scrollRef.current.scrollTop = 0;
+	}, [pathname, scrollRef]);
 	return (
 		<motion.div
 			key={pathname}

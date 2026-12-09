@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import type { CSSProperties } from "react";
 import { useT } from "../../core/i18n";
 import type { ModuleEntry } from "../../core/types";
+import { Empty } from "../ui/text";
 
 /** Launcher grid: tiles per row, tile height and gap (px). */
 const LAUNCHER_COLS = 4;
@@ -16,16 +17,25 @@ export function launcherSize(count: number) {
 /** Every enabled module as a grid of tiles, in the chosen order. */
 export function Launcher({ entries, onSelect }: { entries: ModuleEntry[]; onSelect: (id: string) => void }) {
 	const t = useT();
+	if (entries.length === 0) {
+		return (
+			<div className="flex h-full">
+				<Empty>{t("common.launcherEmpty")}</Empty>
+			</div>
+		);
+	}
 	return (
 		<div
-			className="grid h-full"
+			data-scroll
+			className="grid h-full overflow-y-auto [scrollbar-width:none]"
 			style={{ gridTemplateColumns: `repeat(${LAUNCHER_COLS}, 1fr)`, gridAutoRows: TILE_H, gap: TILE_GAP }}
 		>
 			{entries.map(({ module, view }, i) => (
 				<motion.button
+					type="button"
 					key={module.id}
-					className="relative flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl bg-white/5 px-2 text-text-dim shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] transition-[background,color,box-shadow] duration-200 hover:bg-white/10 hover:text-text hover:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--tab-accent)_55%,transparent)]"
-					style={{ "--tab-accent": view.accent ?? "#fff" } as CSSProperties}
+					className="relative flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl bg-card/75 px-2 text-text/85 shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,color,box-shadow] duration-200 hover:bg-card hover:text-text hover:shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--tab-accent)_55%,transparent)] focus-visible:outline-2 focus-visible:outline-accent"
+					style={{ "--tab-accent": view.accent ?? "var(--accent)" } as CSSProperties}
 					initial={{ opacity: 0, scale: 0.92 }}
 					animate={{ opacity: 1, scale: 1 }}
 					transition={{ delay: 0.03 * i, type: "spring", stiffness: 420, damping: 28 }}

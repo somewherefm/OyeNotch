@@ -27,21 +27,23 @@
 /* Design tokens as Tailwind colors. `inline` keeps them pointing at the vars, so a
    local override (e.g. the music panel's `--accent`) still flows into utilities. */
 @theme inline {
+	--color-base: var(--base);
 	--color-island: var(--island);
+	--color-overlay: var(--overlay);
 	--color-text: var(--text);
 	--color-text-dim: var(--text-dim);
 	--color-text-faint: var(--text-faint);
 	--color-hairline: var(--hairline);
 	--color-card: var(--card);
 	--color-accent: var(--accent);
+	--color-rose: var(--rose);
 	--color-danger: #eb6f92;
 	--color-ok: #9ccfd8;
 	--color-warn: #f6c177;
-	--animate-hydration-pulse: hydration-pulse 1.5s ease-in-out infinite;
-	--animate-gh-pulse: gh-pulse 1.6s ease-in-out infinite;
 	--animate-spin-fast: spin 0.9s linear infinite;
 	--animate-marquee: marquee var(--marquee-duration) ease-in-out infinite alternate;
 	--animate-rim-spin: rim-spin 7s linear infinite;
+	--font-mono: "Cascadia Code", Consolas, ui-monospace, SFMono-Regular, monospace;
 	--font-glyph: "Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
 }
 
@@ -69,28 +71,17 @@
 	}
 }
 
-@keyframes gh-pulse {
-	50% {
-		box-shadow:
-			0 0 0 2px var(--island),
-			0 0 0 5px rgba(210, 153, 34, 0.35);
-	}
-}
-
-@keyframes hydration-pulse {
-	50% {
-		box-shadow: 0 0 0 5px rgba(69, 196, 230, 0.16);
-	}
-}
-
 :root {
+	--base: #191724;
 	--island: #000;
+	--overlay: #26233a;
 	--text: #e0def4;
 	--text-dim: #908caa;
 	--text-faint: #6e6a86;
 	--hairline: #26233a;
 	--card: #1f1d2e;
 	--accent: #c4a7e7;
+	--rose: #ebbcba;
 	font-family: "Nunito", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 	font-feature-settings: "tnum" 1;
 	color: var(--text);
@@ -234,5 +225,12 @@ body.preview {
 	}
 	50% {
 		transform: translate3d(18px, 0, 0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.animate-rim-spin,
+	.animate-marquee {
+		animation: none;
 	}
 }

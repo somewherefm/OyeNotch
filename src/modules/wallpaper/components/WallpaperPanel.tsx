@@ -8,10 +8,11 @@ import {
 	MonitorIcon,
 	RefreshCwIcon,
 	SparklesIcon,
+	XIcon,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { providerAction } from "../../../core/bridge";
+import { command, providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
 import { useT } from "../../../core/i18n";
 import { extractPaletteFromDataUrl } from "../../../core/palette";
@@ -22,6 +23,7 @@ import { getCachedThumb, requestThumb } from "../thumbs";
 import { WALLPAPER_PROVIDER, type WallpaperItem, type WallpaperState } from "../types";
 
 const WAVE_SPRING = { type: "spring" as const, stiffness: 360, damping: 30, mass: 0.78 };
+const REDUCED_TRANSITION = { duration: 0.08 };
 const WHEEL_COOLDOWN_MS = 95;
 const WHEEL_THRESHOLD_PX = 16;
 
@@ -43,16 +45,35 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 
 	const [applyingPath, setApplyingPath] = useState<string | null>(null);
 	const [actionError, setActionError] = useState<string | null>(null);
+	const [dismissedStateError, setDismissedStateError] = useState<string | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
 	const [focusedIndex, setFocusedIndex] = useState(0);
 
 	const wheelAccumRef = useRef(0);
 	const lastWheelAtRef = useRef(0);
 	const initializedFolderRef = useRef<string | null>(null);
+	const focusedRef = useRef(false);
 
 	const monitors = state?.monitors ?? [];
 	const items = state?.items ?? [];
 	const folder = state?.folder ?? null;
+
+	const focusStage = useCallback(() => {
+		if (!focusedRef.current) {
+			focusedRef.current = true;
+			command("focus_island");
+		}
+	}, []);
+
+	useEffect(
+		() => () => {
+			if (focusedRef.current) {
+				focusedRef.current = false;
+				command("restore_focus");
+			}
+		},
+		[],
+	);
 
 	const targetMonitor = useMemo(() => {
 		if (savedTarget === "all") return "all";
@@ -134,7 +155,8 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 	useEffect(() => {
 		if (!folder || items.length === 0) return;
 		const onKeyDown = (e: KeyboardEvent) => {
-			const tag = (e.target as HTMLElement | null)?.tagName;
+			const target = e.target as HTMLElement | null;
+			const tag = target?.tagName;
 			if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
 			if (e.key === "ArrowDown" || e.key === "ArrowRight") {
@@ -144,6 +166,8 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 				e.preventDefault();
 				step(-1);
 			} else if (e.key === "Enter" || e.key === " ") {
+				const button = target?.closest("button");
+				if (button && !button.hasAttribute("data-carousel-card")) return;
 				const current = items[focusedIndex];
 				if (current) {
 					e.preventDefault();
@@ -189,6 +213,7 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 	const handleRefresh = async () => {
 		setRefreshing(true);
 		setActionError(null);
+		setDismissedStateError(null);
 		try {
 			await providerAction(WALLPAPER_PROVIDER, "refresh");
 		} finally {
@@ -218,7 +243,10 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 
 	if (!folder) {
 		return (
-			<div className="flex size-full flex-col items-center justify-center gap-3 px-4 py-3 text-center">
+			<div
+				className="flex size-full flex-col items-center justify-center gap-3 px-4 py-3 text-center"
+				onClick={(e) => e.stopPropagation()}
+			>
 				<div className="grid size-10 place-items-center rounded-xl bg-accent/14 text-accent">
 					<ImageIcon size={20} />
 				</div>
@@ -228,7 +256,7 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 				</div>
 				<button
 					type="button"
-					className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent/22 px-3.5 py-1.5 text-[12px] font-semibold text-accent transition-colors hover:bg-accent/32"
+					className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent/22 px-3.5 py-1.5 text-[12px] font-semibold text-accent transition-colors hover:bg-accent/32 focus-visible:outline-2 focus-visible:outline-accent"
 					onClick={() => void providerAction(WALLPAPER_PROVIDER, "pick_folder")}
 				>
 					<FolderOpenIcon size={13} />
@@ -240,47 +268,55 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 
 	const focusedItem = items[focusedIndex];
 	const focusedIsActive = focusedItem ? activePaths.has(normalizePath(focusedItem.path)) : false;
+	const visibleStateError = state?.error && state.error !== dismissedStateError ? state.error : null;
+	const visibleError = actionError ?? visibleStateError;
+
+	const dismissError = () => {
+		if (actionError) setActionError(null);
+		else if (state?.error) setDismissedStateError(state.error);
+	};
 
 	return (
-		<div className="flex size-full min-h-0 flex-col gap-1.5">
+		<div className="flex size-full min-h-0 flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
 			{/* Top toolbar: folder info, actions, and Rim Sync toggle */}
 			<div className="flex shrink-0 items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-1.5">
 					<button
 						type="button"
-						className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg bg-white/6 px-2.5 py-1 text-[11.5px] font-semibold text-text transition-colors hover:bg-white/11"
+						className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-lg bg-card/75 px-2.5 py-1 text-[11.5px] font-semibold text-text shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-accent"
 						title={folder}
 						onClick={() => void providerAction(WALLPAPER_PROVIDER, "open_folder")}
 					>
 						<FolderOpenIcon size={12} className="shrink-0 text-accent" />
 						<span className="max-w-32 truncate">{folderLabel(folder)}</span>
-						<span className="shrink-0 text-[10.5px] font-normal text-text-dim">{items.length}</span>
+						<span className="shrink-0 text-[10.5px] font-normal text-text-dim tabular-nums">{items.length}</span>
 					</button>
 					<button
 						type="button"
-						className="cursor-pointer rounded-lg bg-white/6 px-2 py-1 text-[11px] font-medium text-text-dim transition-colors hover:bg-white/12 hover:text-text"
+						className="cursor-pointer rounded-lg bg-card/75 px-2 py-1 text-[11px] font-medium text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-card hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 						onClick={() => void providerAction(WALLPAPER_PROVIDER, "pick_folder")}
 					>
 						{t("wallpaper.change")}
 					</button>
 					<button
 						type="button"
-						className="grid size-6 cursor-pointer place-items-center rounded-lg bg-white/6 text-text-dim transition-colors hover:bg-white/12 hover:text-text"
+						className="grid size-6 cursor-pointer place-items-center rounded-lg bg-card/75 text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-card hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 						title={t("wallpaper.refresh")}
 						aria-label={t("wallpaper.refresh")}
 						onClick={() => void handleRefresh()}
 					>
-						<RefreshCwIcon size={12} className={cn(refreshing && "animate-spin")} />
+						<RefreshCwIcon size={12} className={cn(refreshing && "animate-spin motion-reduce:animate-none")} />
 					</button>
 				</div>
 
 				<button
 					type="button"
+					aria-pressed={syncRim}
 					className={cn(
-						"flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition-colors",
+						"flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent",
 						syncRim
 							? "bg-accent/22 text-accent ring-1 ring-accent/45 hover:bg-accent/30"
-							: "bg-white/6 text-text-dim hover:bg-white/12 hover:text-text",
+							: "bg-card/75 text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] hover:bg-card hover:text-text",
 					)}
 					title={t("wallpaper.settings.syncRim.desc")}
 					onClick={() => void handleToggleSyncRim()}
@@ -290,7 +326,7 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 					{syncRim && extractedColors.length >= 2 && (
 						<span className="ml-0.5 flex items-center gap-0.5">
 							{extractedColors.slice(0, 3).map((c) => (
-								<span key={c} className="size-2 rounded-full ring-1 ring-black/40" style={{ background: c }} />
+								<span key={c} className="size-2 rounded-full ring-1 ring-base/40" style={{ background: c }} />
 							))}
 						</span>
 					)}
@@ -299,15 +335,16 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 
 			{/* Per-monitor selector (only shown when multiple displays are connected) */}
 			{monitors.length > 1 && (
-				<div className="flex shrink-0 items-center gap-1 overflow-x-auto pb-0.5">
+				<div className="flex shrink-0 items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
 					<MonitorIcon size={12} className="mr-0.5 shrink-0 text-text-dim" />
 					<button
 						type="button"
+						aria-pressed={targetMonitor === "all"}
 						className={cn(
-							"shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors",
+							"shrink-0 cursor-pointer rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent",
 							targetMonitor === "all"
 								? "bg-accent/22 text-accent"
-								: "bg-white/5 text-text-dim hover:bg-white/10 hover:text-text",
+								: "bg-card/75 text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] hover:bg-card hover:text-text",
 						)}
 						onClick={() => setSetting(wallpaperSettings.targetMonitor, "all")}
 					>
@@ -317,12 +354,13 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 						<button
 							type="button"
 							key={m.id}
+							aria-pressed={targetMonitor === m.id}
 							title={`${m.label} (${m.width}×${m.height})`}
 							className={cn(
-								"max-w-44 shrink-0 cursor-pointer truncate rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors",
+								"max-w-44 shrink-0 cursor-pointer truncate rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent",
 								targetMonitor === m.id
 									? "bg-accent/22 text-accent"
-									: "bg-white/5 text-text-dim hover:bg-white/10 hover:text-text",
+									: "bg-card/75 text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] hover:bg-card hover:text-text",
 							)}
 							onClick={() => setSetting(wallpaperSettings.targetMonitor, m.id)}
 						>
@@ -332,25 +370,54 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 				</div>
 			)}
 
-			{(state?.error || actionError) && (
-				<div className="shrink-0 rounded-lg bg-danger/14 px-2.5 py-1.5 text-[11.5px] text-danger">
-					{actionError ?? state?.error}
-				</div>
-			)}
-
 			{/* Vertical wave carousel inside `[data-scroll]` so wheel scrubs wallpapers instead of switching tabs */}
 			{items.length === 0 ? (
-				<div className="flex flex-1 flex-col items-center justify-center gap-1.5 text-center text-[12px] text-text-dim">
+				<div className="relative flex flex-1 flex-col items-center justify-center gap-1.5 text-center text-[12px] text-text-dim">
+					{visibleError && (
+						<div className="absolute inset-x-2 top-1.5 z-50 flex items-center justify-between gap-2 rounded-lg bg-base/90 px-2.5 py-1.5 text-[11.5px] font-medium text-danger shadow-[inset_0_0_0_1px_var(--color-danger)] backdrop-blur-sm">
+							<span className="min-w-0 truncate" title={visibleError}>
+								{visibleError}
+							</span>
+							<button
+								type="button"
+								aria-label={t("common.dismiss")}
+								title={t("common.dismiss")}
+								className="grid size-5 flex-none cursor-pointer place-items-center rounded-full text-danger hover:bg-danger/20 focus-visible:outline-2 focus-visible:outline-accent"
+								onClick={dismissError}
+							>
+								<XIcon size={11} />
+							</button>
+						</div>
+					)}
 					<span>{t("wallpaper.noImages")}</span>
-					<span className="text-[11px] text-text-faint">.jpg · .jpeg · .png · .webp · .bmp</span>
+					<span className="text-[11px] text-text-dim">.jpg · .jpeg · .png · .webp · .bmp</span>
 				</div>
 			) : (
 				<div
 					data-scroll
 					onWheel={handleWheel}
+					onMouseDown={focusStage}
+					onFocus={focusStage}
 					className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden select-none"
 					style={{ perspective: "920px" }}
 				>
+					{visibleError && (
+						<div className="absolute inset-x-2 top-1.5 z-50 flex items-center justify-between gap-2 rounded-lg bg-base/90 px-2.5 py-1.5 text-[11.5px] font-medium text-danger shadow-[inset_0_0_0_1px_var(--color-danger)] backdrop-blur-sm">
+							<span className="min-w-0 truncate" title={visibleError}>
+								{visibleError}
+							</span>
+							<button
+								type="button"
+								aria-label={t("common.dismiss")}
+								title={t("common.dismiss")}
+								className="grid size-5 flex-none cursor-pointer place-items-center rounded-full text-danger hover:bg-danger/20 focus-visible:outline-2 focus-visible:outline-accent"
+								onClick={dismissError}
+							>
+								<XIcon size={11} />
+							</button>
+						</div>
+					)}
+
 					{/* Centered 3D vertical wave stack */}
 					<div className="relative flex size-full items-center justify-center">
 						{visibleEntries.map(({ item, index, offset }) => (
@@ -365,6 +432,7 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 									else setFocusedIndex(index);
 								}}
 								onDoubleClick={() => {
+									if (offset === 0) return;
 									setFocusedIndex(index);
 									void handleApply(item);
 								}}
@@ -377,8 +445,9 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 						<div className="absolute right-1.5 z-40 flex flex-col items-center gap-1.5">
 							<button
 								type="button"
-								aria-label="Previous wallpaper"
-								className="grid size-6 cursor-pointer place-items-center rounded-full bg-white/8 text-text-dim transition-colors hover:bg-white/16 hover:text-text"
+								aria-label={t("common.wallpaperPrev")}
+								title={t("common.wallpaperPrev")}
+								className="grid size-6 cursor-pointer place-items-center rounded-full bg-card/75 text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-card hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 								onClick={() => step(-1)}
 							>
 								<ChevronUpIcon size={13} />
@@ -388,8 +457,9 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 							</span>
 							<button
 								type="button"
-								aria-label="Next wallpaper"
-								className="grid size-6 cursor-pointer place-items-center rounded-full bg-white/8 text-text-dim transition-colors hover:bg-white/16 hover:text-text"
+								aria-label={t("common.wallpaperNext")}
+								title={t("common.wallpaperNext")}
+								className="grid size-6 cursor-pointer place-items-center rounded-full bg-card/75 text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-card hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 								onClick={() => step(1)}
 							>
 								<ChevronDownIcon size={13} />
@@ -399,7 +469,7 @@ export function WallpaperPanel({ state }: { state?: WallpaperState }) {
 
 					{/* Subtle bottom interaction cue */}
 					<div className="pointer-events-none absolute inset-x-0 bottom-0.5 z-40 flex items-center justify-center">
-						<span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[10.5px] font-medium text-text-dim backdrop-blur-sm">
+						<span className="rounded-full bg-base/80 px-2.5 py-0.5 text-[10.5px] font-medium text-text backdrop-blur-sm">
 							{focusedIsActive ? t("wallpaper.carousel.applied") : t("wallpaper.carousel.hint")}
 						</span>
 					</div>
@@ -424,6 +494,7 @@ function CarouselCard({
 	onClick: () => void;
 	onDoubleClick: () => void;
 }) {
+	const reducedMotion = useReducedMotion();
 	const [thumb, setThumb] = useState<string | null>(() => getCachedThumb(item) ?? null);
 	const pose = cardPose(offset);
 	const isCenter = offset === 0;
@@ -446,6 +517,7 @@ function CarouselCard({
 	return (
 		<motion.button
 			type="button"
+			data-carousel-card
 			aria-label={item.name}
 			onClick={onClick}
 			onDoubleClick={onDoubleClick}
@@ -453,19 +525,19 @@ function CarouselCard({
 			animate={{
 				y: pose.y,
 				scale: pose.scale,
-				rotateX: pose.rotateX,
+				rotateX: reducedMotion ? 0 : pose.rotateX,
 				opacity: pose.opacity,
 			}}
-			transition={WAVE_SPRING}
+			transition={reducedMotion ? REDUCED_TRANSITION : WAVE_SPRING}
 			style={{
 				zIndex: pose.zIndex,
 				transformStyle: "preserve-3d",
 				pointerEvents: pose.visible ? "auto" : "none",
 			}}
 			className={cn(
-				"group absolute aspect-video w-[304px] cursor-pointer overflow-hidden rounded-xl bg-white/6 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.85)] transition-shadow duration-150",
+				"group absolute aspect-video w-[304px] cursor-pointer overflow-hidden rounded-xl bg-white/6 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.85)] transition-shadow duration-150 focus-visible:outline-2 focus-visible:outline-accent",
 				active && isCenter
-					? "ring-2 ring-accent ring-offset-2 ring-offset-[#191724]"
+					? "ring-2 ring-accent ring-offset-2 ring-offset-base"
 					: active
 						? "ring-2 ring-accent/75"
 						: isCenter
@@ -479,24 +551,24 @@ function CarouselCard({
 					alt={item.name}
 					draggable={false}
 					className={cn(
-						"size-full object-cover transition-transform duration-200",
-						isCenter && "group-hover:scale-[1.03]",
+						"size-full object-cover transition-transform duration-200 motion-reduce:transition-none",
+						isCenter && "group-hover:scale-[1.03] motion-reduce:group-hover:scale-100",
 					)}
 				/>
 			) : (
-				<div className="grid size-full place-items-center bg-white/4 text-text-faint">
+				<div className="grid size-full place-items-center bg-white/4 text-text-dim">
 					<ImageIcon size={22} />
 				</div>
 			)}
 
 			{applying && (
-				<span className="absolute inset-0 grid place-items-center bg-black/55 text-accent">
-					<LoaderCircleIcon size={22} className="animate-spin" />
+				<span className="absolute inset-0 grid place-items-center bg-base/65 text-accent">
+					<LoaderCircleIcon size={22} className="animate-spin motion-reduce:animate-none" />
 				</span>
 			)}
 
 			{active && !applying && (
-				<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-accent text-black shadow-md">
+				<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-accent text-base shadow-md">
 					<CheckIcon size={12} strokeWidth={3} />
 				</span>
 			)}

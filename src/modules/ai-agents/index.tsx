@@ -3,6 +3,7 @@
  * agent is selected in Settings (Antigravity, Claude Code, or Codex — App + CLI).
  */
 import { SparklesIcon } from "lucide-react";
+import type { CSSProperties } from "react";
 import { useT } from "../../core/i18n";
 import { useSetting } from "../../core/settings";
 import type { IslandModule, ModuleView } from "../../core/types";
@@ -103,14 +104,14 @@ export const aiAgentsModule: IslandModule = {
 						onDecide={snapshot.resolveApproval}
 					/>
 				) : hot ? (
-					<div className="flex h-full items-center gap-3 px-1">
-						<span className="grid size-10 flex-none place-items-center rounded-full bg-accent/18 text-accent">
+					<div className="flex h-full items-center gap-3 px-1" style={{ "--agent": agent.color } as CSSProperties}>
+						<span className="grid size-10 flex-none place-items-center rounded-full bg-[color-mix(in_srgb,var(--agent)_18%,transparent)] text-(--agent)">
 							<StatusGlyph agent={agent} status={hot.session.status} size={20} />
 						</span>
 						<div className="flex min-w-0 flex-1 flex-col">
 							<div className="flex items-center gap-2">
 								<span className="truncate text-[14px] font-bold text-text">{agent.name}</span>
-								<span className="rounded-full bg-accent/18 px-2 py-0.5 text-[11px] font-semibold text-accent">
+								<span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--agent)_18%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-(--agent)">
 									{peekTitle}
 								</span>
 							</div>

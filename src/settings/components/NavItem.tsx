@@ -41,7 +41,7 @@ export function NavItem({
 			end={end}
 			className={({ isActive }) =>
 				cn(
-					"relative flex cursor-pointer items-center rounded-[9px] px-3 text-left font-[550] text-text-dim no-underline transition-colors duration-150 [-webkit-user-drag:none] hover:bg-white/3.5 hover:text-text",
+					"relative flex cursor-pointer items-center rounded-[9px] px-3 text-left font-[550] text-text-dim no-underline transition-colors duration-150 [-webkit-user-drag:none] hover:bg-white/3.5 hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent",
 					size === "sm" ? "h-7.5 gap-2.25 text-[12.5px]" : "h-9 gap-2.75 text-[13.5px]",
 					isActive && "text-text",
 					className,

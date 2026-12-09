@@ -1,5 +1,5 @@
 import { DownloadIcon, FolderIcon } from "lucide-react";
-import { type PointerEvent, useRef } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 import { TextButton } from "../../../components/ui/button";
 import { providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
@@ -36,8 +36,10 @@ export function ShelfPanel({ state }: { state: ShelfState | undefined }) {
 				className={cn(
 					"flex min-h-0 flex-1 flex-wrap gap-1 overflow-y-auto rounded-[14px] transition-[background,box-shadow] duration-200 [scrollbar-width:none]",
 					// Wrapped tiles start at the top; the empty hint sits in the middle.
-					items.length ? "content-start" : "content-center justify-center",
-					dragging && "bg-[rgba(100,210,255,0.06)] shadow-[inset_0_0_0_1.5px_rgba(100,210,255,0.45)]",
+					items.length
+						? "content-start"
+						: "content-center justify-center bg-card/45 shadow-[inset_0_0_0_1px_var(--hairline)]",
+					dragging && "bg-ok/8 shadow-[inset_0_0_0_1.5px_rgba(156,207,216,0.45)]",
 				)}
 				data-scroll
 			>
@@ -73,15 +75,28 @@ function Tile({ item }: { item: ShelfItem }) {
 		press.current = null;
 		shelfAction("drag", item.path);
 	};
+	const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+		if ((e.target as Element).closest("button")) return;
+		if (e.key === "Enter") {
+			e.preventDefault();
+			shelfAction("open", item.path);
+		} else if (e.key === "Delete" || e.key === "Backspace") {
+			e.preventDefault();
+			shelfAction("remove", item.path);
+		}
+	};
 
 	return (
 		<div
-			className="group relative flex h-23 w-24 cursor-grab flex-col items-center justify-center gap-1.5 rounded-xl hover:bg-white/10"
+			// biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard-focusable file tile with nested remove button
+			tabIndex={0}
+			className="group relative flex h-23 w-24 cursor-grab flex-col items-center justify-center gap-1.5 rounded-xl bg-card/55 shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-card/85 focus-visible:outline-2 focus-visible:outline-accent"
 			title={item.path}
 			data-no-drag
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
 			onPointerUp={() => (press.current = null)}
+			onKeyDown={onKeyDown}
 			onDoubleClick={() => shelfAction("open", item.path)}
 		>
 			<div className={cn("grid size-11 place-items-center", item.thumb && "w-15")}>
@@ -94,8 +109,9 @@ function Tile({ item }: { item: ShelfItem }) {
 			<span className="line-clamp-2 max-w-22 text-center text-[11px]/[1.25] wrap-break-word">{item.name}</span>
 			<button
 				type="button"
-				className="absolute top-1 hidden size-5 place-items-center rounded-full bg-[#3a3a3c] text-[13px] leading-none group-hover:grid hover:bg-[#4a4a4e] right-1"
+				className="absolute top-1 right-1 hidden size-5 place-items-center rounded-full bg-overlay text-[13px] leading-none text-text group-focus-within:grid group-hover:grid hover:bg-[#403d52] focus-visible:outline-2 focus-visible:outline-accent"
 				title={t("shelf.remove")}
+				aria-label={t("shelf.remove")}
 				onClick={() => shelfAction("remove", item.path)}
 			>
 				×
@@ -106,10 +122,10 @@ function Tile({ item }: { item: ShelfItem }) {
 
 /** A generic document / folder icon with the extension on it. */
 function FileIcon({ item }: { item: ShelfItem }) {
-	if (item.isDir) return <FolderIcon size={30} color="#64D2FF" />;
+	if (item.isDir) return <FolderIcon size={30} color="#9ccfd8" />;
 	return (
-		<span className="relative h-10.5 w-8.5 rounded-[4px_12px_4px_4px] bg-[linear-gradient(160deg,#e9e9ee,#b9b9c2)]">
-			<span className="absolute inset-x-0.75 bottom-1.25 rounded-[3px] bg-[#0a84ff] py-px text-center text-[8.5px] font-[750] text-white uppercase">
+		<span className="relative h-10.5 w-8.5 rounded-[4px_12px_4px_4px] bg-[linear-gradient(160deg,#e0def4,#908caa)]">
+			<span className="absolute inset-x-0.75 bottom-1.25 rounded-[3px] bg-[#31748f] py-px text-center text-[10px] font-[750] text-text uppercase">
 				{item.ext.slice(0, 4) || "?"}
 			</span>
 		</span>

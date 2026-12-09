@@ -29,14 +29,14 @@ const tabs = tv({
 		clip: "relative min-w-0 overflow-hidden",
 		/** Every module tab in one row, slid so the window's first tab sits at the left edge. */
 		row: "relative flex w-max gap-1",
-		tab: "relative flex h-7.5 shrink-0 items-center whitespace-nowrap gap-1.75 rounded-[15px] pr-3 pl-2 text-[13px] font-semibold text-text-dim transition-colors duration-200 hover:text-text",
+		tab: "relative flex h-7.5 shrink-0 items-center whitespace-nowrap gap-1.75 rounded-[15px] pr-3 pl-2 text-[13px] font-semibold text-text-dim transition-colors duration-200 hover:text-text focus-visible:outline-2 focus-visible:outline-accent",
 		pill: "absolute inset-0 rounded-[inherit] bg-white/10",
 		part: "relative grid place-items-center",
 		label: "relative max-w-32 truncate",
 		dot: "relative size-1.25 rounded-full bg-ok",
 		extra: "ml-auto flex items-center gap-1.5",
-		gear: "grid size-7.5 place-items-center rounded-full text-text-faint transition-colors duration-200 hover:bg-white/8 hover:text-text",
-		pin: "absolute top-1/2 right-0 grid size-7.5 -translate-y-1/2 place-items-center rounded-full text-text-faint transition-colors duration-200 hover:bg-white/8 hover:text-text",
+		gear: "grid size-7.5 place-items-center rounded-full text-text-dim transition-colors duration-200 hover:bg-white/8 hover:text-text focus-visible:outline-2 focus-visible:outline-accent",
+		pin: "absolute top-1/2 right-0 grid size-7.5 -translate-y-1/2 place-items-center rounded-full text-text-dim transition-colors duration-200 hover:bg-white/8 hover:text-text focus-visible:outline-2 focus-visible:outline-accent",
 	},
 	variants: {
 		active: { true: { tab: "text-text" } },
@@ -46,9 +46,9 @@ const tabs = tv({
 		/** Windows Island: round icon tabs, ringed in the module's color. */
 		iconsOnly: {
 			true: {
-				tab: "w-8 justify-center rounded-full p-0 opacity-55 transition-opacity hover:opacity-100",
+				tab: "w-8 justify-center rounded-full p-0 opacity-75 transition-opacity hover:opacity-100",
 				pill: "shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--tab-accent)_70%,transparent)]",
-				dot: "absolute top-0.75 right-0.75 shadow-[0_0_0_1.5px_#000]",
+				dot: "absolute top-0.75 right-0.75 shadow-[0_0_0_1.5px_var(--island)]",
 			},
 		},
 		bottom: {
@@ -57,7 +57,7 @@ const tabs = tv({
 	},
 	compoundVariants: [
 		{ iconsOnly: true, active: true, class: { tab: "opacity-100" } },
-		{ iconsOnly: true, launcher: true, class: { tab: "w-8 [--tab-accent:#fff]" } },
+		{ iconsOnly: true, launcher: true, class: { tab: "w-8 [--tab-accent:var(--accent)]" } },
 		/** Centered at the bottom, the launcher sits with the tabs; on top it stays pushed right. */
 		{ iconsOnly: true, launcher: true, bottom: true, class: { tab: "ml-1.5" } },
 	],
@@ -136,6 +136,7 @@ export function Tabs({
 			>
 				<motion.div
 					ref={rowRef}
+					role="tablist"
 					className={s.row()}
 					initial={false}
 					animate={{ x: -(frame?.left ?? 0) }}
@@ -146,10 +147,13 @@ export function Tabs({
 						return (
 							<button
 								type="button"
+								role="tab"
+								aria-selected={selected}
+								aria-label={t(module.title)}
 								key={module.id}
 								className={s.tab({ active: selected })}
 								title={t(module.title)}
-								style={{ "--tab-accent": view.accent ?? "#fff" } as CSSProperties}
+								style={{ "--tab-accent": view.accent ?? "var(--accent)" } as CSSProperties}
 								onClick={() => onSelect(module.id)}
 							>
 								{selected && pill}
@@ -166,6 +170,8 @@ export function Tabs({
 				type="button"
 				className={s.tab({ active: current === LAUNCHER, launcher: true })}
 				title={t("layout.launcher")}
+				aria-label={t("layout.launcher")}
+				aria-pressed={current === LAUNCHER}
 				onClick={(e) => {
 					e.stopPropagation();
 					onSelect(LAUNCHER);
@@ -183,8 +189,10 @@ export function Tabs({
 				</div>
 			)}
 			<motion.button
+				type="button"
 				className={s.gear()}
 				title={t("island.settings")}
+				aria-label={t("island.settings")}
 				whileHover={{ rotate: 45 }}
 				whileTap={{ scale: 0.85 }}
 				transition={{ type: "spring", stiffness: 300, damping: 15 }}
@@ -196,8 +204,10 @@ export function Tabs({
 				<SettingsIcon size={16} />
 			</motion.button>
 			<motion.button
+				type="button"
 				className={s.pin({ pinned })}
 				title={t(pinned ? "island.unpin" : "island.pin")}
+				aria-label={t(pinned ? "island.unpin" : "island.pin")}
 				aria-pressed={pinned}
 				whileTap={{ scale: 0.85 }}
 				onClick={(e) => {

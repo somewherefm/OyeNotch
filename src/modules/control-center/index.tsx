@@ -29,7 +29,7 @@ export const controlCenterModule: IslandModule = {
 			accent: CONTROL_CENTER_IRIS,
 			icon: <SlidersHorizontalIcon size={14} color={CONTROL_CENTER_IRIS} />,
 			expanded: <ControlCenterPanel state={state} />,
-			expandedSize: { width: 560, height: 224 },
+			expandedSize: { width: 560, height: 240 },
 		};
 	},
 };

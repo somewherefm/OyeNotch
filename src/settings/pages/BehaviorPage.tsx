@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Block, Card, Row } from "../../components/ui/card";
-import { NumberField, Select } from "../../components/ui/form";
+import { Input, NumberField, Select } from "../../components/ui/form";
 import {
 	type ContextRules,
 	contextSettings,
@@ -100,7 +100,7 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 				<ClampedNumberRow
 					def={hudSettings.durationMs}
 					value={readSetting(values, hudSettings.durationMs)}
-					unit="ms"
+					unit={t("common.unitMs")}
 					min={500}
 					max={5000}
 					step={100}
@@ -150,7 +150,7 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 				<ClampedNumberRow
 					def={positionSettings.returnDelay}
 					value={readSetting(values, positionSettings.returnDelay)}
-					unit="s"
+					unit={t("common.unitSec")}
 					min={1}
 					max={3600}
 					step={1}
@@ -179,9 +179,10 @@ function ProcessListBlock({
 	return (
 		<Block>
 			<Row label={label} desc={desc} />
-			<input
+			<Input
 				type="text"
-				className="w-full rounded-[10px] bg-white/8 px-3 py-1.5 font-mono text-[12px] text-text shadow-[inset_0_0_0_1px_var(--hairline)] outline-none select-text placeholder:text-text-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+				aria-label={label}
+				className="w-full font-mono text-[12px]"
 				value={draft}
 				onChange={(e) => setDraft(e.target.value)}
 				onBlur={() => onCommit(draft)}

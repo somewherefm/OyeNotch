@@ -107,6 +107,7 @@ export function SpotifySettings() {
 					</Desc>
 					<form className="flex gap-2" onSubmit={saveClient}>
 						<Input
+							aria-label={t("music.spotify.clientId")}
 							className="flex-1"
 							value={clientId}
 							placeholder={t("music.spotify.clientId")}

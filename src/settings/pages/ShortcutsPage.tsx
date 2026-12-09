@@ -1,5 +1,6 @@
 import { PluginIcon } from "../../components/plugins/Segments";
 import { Card } from "../../components/ui/card";
+import { Empty } from "../../components/ui/text";
 import { useT } from "../../core/i18n";
 import { useAllModules } from "../../core/plugins/modules";
 import { isRunnable, pluginKey, pluginShortcutId, usePlugins } from "../../core/plugins/store";
@@ -12,35 +13,40 @@ import { ShortcutRow } from "../components/ShortcutRow";
 export function ShortcutsPage({ values }: { values: Record<string, unknown> }) {
 	const t = useT();
 	const modules = useAllModules().filter((m) => !m.backgroundOnly && readSetting(values, moduleEnabled(m)));
-	const plugins = usePlugins().filter((p) => isRunnable(p, values));
+	const pluginShortcuts = usePlugins()
+		.filter((p) => isRunnable(p, values))
+		.flatMap((plugin) =>
+			(plugin.manifest?.shortcuts ?? []).map((shortcut) => ({
+				id: pluginShortcutId(plugin.id, shortcut.id),
+				label: `${t(pluginKey(plugin.id, plugin.manifest?.name ?? plugin.id))}: ${t(pluginKey(plugin.id, shortcut.label))}`,
+				icon: <PluginIcon pluginId={plugin.id} path={plugin.manifest?.icon} />,
+			})),
+		);
 	return (
 		<>
 			<Title>{t("shortcuts.title")}</Title>
 			<Lead>{t("shortcuts.desc")}</Lead>
-			<Card>
-				{modules.map((module) => (
-					<ShortcutRow
-						key={module.id}
-						id={moduleShortcutId(module)}
-						values={values}
-						label={t(module.title)}
-						icon={module.settingsIcon}
-						hint={false}
-					/>
-				))}
-				{plugins.flatMap((plugin) =>
-					(plugin.manifest?.shortcuts ?? []).map((s) => (
+			{!modules.length && !pluginShortcuts.length ? (
+				<Card className="py-8">
+					<Empty>{t("common.shortcutsEmpty")}</Empty>
+				</Card>
+			) : (
+				<Card>
+					{modules.map((module) => (
 						<ShortcutRow
-							key={pluginShortcutId(plugin.id, s.id)}
-							id={pluginShortcutId(plugin.id, s.id)}
+							key={module.id}
+							id={moduleShortcutId(module)}
 							values={values}
-							label={`${t(pluginKey(plugin.id, plugin.manifest?.name ?? plugin.id))}: ${t(pluginKey(plugin.id, s.label))}`}
-							icon={<PluginIcon pluginId={plugin.id} path={plugin.manifest?.icon} />}
+							label={t(module.title)}
+							icon={module.settingsIcon}
 							hint={false}
 						/>
-					)),
-				)}
-			</Card>
+					))}
+					{pluginShortcuts.map((s) => (
+						<ShortcutRow key={s.id} id={s.id} values={values} label={s.label} icon={s.icon} hint={false} />
+					))}
+				</Card>
+			)}
 		</>
 	);
 }

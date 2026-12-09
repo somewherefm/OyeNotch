@@ -2,15 +2,18 @@ import { PauseIcon, PlayIcon, SkipBackIcon, SkipForwardIcon } from "lucide-react
 import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 import { cn } from "../../../core/cn";
+import { useT } from "../../../core/i18n";
 import { type MusicState, musicAction } from "../hooks/useMusic";
 
 export function Controls({ music }: { music: MusicState }) {
+	const t = useT();
+	const playPauseLabel = t(music.playing ? "common.musicPause" : "common.musicPlay");
 	return (
 		<div className="flex items-center gap-3.5">
-			<CtrlButton disabled={!music.canPrevious} onClick={() => musicAction("previous")}>
+			<CtrlButton label={t("common.musicPrev")} disabled={!music.canPrevious} onClick={() => musicAction("previous")}>
 				<SkipBackIcon size={20} fill="currentColor" />
 			</CtrlButton>
-			<CtrlButton big onClick={() => musicAction("toggle")}>
+			<CtrlButton label={playPauseLabel} big onClick={() => musicAction("toggle")}>
 				<AnimatePresence mode="popLayout" initial={false}>
 					<motion.span
 						key={music.playing ? "pause" : "play"}
@@ -24,7 +27,7 @@ export function Controls({ music }: { music: MusicState }) {
 					</motion.span>
 				</AnimatePresence>
 			</CtrlButton>
-			<CtrlButton disabled={!music.canNext} onClick={() => musicAction("next")}>
+			<CtrlButton label={t("common.musicNext")} disabled={!music.canNext} onClick={() => musicAction("next")}>
 				<SkipForwardIcon size={20} fill="currentColor" />
 			</CtrlButton>
 		</div>
@@ -32,11 +35,13 @@ export function Controls({ music }: { music: MusicState }) {
 }
 
 function CtrlButton({
+	label,
 	children,
 	onClick,
 	disabled,
 	big,
 }: {
+	label: string;
 	children: ReactNode;
 	onClick: () => void;
 	disabled?: boolean;
@@ -44,8 +49,11 @@ function CtrlButton({
 }) {
 	return (
 		<motion.button
+			type="button"
+			aria-label={label}
+			title={label}
 			className={cn(
-				"grid size-9 place-items-center rounded-full text-text transition-[background,opacity] duration-200 hover:bg-white/10 disabled:pointer-events-none disabled:opacity-30",
+				"grid size-9 place-items-center rounded-full text-text transition-[background,opacity] duration-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-30",
 				big && "size-10.5",
 			)}
 			disabled={disabled}

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { Block, Desc, Row } from "../../../components/ui/card";
 import { NumberField } from "../../../components/ui/form";
+import { PathBox } from "../../../components/ui/text";
 import { providerAction, useProvider } from "../../../core/bridge";
 import { useT } from "../../../core/i18n";
 import { readSetting, setSetting, useSettings } from "../../../core/settings";
@@ -31,7 +32,7 @@ export function PhoneBridgeSettings() {
 		<>
 			<Row as="label" label={t(phoneBridgeSettings.port.label)} desc={t(phoneBridgeSettings.port.description)}>
 				<NumberField
-					unit="TCP"
+					unit={t("common.unitTcp")}
 					min={1024}
 					max={65535}
 					step={1}
@@ -52,7 +53,7 @@ export function PhoneBridgeSettings() {
 				desc={t(phoneBridgeSettings.autoStopMinutes.description)}
 			>
 				<NumberField
-					unit="min"
+					unit={t("common.unitMin")}
 					min={5}
 					max={60}
 					step={1}
@@ -73,7 +74,7 @@ export function PhoneBridgeSettings() {
 				desc={t(phoneBridgeSettings.maxFileMb.description)}
 			>
 				<NumberField
-					unit="MB"
+					unit={t("common.unitMb")}
 					min={1}
 					max={500}
 					step={5}
@@ -92,15 +93,10 @@ export function PhoneBridgeSettings() {
 				<Row label={t(phoneBridgeSettings.downloadDir.label)} desc={t(phoneBridgeSettings.downloadDir.description)}>
 					<Button onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "pick_download_dir")}>
 						<FolderOpenIcon size={13} />
-						<span>{t("devCockpit.settings.browse")}</span>
+						<span>{t("common.browse")}</span>
 					</Button>
 				</Row>
-				<div
-					title={downloadDir}
-					className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim"
-				>
-					{downloadDir}
-				</div>
+				<PathBox title={downloadDir || undefined}>{downloadDir || t("common.loading")}</PathBox>
 				<Desc>{t("phoneBridge.settings.firewallNote")}</Desc>
 			</Block>
 		</>

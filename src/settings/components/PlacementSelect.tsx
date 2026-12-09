@@ -19,10 +19,12 @@ export function PlacementSelect({
 	moduleId,
 	disabled,
 	compact,
+	"aria-label": ariaLabel,
 }: {
 	moduleId: string;
 	disabled?: boolean;
 	compact?: boolean;
+	"aria-label"?: string;
 }) {
 	const t = useT();
 	const values = useSettings();
@@ -32,6 +34,7 @@ export function PlacementSelect({
 			size={compact ? "sm" : "md"}
 			className={placementSelect({ compact, inBar: placement !== "launcher" })}
 			disabled={disabled}
+			aria-label={ariaLabel ?? t("layout.place")}
 			title={t("layout.place")}
 			value={placement}
 			onChange={(e) => setPlacement(values, moduleId, e.target.value as Placement)}

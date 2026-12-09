@@ -4,7 +4,7 @@ import { openedGlassTint, useAppearance } from "../core/appearance";
 import { providerAction, useTauriEvent } from "../core/bridge";
 import { cn } from "../core/cn";
 import { gestureSettings } from "../core/gestures";
-import { useSyncLocale } from "../core/i18n";
+import { useSyncLocale, useT } from "../core/i18n";
 import { type IslandApi, IslandContext } from "../core/island";
 import { usePetState } from "../core/petState";
 import { setIslandControls } from "../core/plugins/host";
@@ -30,6 +30,7 @@ import { PluginBackgrounds } from "./plugins/PluginBackgrounds";
 
 export function Island() {
 	const ctl = useIslandController(modules);
+	const t = useT();
 	const { mode, primary, secondary, focused } = ctl;
 	const look = useAppearance();
 	const windows = look.style === "windows";
@@ -101,7 +102,9 @@ export function Island() {
 	const pet = usePetState(petPaused, petCanRoam);
 	const content = islandContent(ctl, look, v, pet);
 	const openedGlass = big && glassEnabled;
-	const earStyle = { "--ear-fill": openedGlass ? openedGlassTint(look.glass) : "var(--island)" } as CSSProperties;
+	const earStyle = {
+		"--ear-fill": openedGlass ? openedGlassTint(look.glass) : big ? "var(--base)" : "var(--island)",
+	} as CSSProperties;
 	const shellRim = minimizedResting ? null : (
 		<Rim look={look} notch={!windows} earFade={Math.min(g.ear, Math.floor(g.height * 0.45))} />
 	);
@@ -126,9 +129,12 @@ export function Island() {
 				>
 					<motion.div
 						className={cn(
-							"pointer-events-auto relative touch-none will-change-[width,height,transform]",
+							"pointer-events-auto relative touch-none will-change-[width,height,transform] focus-visible:outline-2 focus-visible:outline-accent",
 							drag.dragging && "cursor-grabbing **:cursor-grabbing",
 						)}
+						role={resting ? "button" : undefined}
+						tabIndex={resting ? 0 : undefined}
+						aria-label={resting ? t("common.expandIsland") : undefined}
 						{...(hidden || swallowed ? {} : { "data-hit": true })}
 						{...ctl.domHover}
 						style={{ ...drag.style, marginTop: v.top }}
@@ -136,6 +142,17 @@ export function Island() {
 						onClickCapture={drag.onClickCapture}
 						onUpdate={drag.onShellUpdate}
 						onWheel={ctl.onWheel}
+						onKeyDown={(e) => {
+							if (!resting) return;
+							if (e.key === "Enter" || e.key === " ") {
+								e.preventDefault();
+								if (quickMenuOpen) {
+									setQuickMenuOpen(false);
+									return;
+								}
+								ctl.expand();
+							}
+						}}
 						onMouseDown={(e) => {
 							// Prevent WebView2's default middle-click autoscroll icon on the collapsed notch.
 							if (resting && e.button === 1 && middleClickMedia) {

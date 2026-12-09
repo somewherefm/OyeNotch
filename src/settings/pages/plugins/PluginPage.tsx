@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { PluginIcon } from "../../../components/plugins/Segments";
@@ -93,13 +94,15 @@ function PluginDetails({ plugin, values }: { plugin: PluginInfo; values: Record<
 							</Fact>
 						)}
 						<Fact label={t("plugins.page.integrity")}>
-							{plugin.dev
-								? t("plugins.page.unverified")
-								: plugin.problem === "tampered"
-									? "✕"
-									: `✓ ${t("plugins.page.verified")}`}
+							{plugin.dev ? (
+								t("plugins.page.unverified")
+							) : plugin.problem === "tampered" ? (
+								<span className="font-semibold text-danger">✕</span>
+							) : (
+								<span className="text-ok">{`✓ ${t("plugins.page.verified")}`}</span>
+							)}
 						</Fact>
-						<Fact label="SDK">{manifest?.sdk ?? "—"}</Fact>
+						<Fact label={t("common.sdkLabel")}>{manifest?.sdk ?? "—"}</Fact>
 						<Fact label={t("plugins.page.background")}>
 							{!manifest?.background
 								? t("plugins.background.none")
@@ -130,12 +133,12 @@ function PluginDetails({ plugin, values }: { plugin: PluginInfo; values: Record<
 								<li key={m.id}>
 									<button
 										type="button"
-										className="flex w-full items-center gap-2.5 rounded-[9px] bg-white/4 px-3 py-2 text-left text-[13px] font-[550] hover:bg-white/7"
+										className="flex w-full items-center gap-2.5 rounded-[9px] bg-white/4 px-3 py-2 text-left text-[13px] font-[550] hover:bg-white/7 focus-visible:outline-2 focus-visible:outline-accent"
 										onClick={() => navigate(`/modules/${pluginModuleId(plugin.id, m.id)}`)}
 									>
 										<PluginIcon pluginId={plugin.id} path={m.icon ?? manifest.icon} />
-										<span className="flex-1">{tr(m.title)}</span>
-										<span className="text-text-faint">›</span>
+										<span className="min-w-0 flex-1 truncate">{tr(m.title)}</span>
+										<ChevronRightIcon size={15} aria-hidden="true" className="shrink-0 text-text-dim" />
 									</button>
 								</li>
 							))}
@@ -161,13 +164,8 @@ function PluginDetails({ plugin, values }: { plugin: PluginInfo; values: Record<
 			)}
 
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-text-dim select-none">
-					<input
-						type="checkbox"
-						className="size-3.5 accent-accent"
-						checked={keepData}
-						onChange={(e) => setKeepData(e.target.checked)}
-					/>
+				<label className="flex cursor-pointer items-center gap-2.5 text-[12.5px] text-text-dim select-none">
+					<Toggle checked={keepData} onChange={setKeepData} aria-label={t("plugins.page.keepData")} />
 					<span>{t("plugins.page.keepData")}</span>
 				</label>
 				<div className="flex items-center gap-3">

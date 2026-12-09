@@ -1,4 +1,5 @@
 import {
+	CircleAlertIcon,
 	CloudDrizzleIcon,
 	CloudFogIcon,
 	CloudIcon,
@@ -15,7 +16,8 @@ import {
 	SunIcon,
 	WindIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type FocusEvent, useEffect, useRef, useState } from "react";
+import { Button } from "../../../components/ui/button";
 import { command, providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
 import { useLocale, useT } from "../../../core/i18n";
@@ -75,26 +77,61 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 	const [searching, setSearching] = useState(false);
 	const [results, setResults] = useState<WeatherLocation[]>([]);
 	const [searchError, setSearchError] = useState<string | null>(null);
+	const pickerRef = useRef<HTMLDivElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const focusedRef = useRef(false);
+	const focusTimerRef = useRef<number | null>(null);
 
 	const loc = state?.location ?? null;
 	const current = state?.current ?? null;
 	const showPicker = !loc || pickingCity;
 
 	const takeKeyboard = () => {
+		focusedRef.current = true;
 		island.keepOpen(true, "weather");
 		command("focus_island");
-		window.setTimeout(() => inputRef.current?.focus(), 30);
+		if (focusTimerRef.current != null) window.clearTimeout(focusTimerRef.current);
+		focusTimerRef.current = window.setTimeout(() => {
+			focusTimerRef.current = null;
+			inputRef.current?.focus();
+		}, 30);
 	};
 
 	const releaseKeyboard = () => {
+		if (focusTimerRef.current != null) {
+			window.clearTimeout(focusTimerRef.current);
+			focusTimerRef.current = null;
+		}
 		inputRef.current?.blur();
 		island.keepOpen(false, "weather");
-		command("restore_focus");
+		if (focusedRef.current) {
+			focusedRef.current = false;
+			command("restore_focus");
+		}
+	};
+
+	const onPickerBlur = (e: FocusEvent<HTMLDivElement>) => {
+		const next = e.relatedTarget as Node | null;
+		if (next && pickerRef.current?.contains(next)) return;
+		island.keepOpen(false, "weather");
+		if (focusedRef.current) {
+			focusedRef.current = false;
+			command("restore_focus");
+		}
 	};
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: unmount cleanup only
-	useEffect(() => () => island.keepOpen(false, "weather"), []);
+	useEffect(
+		() => () => {
+			if (focusTimerRef.current != null) window.clearTimeout(focusTimerRef.current);
+			island.keepOpen(false, "weather");
+			if (focusedRef.current) {
+				focusedRef.current = false;
+				command("restore_focus");
+			}
+		},
+		[],
+	);
 
 	// Grab Win32 keyboard focus automatically whenever the city search opens
 	// (the island uses WS_EX_NOACTIVATE so plain clicks never activate it).
@@ -122,17 +159,26 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 	};
 
 	const chooseCity = async (city: WeatherLocation) => {
-		await providerAction(WEATHER_PROVIDER, "setLocation", city);
-		releaseKeyboard();
-		setPickingCity(false);
-		setQuery("");
-		setResults([]);
 		setSearchError(null);
+		try {
+			await providerAction(WEATHER_PROVIDER, "setLocation", city);
+			releaseKeyboard();
+			setPickingCity(false);
+			setQuery("");
+			setResults([]);
+		} catch (err) {
+			setSearchError(err instanceof Error ? err.message : String(err));
+		}
 	};
 
 	if (showPicker) {
 		return (
-			<div className="flex size-full flex-col gap-2.5" onClick={(e) => e.stopPropagation()}>
+			<div
+				ref={pickerRef}
+				className="flex size-full flex-col gap-2.5 rounded-2xl bg-card/85 p-3 shadow-[inset_0_0_0_1px_var(--hairline)]"
+				onBlur={onPickerBlur}
+				onClick={(e) => e.stopPropagation()}
+			>
 				<div className="flex items-center justify-between gap-2">
 					<div className="flex items-center gap-2">
 						<span className="grid size-7 place-items-center rounded-lg bg-ok/16 text-ok">
@@ -146,7 +192,7 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 					{loc && (
 						<button
 							type="button"
-							className="cursor-pointer rounded-lg bg-white/8 px-2.5 py-1 text-[11.5px] font-semibold text-text-dim transition-colors hover:bg-white/14 hover:text-text"
+							className="cursor-pointer rounded-lg bg-white/8 px-2.5 py-1 text-[11.5px] font-semibold text-text-dim transition-colors hover:bg-white/14 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 							onClick={() => {
 								releaseKeyboard();
 								setPickingCity(false);
@@ -161,16 +207,20 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 					<div className="relative flex-1">
 						<SearchIcon
 							size={13}
-							className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-text-faint"
+							className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-text-dim"
 						/>
 						<input
 							ref={inputRef}
 							type="text"
+							aria-label={t("weather.search.placeholder")}
 							value={query}
 							spellCheck={false}
 							onChange={(e) => setQuery(e.target.value)}
 							onMouseDown={takeKeyboard}
-							onFocus={() => island.keepOpen(true, "weather")}
+							onFocus={() => {
+								focusedRef.current = true;
+								island.keepOpen(true, "weather");
+							}}
 							onKeyDown={(e) => {
 								if (e.key === "Escape") {
 									e.preventDefault();
@@ -179,22 +229,26 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 								}
 							}}
 							placeholder={t("weather.search.placeholder")}
-							className="w-full rounded-lg border border-white/10 bg-white/6 py-1.5 pr-3 pl-8 text-[12.5px] text-text outline-none select-text placeholder:text-text-faint focus:border-accent"
+							className="w-full rounded-lg border border-white/10 bg-white/6 py-1.5 pr-3 pl-8 text-[12.5px] text-text outline-none select-text placeholder:text-text-dim focus:border-accent"
 						/>
 					</div>
 					<button
 						type="submit"
 						onMouseDown={(e) => e.preventDefault()}
 						disabled={searching || query.trim().length < 2}
-						className="cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-[#191724] transition-opacity hover:opacity-90 disabled:opacity-45"
+						className="cursor-pointer rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-base transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
 					>
-						{searching ? <LoaderCircleIcon size={14} className="animate-spin" /> : t("weather.search.go")}
+						{searching ? (
+							<LoaderCircleIcon size={14} className="animate-spin motion-reduce:animate-none" />
+						) : (
+							t("weather.search.go")
+						)}
 					</button>
 				</form>
 
 				{searchError && <div className="text-[11.5px] text-danger">{searchError}</div>}
 
-				<div data-scroll className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+				<div data-scroll className="min-h-0 flex-1 overflow-y-auto pr-0.5 [scrollbar-width:none]">
 					<div className="flex flex-col gap-1">
 						{results.map((city) => {
 							const sub = formatLocationSubtitle(city);
@@ -203,13 +257,13 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 									type="button"
 									key={`${city.latitude}-${city.longitude}-${city.name}`}
 									onClick={() => void chooseCity(city)}
-									className="flex cursor-pointer items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-left transition-colors hover:bg-accent/18"
+									className="flex cursor-pointer items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-left transition-colors hover:bg-accent/18 focus-visible:outline-2 focus-visible:outline-accent"
 								>
 									<div className="min-w-0">
 										<div className="truncate text-[12.5px] font-semibold text-text">{city.name}</div>
 										{sub && <div className="truncate text-[11px] text-text-dim">{sub}</div>}
 									</div>
-									<span className="shrink-0 font-mono text-[10.5px] text-text-faint tabular-nums">
+									<span className="shrink-0 font-mono text-[10.5px] text-text-dim tabular-nums">
 										{city.latitude.toFixed(2)}, {city.longitude.toFixed(2)}
 									</span>
 								</button>
@@ -234,7 +288,10 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 	const span = Math.max(1, globalMax - globalMin);
 
 	return (
-		<div className="relative flex size-full min-h-0 flex-col gap-2.5 overflow-hidden rounded-2xl bg-card/85 p-3 shadow-[inset_0_0_0_1px_var(--hairline)]">
+		<div
+			className="relative flex size-full min-h-0 flex-col gap-2.5 overflow-hidden rounded-2xl bg-card/85 p-3 shadow-[inset_0_0_0_1px_var(--hairline)]"
+			onClick={(e) => e.stopPropagation()}
+		>
 			<WeatherScene scene={scene} animated={animations} />
 
 			{/* Header + Hero Current Weather */}
@@ -243,15 +300,25 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 					<div className="flex items-center gap-1.5">
 						<button
 							type="button"
+							title={t("weather.pickCity.title")}
 							onClick={() => setPickingCity(true)}
-							className="flex min-w-0 cursor-pointer items-center gap-1 rounded-md bg-white/7 px-2 py-0.5 text-[12px] font-bold text-text transition-colors hover:bg-white/14"
+							className="flex min-w-0 cursor-pointer items-center gap-1 rounded-md bg-white/7 px-2 py-0.5 text-[12px] font-bold text-text transition-colors hover:bg-white/14 focus-visible:outline-2 focus-visible:outline-accent"
 						>
 							<MapPinIcon size={11} style={{ color: accent }} className="shrink-0" />
 							<span className="max-w-44 truncate">{loc.name}</span>
 						</button>
 						{staleTime && (
 							<span className="rounded-full bg-warn/16 px-2 py-0.5 text-[10.5px] font-semibold text-warn tabular-nums">
-								{t("antigravity.staleAsOf", { time: staleTime })}
+								{t("common.staleAsOf", { time: staleTime })}
+							</span>
+						)}
+						{current && state?.error && (
+							<span
+								className="inline-flex max-w-36 items-center gap-1 rounded-full bg-danger/16 px-2 py-0.5 text-[10.5px] font-semibold text-danger"
+								title={state.error}
+							>
+								<CircleAlertIcon size={10} className="shrink-0" />
+								<span className="truncate">{state.error}</span>
 							</span>
 						)}
 						<button
@@ -259,9 +326,9 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 							aria-label={t("weather.refresh")}
 							title={t("weather.refresh")}
 							onClick={() => void providerAction(WEATHER_PROVIDER, "refresh")}
-							className="grid size-6 cursor-pointer place-items-center rounded-md bg-white/6 text-text-dim transition-colors hover:bg-white/14 hover:text-text"
+							className="grid size-6 cursor-pointer place-items-center rounded-md bg-white/6 text-text-dim transition-colors hover:bg-white/14 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 						>
-							<RefreshCwIcon size={11} className={cn(state?.fetching && "animate-spin")} />
+							<RefreshCwIcon size={11} className={cn(state?.fetching && "animate-spin motion-reduce:animate-none")} />
 						</button>
 					</div>
 
@@ -279,10 +346,24 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 								</span>
 							</div>
 						</div>
+					) : state?.error ? (
+						<div className="mt-2 flex items-center gap-2 text-[12px] text-danger">
+							<CircleAlertIcon size={14} className="shrink-0" />
+							<span className="min-w-0 truncate" title={state.error}>
+								{state.error}
+							</span>
+							<Button
+								variant="soft"
+								className="h-6 px-2.5 text-[11px]"
+								onClick={() => void providerAction(WEATHER_PROVIDER, "refresh")}
+							>
+								{t("common.retry")}
+							</Button>
+						</div>
 					) : (
 						<div className="mt-2 flex items-center gap-2 text-[12px] text-text-dim">
-							<LoaderCircleIcon size={14} className="animate-spin text-accent" />
-							<span>{state?.error ?? t("weather.loading")}</span>
+							<LoaderCircleIcon size={14} className="animate-spin text-accent motion-reduce:animate-none" />
+							<span>{t("weather.loading")}</span>
 						</div>
 					)}
 				</div>
@@ -306,7 +387,7 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 
 			{/* Next 6 hours strip */}
 			{state && state.hourly.length > 0 && (
-				<div className="relative z-10 grid grid-cols-6 gap-1.5 rounded-xl bg-black/28 px-2 py-2 ring-1 ring-white/6">
+				<div className="relative z-10 grid grid-cols-6 gap-1.5 rounded-xl bg-base/45 px-2 py-2 ring-1 ring-white/6">
 					{state.hourly.slice(0, 6).map((h, i) => (
 						<div key={h.time} className="flex flex-col items-center gap-1 text-center">
 							<span className="text-[10px] font-medium text-text-dim tabular-nums">
@@ -315,12 +396,12 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 							<WeatherGlyph scene={h.scene} size={15} />
 							<span className="text-[12px] font-bold text-text tabular-nums">{formatTemp(h.tempC, unit)}</span>
 							{h.precipProb >= 15 ? (
-								<span className="flex items-center gap-0.5 text-[9.5px] font-semibold text-ok tabular-nums">
-									<CloudDrizzleIcon size={9} />
+								<span className="flex items-center gap-0.5 text-[10.5px] font-semibold text-ok tabular-nums">
+									<CloudDrizzleIcon size={10} />
 									{h.precipProb}%
 								</span>
 							) : (
-								<span className="h-[13px]" />
+								<span className="h-[14px]" />
 							)}
 						</div>
 					))}
@@ -329,14 +410,14 @@ export function WeatherPanel({ state }: { state?: WeatherState }) {
 
 			{/* 4-day outlook */}
 			{daily.length > 0 && (
-				<div className="relative z-10 flex min-h-0 flex-1 flex-col justify-between gap-1 rounded-xl bg-black/22 px-2.5 py-2 ring-1 ring-white/6">
+				<div className="relative z-10 flex min-h-0 flex-1 flex-col justify-between gap-1 rounded-xl bg-base/35 px-2.5 py-2 ring-1 ring-white/6">
 					{daily.slice(0, 4).map((d, idx) => {
 						const leftPct = ((d.minC - globalMin) / span) * 100;
 						const widthPct = Math.max(12, ((d.maxC - d.minC) / span) * 100);
 						return (
 							<div
 								key={d.date}
-								className="grid grid-cols-[54px_22px_36px_32px_1fr_32px] items-center gap-1.5 text-[11.5px]"
+								className="grid grid-cols-[62px_20px_34px_36px_1fr_36px] items-center gap-1.5 text-[11.5px]"
 							>
 								<span className="truncate font-semibold text-text">
 									{idx === 0 ? t("weather.today") : formatDayLabel(d.date, idx, locale)}

@@ -10,7 +10,23 @@ import { Toggle } from "../../../settings/components/Toggle";
 import { devCockpitSettings } from "../settings";
 import { DEV_COCKPIT_PROVIDER, type QuickActionDef, type QuickActionIcon, type QuickActionShell } from "../types";
 
-const ICONS: QuickActionIcon[] = ["terminal", "play", "hammer", "flask", "rocket", "refresh"];
+const ICONS: {
+	value: QuickActionIcon;
+	label:
+		| "common.devIconTerminal"
+		| "common.devIconPlay"
+		| "common.devIconHammer"
+		| "common.devIconFlask"
+		| "common.devIconRocket"
+		| "common.devIconRefresh";
+}[] = [
+	{ value: "terminal", label: "common.devIconTerminal" },
+	{ value: "play", label: "common.devIconPlay" },
+	{ value: "hammer", label: "common.devIconHammer" },
+	{ value: "flask", label: "common.devIconFlask" },
+	{ value: "rocket", label: "common.devIconRocket" },
+	{ value: "refresh", label: "common.devIconRefresh" },
+];
 
 export function DevCockpitSettings() {
 	const t = useT();
@@ -76,6 +92,7 @@ export function DevCockpitSettings() {
 					<Input
 						key={projectPath ?? ""}
 						name="projectPath"
+						aria-label={t("devCockpit.settings.projectPath.label")}
 						className="flex-1"
 						defaultValue={projectPath ?? ""}
 						placeholder={t("devCockpit.settings.projectPath.auto")}
@@ -95,6 +112,7 @@ export function DevCockpitSettings() {
 
 			<Row label={t("devCockpit.settings.portFilter.label")} desc={t("devCockpit.settings.portFilter.desc")}>
 				<Segmented
+					aria-label={t("devCockpit.settings.portFilter.label")}
 					value={portFilter}
 					options={[
 						{ value: "dev" as const, label: t("devCockpit.settings.portFilter.dev") },
@@ -118,10 +136,12 @@ export function DevCockpitSettings() {
 							>
 								<div className="min-w-0 flex-1">
 									<div className="flex items-center gap-2">
-										<span className="font-semibold text-text">{a.label}</span>
-										<span className="rounded bg-white/7 px-1.5 py-px text-[10.5px] text-text-faint">{a.shell}</span>
+										<span className="min-w-0 truncate font-semibold text-text">{a.label}</span>
+										<span className="shrink-0 rounded bg-white/7 px-1.5 py-px text-[10.5px] text-text-faint">
+											{a.shell}
+										</span>
 										{a.confirm && (
-											<span className="rounded bg-warn/15 px-1.5 py-px text-[10.5px] text-warn">
+											<span className="shrink-0 rounded bg-warn/15 px-1.5 py-px text-[10.5px] text-warn">
 												{t("devCockpit.settings.quickActions.confirmTag")}
 											</span>
 										)}
@@ -145,38 +165,47 @@ export function DevCockpitSettings() {
 				<div className="flex flex-col gap-2 pt-1">
 					<div className="grid grid-cols-2 gap-2">
 						<Input
+							aria-label={t("devCockpit.settings.quickActions.namePlaceholder")}
 							value={label}
 							placeholder={t("devCockpit.settings.quickActions.namePlaceholder")}
 							onChange={(e) => setLabel(e.target.value)}
 						/>
 						<Input
+							aria-label={t("devCockpit.settings.quickActions.cmdPlaceholder")}
 							value={commandText}
 							placeholder={t("devCockpit.settings.quickActions.cmdPlaceholder")}
 							spellCheck={false}
 							onChange={(e) => setCommandText(e.target.value)}
 						/>
 					</div>
-					<div className="flex items-center gap-2">
+					<div className="flex flex-wrap items-center gap-2">
 						<Input
-							className="flex-1"
+							aria-label={t("devCockpit.settings.quickActions.cwdPlaceholder")}
+							className="min-w-44 flex-1"
 							value={cwd}
 							placeholder={t("devCockpit.settings.quickActions.cwdPlaceholder")}
 							spellCheck={false}
 							onChange={(e) => setCwd(e.target.value)}
 						/>
 						<Select
+							aria-label="Shell"
 							wrapperClassName="w-42"
 							value={shell}
 							onChange={(e) => setShell(e.target.value as QuickActionShell)}
 						>
-							<option value="powershell">PowerShell</option>
-							<option value="pwsh">PowerShell 7 (pwsh)</option>
-							<option value="cmd">Command Prompt (cmd)</option>
+							<option value="powershell">{t("common.devShellPowershell")}</option>
+							<option value="pwsh">{t("common.devShellPwsh")}</option>
+							<option value="cmd">{t("common.devShellCmd")}</option>
 						</Select>
-						<Select wrapperClassName="w-26" value={icon} onChange={(e) => setIcon(e.target.value as QuickActionIcon)}>
+						<Select
+							aria-label="Icon"
+							wrapperClassName="w-26"
+							value={icon}
+							onChange={(e) => setIcon(e.target.value as QuickActionIcon)}
+						>
 							{ICONS.map((ic) => (
-								<option key={ic} value={ic}>
-									{ic}
+								<option key={ic.value} value={ic.value}>
+									{t(ic.label)}
 								</option>
 							))}
 						</Select>

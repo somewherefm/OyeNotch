@@ -1,5 +1,6 @@
 import { CheckIcon, ShieldAlertIcon, TerminalIcon, XIcon } from "lucide-react";
 import { useState } from "react";
+import { cn } from "../../../../core/cn";
 import { useT } from "../../../../core/i18n";
 import { useNow } from "../format";
 import type { ApprovalDecision, PendingApproval } from "../types";
@@ -50,13 +51,13 @@ export function ApprovalCard({
 						<div className="flex items-center gap-1.5">
 							<span className="truncate font-mono text-[13px] font-bold text-text">{approval.toolName}</span>
 							{extraCount > 0 && (
-								<span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-text-dim">
+								<span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-text-dim tabular-nums">
 									+{extraCount}
 								</span>
 							)}
 						</div>
 						<span className="truncate text-[11.5px] text-text-dim tabular-nums">
-							{approval.project} · {remainingSec}s
+							{approval.project} · <span className={remainingSec <= 10 ? "text-warn" : undefined}>{remainingSec}s</span>
 						</span>
 					</div>
 				</div>
@@ -66,7 +67,7 @@ export function ApprovalCard({
 						type="button"
 						disabled={busy}
 						onClick={(e) => void decide(e, "allow")}
-						className="flex cursor-pointer items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-[12px] font-bold text-[#191724] transition-opacity hover:opacity-90 disabled:opacity-50"
+						className="flex cursor-pointer items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-[12px] font-bold text-base transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
 					>
 						<CheckIcon size={13} strokeWidth={3} />
 						<span>{t("antigravity.hooks.allow")}</span>
@@ -75,7 +76,7 @@ export function ApprovalCard({
 						type="button"
 						disabled={busy}
 						onClick={(e) => void decide(e, "deny")}
-						className="flex cursor-pointer items-center gap-1 rounded-full bg-danger/20 px-3 py-1.5 text-[12px] font-bold text-danger transition-colors hover:bg-danger/30 disabled:opacity-50"
+						className="flex cursor-pointer items-center gap-1 rounded-full bg-danger/20 px-3 py-1.5 text-[12px] font-bold text-danger transition-colors hover:bg-danger/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50"
 					>
 						<XIcon size={13} strokeWidth={3} />
 						<span>{t("antigravity.hooks.deny")}</span>
@@ -98,15 +99,22 @@ export function ApprovalCard({
 					</span>
 					<span className="truncate text-[11.5px] font-medium text-text-dim">{approval.project}</span>
 					{extraCount > 0 && (
-						<span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-text-dim">
+						<span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-text-dim tabular-nums">
 							+{extraCount}
 						</span>
 					)}
 				</div>
-				<span className="shrink-0 font-mono text-[11px] text-text-faint tabular-nums">{remainingSec}s</span>
+				<span
+					className={cn(
+						"shrink-0 font-mono text-[11px] tabular-nums",
+						remainingSec <= 10 ? "text-warn" : "text-text-dim",
+					)}
+				>
+					{remainingSec}s
+				</span>
 			</div>
 
-			<div className="line-clamp-2 break-all rounded-lg bg-black/45 px-2.5 py-2 font-mono text-[11.5px] leading-snug text-text ring-1 ring-white/8">
+			<div className="line-clamp-2 break-all rounded-lg bg-base/75 px-2.5 py-2 font-mono text-[11.5px] leading-snug text-text ring-1 ring-hairline">
 				{approval.preview}
 			</div>
 
@@ -115,7 +123,7 @@ export function ApprovalCard({
 					type="button"
 					disabled={busy}
 					onClick={(e) => void decide(e, "allow")}
-					className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-[#191724] transition-opacity hover:opacity-90 disabled:opacity-50"
+					className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-base transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
 				>
 					<CheckIcon size={13} strokeWidth={3} />
 					<span>{t("antigravity.hooks.allow")}</span>
@@ -124,7 +132,7 @@ export function ApprovalCard({
 					type="button"
 					disabled={busy}
 					onClick={(e) => void decide(e, "deny")}
-					className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-danger/20 px-3 py-1.5 text-[12px] font-bold text-danger transition-colors hover:bg-danger/30 disabled:opacity-50"
+					className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-danger/20 px-3 py-1.5 text-[12px] font-bold text-danger transition-colors hover:bg-danger/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50"
 				>
 					<XIcon size={13} strokeWidth={3} />
 					<span>{t("antigravity.hooks.deny")}</span>
@@ -134,7 +142,7 @@ export function ApprovalCard({
 					disabled={busy}
 					title={t("antigravity.hooks.askCliDesc")}
 					onClick={(e) => void decide(e, "ask")}
-					className="flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/8 px-2.5 py-1.5 text-[11.5px] font-semibold text-text-dim transition-colors hover:bg-white/14 hover:text-text disabled:opacity-50"
+					className="flex shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-white/8 px-2.5 py-1.5 text-[11.5px] font-semibold text-text-dim transition-colors hover:bg-white/14 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
 				>
 					<TerminalIcon size={12} />
 					<span>{t("antigravity.hooks.askCli")}</span>

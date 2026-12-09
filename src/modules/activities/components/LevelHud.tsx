@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { DesktopPet } from "../../../components/DesktopPet";
 import { Badge } from "../../../components/Glyph";
 import { useT } from "../../../core/i18n";
@@ -9,6 +9,7 @@ import type { Activity } from "../types";
 
 /** Full-bleed Rosé Pine liquid-fill layer rendered inside the compact notch pill. */
 export function LevelHudBackground({ activity }: { activity: Activity }) {
+	const reducedMotion = useReducedMotion();
 	const hud = classifyLevelHud(activity);
 	const fillScale = hud.muted ? 1 : hud.progress;
 
@@ -27,7 +28,7 @@ export function LevelHudBackground({ activity }: { activity: Activity }) {
 				}}
 				initial={false}
 				animate={{ scaleX: fillScale }}
-				transition={{ type: "spring", stiffness: 460, damping: 36 }}
+				transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 460, damping: 36 }}
 			/>
 		</div>
 	);
@@ -54,6 +55,7 @@ export function LevelHudLeft({ activity }: { activity: Activity }) {
 /** Right HUD slot: crisp precision bar + tabular readout (`68%` or `Muted`). */
 export function LevelHudRight({ activity }: { activity: Activity }) {
 	const t = useT();
+	const reducedMotion = useReducedMotion();
 	const hud = classifyLevelHud(activity);
 
 	return (
@@ -64,11 +66,11 @@ export function LevelHudRight({ activity }: { activity: Activity }) {
 					style={{ background: hud.accent }}
 					initial={false}
 					animate={{ scaleX: hud.muted ? 0 : hud.progress }}
-					transition={{ type: "spring", stiffness: 500, damping: 38 }}
+					transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 38 }}
 				/>
 			</div>
 			<span
-				className="min-w-8 text-right text-[12px] font-bold tabular-nums"
+				className="min-w-8 shrink-0 whitespace-nowrap text-right text-[12px] font-bold tabular-nums"
 				style={{ color: hud.muted ? hud.accent : "var(--text)" }}
 			>
 				{hud.muted ? t("system.volume.muted") : `${hud.percent}%`}

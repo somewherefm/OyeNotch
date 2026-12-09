@@ -17,7 +17,7 @@ export function Artwork({
 }) {
 	return (
 		<div
-			className="relative flex-none overflow-hidden bg-[#1c1c1f] transition-shadow duration-600 ease-[ease]"
+			className="relative flex-none overflow-hidden bg-card transition-shadow duration-600 ease-[ease]"
 			style={{
 				width: size,
 				height: size,
@@ -28,7 +28,7 @@ export function Artwork({
 			<AnimatePresence initial={false}>
 				<motion.div
 					key={trackKey ?? src ?? "none"}
-					className="absolute inset-0 grid place-items-center bg-cover bg-center text-text-faint"
+					className="absolute inset-0 grid place-items-center bg-cover bg-center text-text-dim"
 					initial={{ opacity: 0, scale: 1.25, filter: "blur(6px)" }}
 					animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
 					exit={{ opacity: 0 }}

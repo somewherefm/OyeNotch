@@ -2,6 +2,7 @@ import { FolderOpenIcon } from "lucide-react";
 import { Button } from "../../../components/ui/button";
 import { Block, Desc, Row } from "../../../components/ui/card";
 import { Segmented, Select } from "../../../components/ui/form";
+import { PathBox } from "../../../components/ui/text";
 import { providerAction, useProvider } from "../../../core/bridge";
 import { useT } from "../../../core/i18n";
 import { readSetting, setSetting, useSettings } from "../../../core/settings";
@@ -27,15 +28,10 @@ export function WallpaperSettings() {
 				<Row label={t(wallpaperSettings.folder.label)} desc={t(wallpaperSettings.folder.description)}>
 					<Button onClick={() => void providerAction(WALLPAPER_PROVIDER, "pick_folder")}>
 						<FolderOpenIcon size={13} />
-						<span>{t("devCockpit.settings.browse")}</span>
+						<span>{t("common.browse")}</span>
 					</Button>
 				</Row>
-				<div
-					title={folder ?? undefined}
-					className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim"
-				>
-					{folder || t("wallpaper.settings.noFolder")}
-				</div>
+				<PathBox title={folder ?? undefined}>{folder || t("wallpaper.settings.noFolder")}</PathBox>
 			</Block>
 
 			{monitors.length > 1 && (
@@ -60,6 +56,7 @@ export function WallpaperSettings() {
 
 			<Row label={t(wallpaperSettings.transition.label)} desc={t(wallpaperSettings.transition.description)}>
 				<Segmented<WallpaperTransition>
+					aria-label={t(wallpaperSettings.transition.label)}
 					options={WALLPAPER_TRANSITIONS.map((mode) => ({
 						value: mode,
 						label: t(`wallpaper.settings.transition.${mode}`),

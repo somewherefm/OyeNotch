@@ -69,6 +69,7 @@ export function WeatherSettings() {
 				)}
 				<form className="flex gap-2" onSubmit={(e) => void runSearch(e)}>
 					<Input
+						aria-label={t("weather.search.placeholder")}
 						className="flex-1"
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
@@ -79,7 +80,7 @@ export function WeatherSettings() {
 						<span>{t("weather.search.go")}</span>
 					</Button>
 				</form>
-				{error && <div className="text-[12px] text-danger">{error}</div>}
+				{error && <Desc tone="error">{error}</Desc>}
 				{results.length > 0 && (
 					<div className="flex flex-col gap-1">
 						{results.map((city) => (
@@ -87,7 +88,7 @@ export function WeatherSettings() {
 								type="button"
 								key={`${city.latitude}-${city.longitude}-${city.name}`}
 								onClick={() => void pick(city)}
-								className="flex cursor-pointer items-center justify-between rounded-lg bg-white/5 px-3 py-1.5 text-left text-[12px] transition-colors hover:bg-accent/18"
+								className="flex cursor-pointer items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-1.5 text-left text-[12px] transition-colors hover:bg-accent/18 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
 							>
 								<span className="truncate font-medium text-text">
 									{city.name}
@@ -105,6 +106,7 @@ export function WeatherSettings() {
 
 			<Row label={t(weatherSettings.unit.label)} desc={t(weatherSettings.unit.description)}>
 				<Segmented<WeatherUnit>
+					aria-label={t(weatherSettings.unit.label)}
 					options={[
 						{ value: "c", label: "°C" },
 						{ value: "f", label: "°F" },

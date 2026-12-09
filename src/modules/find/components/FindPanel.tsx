@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ChevronUpIcon, RotateCwIcon, SearchIcon } from "lucide-react";
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
 import { IconButton } from "../../../components/ui/button";
 import { command, providerAction } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
@@ -15,15 +15,23 @@ export function FindPanel({ state }: { state: FindState | undefined }) {
 	const island = useIsland();
 	const focusPending = focusRequest.use();
 	const [query, setQuery] = useState("");
+	const panelRef = useRef<HTMLDivElement>(null);
 	const input = useRef<HTMLInputElement>(null);
+	const focusedRef = useRef(false);
+	const focusTimerRef = useRef<number | null>(null);
 	const scanning = !!state?.scanning;
 
 	// Leaving the page ends the search: the highlights go away.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: unmount only
 	useEffect(
 		() => () => {
+			if (focusTimerRef.current != null) window.clearTimeout(focusTimerRef.current);
 			providerAction(FIND_PROVIDER, "clear");
 			island.keepOpen(false, "find");
+			if (focusedRef.current) {
+				focusedRef.current = false;
+				command("restore_focus");
+			}
 		},
 		[],
 	);
@@ -43,9 +51,14 @@ export function FindPanel({ state }: { state: FindState | undefined }) {
 	}, [query]);
 
 	function takeKeyboard() {
+		focusedRef.current = true;
 		island.keepOpen(true, "find");
 		command("focus_island");
-		window.setTimeout(() => input.current?.focus(), 30);
+		if (focusTimerRef.current != null) window.clearTimeout(focusTimerRef.current);
+		focusTimerRef.current = window.setTimeout(() => {
+			focusTimerRef.current = null;
+			input.current?.focus();
+		}, 30);
 	}
 
 	function scan() {
@@ -53,10 +66,21 @@ export function FindPanel({ state }: { state: FindState | undefined }) {
 	}
 
 	function onFocus() {
+		focusedRef.current = true;
 		island.keepOpen(true, "find");
 		// The search starts: the screen is read as it is now, once. Coming back
 		// to the field (Alt+Tab) keeps what was read; ↻ reads it again.
 		if (!state?.scanned && !scanning && !state?.error) scan();
+	}
+
+	function onPanelBlur(e: FocusEvent<HTMLDivElement>) {
+		const next = e.relatedTarget as Node | null;
+		if (next && panelRef.current?.contains(next)) return;
+		island.keepOpen(false, "find");
+		if (focusedRef.current) {
+			focusedRef.current = false;
+			command("restore_focus");
+		}
 	}
 
 	function step(action: "next" | "prev") {
@@ -71,7 +95,9 @@ export function FindPanel({ state }: { state: FindState | undefined }) {
 			e.preventDefault();
 			// Right away, not once the page has animated out.
 			providerAction(FIND_PROVIDER, "clear");
+			focusedRef.current = false;
 			input.current?.blur();
+			island.keepOpen(false, "find");
 			command("restore_focus");
 			island.collapse();
 		}
@@ -95,12 +121,16 @@ export function FindPanel({ state }: { state: FindState | undefined }) {
 	else hint = hotkey ? `${t("find.hint")} · ${t("find.hotkey", { keys: hotkey })}` : t("find.hint");
 
 	return (
-		<div className="flex flex-col gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
-			<div className="flex h-9.5 items-center gap-1.5 rounded-[19px] bg-white/7 pr-1.5 pl-3.5" data-no-drag>
+		<div ref={panelRef} className="flex flex-col gap-2 pt-1" onBlur={onPanelBlur} onClick={(e) => e.stopPropagation()}>
+			<div
+				className="flex h-9.5 items-center gap-1.5 rounded-[19px] bg-card/85 pr-1.5 pl-3.5 shadow-[inset_0_0_0_1px_var(--hairline)] focus-within:shadow-[inset_0_0_0_1px_var(--accent)]"
+				data-no-drag
+			>
 				<SearchIcon size={14} color={FIND_YELLOW} />
 				<input
 					ref={input}
-					className="h-full min-w-0 flex-1 bg-transparent px-1 text-[14px] text-text outline-none select-text placeholder:text-text-faint"
+					aria-label={t("find.placeholder")}
+					className="h-full min-w-0 flex-1 bg-transparent px-1 text-[14px] text-text outline-none select-text placeholder:text-text-dim"
 					value={query}
 					placeholder={t("find.placeholder")}
 					spellCheck={false}
@@ -108,9 +138,9 @@ export function FindPanel({ state }: { state: FindState | undefined }) {
 					onKeyDown={onKeyDown}
 					onMouseDown={takeKeyboard}
 					onFocus={onFocus}
-					onBlur={() => island.keepOpen(false, "find")}
 				/>
 				<span
+					aria-live="polite"
 					className={cn(
 						"min-w-11 flex-none text-right text-[12px] font-semibold tabular-nums text-text-dim",
 						noMatch && "text-danger",
@@ -118,17 +148,37 @@ export function FindPanel({ state }: { state: FindState | undefined }) {
 				>
 					{counter}
 				</span>
-				<IconButton title={t("find.prev")} disabled={!count} onMouseDown={keepFocus} onClick={() => step("prev")}>
+				<IconButton
+					title={t("find.prev")}
+					aria-label={t("find.prev")}
+					disabled={!count}
+					onMouseDown={keepFocus}
+					onClick={() => step("prev")}
+				>
 					<ChevronUpIcon size={12} />
 				</IconButton>
-				<IconButton title={t("find.next")} disabled={!count} onMouseDown={keepFocus} onClick={() => step("next")}>
+				<IconButton
+					title={t("find.next")}
+					aria-label={t("find.next")}
+					disabled={!count}
+					onMouseDown={keepFocus}
+					onClick={() => step("next")}
+				>
 					<ChevronDownIcon size={12} />
 				</IconButton>
-				<IconButton title={t("find.rescan")} disabled={scanning} onMouseDown={keepFocus} onClick={scan}>
-					<RotateCwIcon size={12} />
+				<IconButton
+					title={t("find.rescan")}
+					aria-label={t("find.rescan")}
+					disabled={scanning}
+					onMouseDown={keepFocus}
+					onClick={scan}
+				>
+					<RotateCwIcon size={12} className={cn(scanning && "animate-spin motion-reduce:animate-none")} />
 				</IconButton>
 			</div>
-			<div className={cn("truncate px-3.5 text-[11.5px] text-text-faint", state?.error && "text-danger")}>{hint}</div>
+			<div className={cn("truncate px-3.5 text-[11.5px] text-text-dim", state?.error && "text-danger")} title={hint}>
+				{hint}
+			</div>
 		</div>
 	);
 }

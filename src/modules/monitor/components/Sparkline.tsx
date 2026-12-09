@@ -24,6 +24,7 @@ export function Sparkline({ values, color, max }: { values: number[]; color: str
 				className="mt-auto block h-7.5 w-full overflow-visible"
 				viewBox={`0 0 ${w} ${h}`}
 				preserveAspectRatio="none"
+				aria-hidden="true"
 			/>
 		);
 	const first = points[0].split(",")[0];
@@ -33,7 +34,7 @@ export function Sparkline({ values, color, max }: { values: number[]; color: str
 			className="mt-auto block h-7.5 w-full overflow-visible"
 			viewBox={`0 0 ${w} ${h}`}
 			preserveAspectRatio="none"
-			aria-hidden
+			aria-hidden="true"
 		>
 			<defs>
 				<linearGradient id={id} x1="0" y1="0" x2="0" y2="1">

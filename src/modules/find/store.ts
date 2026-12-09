@@ -14,7 +14,7 @@ export interface FindState {
 }
 
 export const FIND_PROVIDER = "find";
-export const FIND_YELLOW = "#FFD60A";
+export const FIND_YELLOW = "#f6c177";
 
 /** The global shortcut opened the page: its field takes the keyboard. */
 export const focusRequest = createStore(false);

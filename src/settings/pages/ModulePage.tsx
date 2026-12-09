@@ -44,13 +44,14 @@ function ModuleSettings({ module, values }: { module: IslandModule; values: Reco
 					<Toggle checked={enabled} onChange={(v) => setSetting(enabledDef, v)} />
 				</Row>
 				{!module.backgroundOnly && (
-					<Row label={t("layout.place")} desc={t("layout.placeDesc")} disabled={!enabled}>
+					<Row as="label" label={t("layout.place")} desc={t("layout.placeDesc")} disabled={!enabled}>
 						<PlacementSelect moduleId={module.id} disabled={!enabled} />
 					</Row>
 				)}
 			</Card>
 			<motion.div
 				className="flex flex-col gap-3.5"
+				inert={!enabled}
 				initial={false}
 				animate={{ opacity: enabled ? 1 : 0.4 }}
 				style={{ pointerEvents: enabled ? "auto" : "none" }}

@@ -6,8 +6,8 @@ import { type SettingDef, setSetting } from "../../core/settings";
 
 const toggle = tv({
 	slots: {
-		base: "relative flex h-6.25 w-10.5 flex-none cursor-pointer items-center rounded-full bg-white/14 p-0.75 transition-[background] duration-250 ease-[ease] disabled:cursor-default disabled:opacity-40",
-		knob: "size-4.75 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.35)]",
+		base: "relative flex h-6.25 w-10.5 flex-none cursor-pointer items-center rounded-full bg-white/14 p-0.75 transition-[background] duration-250 ease-[ease] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-40",
+		knob: "size-4.75 rounded-full bg-text shadow-[0_2px_6px_rgba(0,0,0,0.35)]",
 	},
 	variants: {
 		checked: {
@@ -20,10 +20,14 @@ export function Toggle({
 	checked,
 	onChange,
 	disabled,
+	"aria-label": ariaLabel,
+	"aria-labelledby": ariaLabelledBy,
 }: {
 	checked: boolean;
 	onChange: (v: boolean) => void;
 	disabled?: boolean;
+	"aria-label"?: string;
+	"aria-labelledby"?: string;
 }) {
 	const s = toggle({ checked });
 	return (
@@ -31,6 +35,8 @@ export function Toggle({
 			type="button"
 			role="switch"
 			aria-checked={checked}
+			aria-label={ariaLabel}
+			aria-labelledby={ariaLabelledBy}
 			disabled={disabled}
 			className={s.base()}
 			onClick={(e) => {

@@ -79,7 +79,7 @@ export const activitiesModule: IslandModule = {
 			hidden: !top,
 			accent: top?.color ?? undefined,
 			icon: top ? (
-				<Badge icon={top.icon} image={top.image} color={top.color ?? "#fff"} size={22} glyphSize={11} />
+				<Badge icon={top.icon} image={top.image} color={top.color ?? "var(--accent)"} size={22} glyphSize={11} />
 			) : (
 				<RefreshCwIcon size={14} />
 			),
@@ -90,7 +90,7 @@ export const activitiesModule: IslandModule = {
 				width: isLevel ? hudLayout.width : 340,
 			},
 			expanded: alert ? (
-				<div className="flex h-full flex-col gap-1 overflow-y-auto [scrollbar-width:none]">
+				<div className="flex h-full flex-col gap-1 overflow-y-auto [scrollbar-width:none]" data-scroll>
 					<ActivityCard activity={alert} />
 				</div>
 			) : (
@@ -102,7 +102,7 @@ export const activitiesModule: IslandModule = {
 				</div>
 			),
 			expandedSize: alert
-				? { width: 400, height: alert.progress != null ? 98 : alert.subtitle ? 86 : 74 }
+				? { width: 400, height: alert.progress != null ? 138 : alert.subtitle ? 118 : 96 }
 				: { width: 560, height: 40 + Math.min(Math.max(ongoing.length, 1), MAX_ROWS) * ROW },
 			// Alerts that ask for it (notifications, low battery, etc.) open the island.
 			activityKey: alert?.expand ? `${alert.id}:${alert.updatedAt}` : undefined,

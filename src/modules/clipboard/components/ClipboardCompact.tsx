@@ -12,7 +12,7 @@ export function ClipboardCompactLeft({ item }: { item: ClipItem }) {
 			{item.kind === "image" && item.thumb ? (
 				<img className="size-6 flex-none rounded-md object-cover" src={item.thumb} alt="" draggable={false} />
 			) : (
-				<span className="grid size-6 flex-none place-items-center rounded-[7px] bg-[rgba(255,214,10,0.16)]">
+				<span className="grid size-6 flex-none place-items-center rounded-[7px] bg-warn/16">
 					{item.kind === "files" ? (
 						<FolderIcon size={12} color={CLIPBOARD_YELLOW} />
 					) : (
@@ -28,7 +28,7 @@ export function ClipboardCompactLeft({ item }: { item: ClipItem }) {
 export function ClipboardCompactRight() {
 	const t = useT();
 	return (
-		<span className="inline-flex items-center gap-1 text-[12px] font-semibold whitespace-nowrap text-[#ffd60a]">
+		<span className="inline-flex items-center gap-1 text-[12px] font-semibold whitespace-nowrap text-warn">
 			<CheckIcon size={10} /> {t("clipboard.copied")}
 		</span>
 	);

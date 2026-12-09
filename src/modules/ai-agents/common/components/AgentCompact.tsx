@@ -38,7 +38,7 @@ export function AgentCompactLeft({
 				<button
 					type="button"
 					data-no-drag
-					className="flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+					className="flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 					aria-label={agent.name}
 					onPointerEnter={() => keepOpen(true, hold)}
 					onPointerLeave={() => keepOpen(false, hold)}
@@ -76,7 +76,7 @@ export function AgentCompactLeft({
 				</motion.span>
 			</AnimatePresence>
 			{busyCount > 1 && (
-				<span className="grid h-4 min-w-4 place-items-center rounded-lg bg-white/14 px-1 text-[10px] font-bold">
+				<span className="grid h-4 min-w-4 shrink-0 place-items-center rounded-lg bg-white/14 px-1 text-[10px] font-bold tabular-nums">
 					{busyCount}
 				</span>
 			)}

@@ -10,7 +10,7 @@ const REPO_URL = "https://github.com/somewherefm/OyeNotch";
 
 type UpdateStatus =
 	| { state: "idle" | "checking" | "latest" | "dev" | "portable" | "store" | "error" }
-	| { state: "ready"; version: string };
+	| { state: "ready" | "installing"; version: string };
 
 /** Manual update check; a found update is downloaded and installed on demand. */
 function UpdateRow() {
@@ -28,16 +28,26 @@ function UpdateRow() {
 		}
 	};
 
+	const install = async () => {
+		if (status.state !== "ready") return;
+		setStatus({ state: "installing", version: status.version });
+		try {
+			await command("install_update");
+		} catch {
+			setStatus({ state: "error" });
+		}
+	};
+
 	const desc =
-		status.state === "ready"
+		status.state === "ready" || status.state === "installing"
 			? t("settings.about.updates.ready", { version: status.version })
 			: t(`settings.about.updates.${status.state}`);
 
 	return (
 		<Row label={t("settings.about.updates.label")} desc={desc}>
-			{status.state === "ready" ? (
-				<Button variant="primary" onClick={() => command("install_update")}>
-					{t("settings.about.updates.install")}
+			{status.state === "ready" || status.state === "installing" ? (
+				<Button variant="primary" onClick={install} disabled={status.state === "installing"}>
+					{status.state === "installing" ? t("common.loading") : t("settings.about.updates.install")}
 				</Button>
 			) : (
 				<Button onClick={check} disabled={status.state === "checking"}>
@@ -54,7 +64,7 @@ export function AboutPage() {
 
 	return (
 		<>
-			<div className="flex flex-col items-center gap-2.5 pt-4.5 pb-2.5 [&_svg]:drop-shadow-[0_10px_28px_rgba(246,193,119,0.22)]">
+			<div className="flex flex-col items-center gap-2.5 pt-4.5 pb-2.5 [&_svg]:drop-shadow-[0_10px_28px_color-mix(in_srgb,var(--color-warn)_22%,transparent)]">
 				<AppLogo size={72} />
 				<div className="mt-1 text-[22px] font-bold tracking-[-0.015em]">OyeNotch</div>
 				<span className="rounded-full bg-white/6 px-2.5 py-0.75 text-[12px] font-semibold text-text-dim tabular-nums">
@@ -62,18 +72,18 @@ export function AboutPage() {
 				</span>
 			</div>
 			<Card>
-				<Row label={t("settings.about.source")} desc="somewherefm/OyeNotch · Based on HeyyCzer/windows-island">
+				<Row label={t("settings.about.source")} desc={t("common.aboutSourceDesc")}>
 					<Button onClick={openRepo}>
 						<GitHubIcon size={14} />
 						GitHub
 					</Button>
 				</Row>
 				<UpdateRow />
-				<Row label={t("settings.about.license")} desc="GNU GPL v3.0 · Upstream credits: HeyyCzer & oneko artists" />
+				<Row label={t("settings.about.license")} desc={t("common.aboutLicenseDesc")} />
 			</Card>
 			<Card>
 				<Row label={t("settings.about.appControl.label")} desc={t("settings.about.appControl.desc")}>
-					<div className="flex flex-none items-center gap-2">
+					<div className="flex flex-wrap items-center justify-end gap-2">
 						<Button onClick={() => void command("restart_app")}>
 							<RotateCwIcon size={13} />
 							<span>{t("settings.about.appControl.restart")}</span>

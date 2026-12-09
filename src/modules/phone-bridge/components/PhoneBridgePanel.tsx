@@ -11,10 +11,11 @@ import {
 	UploadIcon,
 	XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QrCode } from "../../../components/QrCode";
 import { SectionLabel } from "../../../components/ui/text";
 import { providerAction } from "../../../core/bridge";
+import { cn } from "../../../core/cn";
 import { useT } from "../../../core/i18n";
 import { useNow } from "../../ai-agents/common/format";
 import { type BridgeState, PHONE_BRIDGE_PROVIDER } from "../types";
@@ -47,25 +48,43 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 	const now = useNow(15_000, running);
 	const [busy, setBusy] = useState(false);
 	const [copiedId, setCopiedId] = useState<string | null>(null);
+	const copyTimerRef = useRef<number | null>(null);
+
+	useEffect(
+		() => () => {
+			if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current);
+		},
+		[],
+	);
 
 	const run = async (action: string, payload?: unknown) => {
 		setBusy(true);
 		try {
 			await providerAction(PHONE_BRIDGE_PROVIDER, action, payload);
+		} catch (err) {
+			console.error(err);
 		} finally {
 			setBusy(false);
 		}
 	};
 
 	const copyIncoming = async (id: string) => {
-		await providerAction(PHONE_BRIDGE_PROVIDER, "copy_incoming", id);
-		setCopiedId(id);
-		window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500);
+		try {
+			await providerAction(PHONE_BRIDGE_PROVIDER, "copy_incoming", id);
+			setCopiedId(id);
+			if (copyTimerRef.current != null) window.clearTimeout(copyTimerRef.current);
+			copyTimerRef.current = window.setTimeout(() => {
+				copyTimerRef.current = null;
+				setCopiedId((cur) => (cur === id ? null : cur));
+			}, 1500);
+		} catch (err) {
+			console.error(err);
+		}
 	};
 
 	if (!running) {
 		return (
-			<div className="flex h-full flex-col justify-between gap-3">
+			<div className="flex h-full flex-col justify-between gap-3" onClick={(e) => e.stopPropagation()}>
 				<div className="flex items-start gap-3 rounded-[18px] bg-card px-4 py-3.5 shadow-[inset_0_0_0_1px_var(--hairline)]">
 					<span className="grid size-10 flex-none place-items-center rounded-xl bg-accent/15 text-accent">
 						<SmartphoneIcon size={20} />
@@ -73,21 +92,24 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 					<div className="flex min-w-0 flex-1 flex-col gap-1">
 						<span className="text-[14.5px] font-bold text-text">{t("phoneBridge.title")}</span>
 						<p className="text-[12px]/[1.45] text-text-dim">{t("phoneBridge.offDesc")}</p>
-						<p className="text-[11px]/[1.4] text-text-faint">{t("phoneBridge.securityNote")}</p>
+						<p className="text-[11px]/[1.4] text-text-dim">{t("phoneBridge.securityNote")}</p>
 					</div>
 				</div>
 
 				{state?.error && (
-					<div className="flex items-center gap-2 rounded-xl bg-danger/12 px-3 py-2 text-[12px] font-semibold text-danger">
+					<div
+						className="flex items-center gap-2 rounded-xl bg-danger/12 px-3 py-2 text-[12px] font-semibold text-danger"
+						title={state.error}
+					>
 						<ShieldAlertIcon size={14} className="flex-none" />
-						<span className="truncate">{state.error}</span>
+						<span className="min-w-0 break-words">{state.error}</span>
 					</div>
 				)}
 
 				<div className="flex items-center justify-between gap-3">
 					<button
 						type="button"
-						className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/6 px-3 py-2 text-[12px] font-semibold text-text-dim transition-colors hover:bg-white/10 hover:text-text"
+						className="flex cursor-pointer items-center gap-1.5 rounded-xl bg-card/85 px-3 py-2 text-[12px] font-semibold text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-card hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 						onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "open_download_dir")}
 					>
 						<FolderOpenIcon size={13} />
@@ -96,7 +118,7 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 					<button
 						type="button"
 						disabled={busy}
-						className="flex cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 py-2 text-[12.5px] font-bold text-[#191724] transition-opacity hover:opacity-92 disabled:opacity-50"
+						className="flex cursor-pointer items-center gap-2 rounded-xl bg-accent px-4 py-2 text-[12.5px] font-bold text-base transition-opacity hover:opacity-92 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
 						onClick={() => void run("start")}
 					>
 						<PowerIcon size={14} />
@@ -111,19 +133,19 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 	const locked = state?.lockedUntil != null && state.lockedUntil > now;
 
 	return (
-		<div className="flex h-full flex-col gap-2.5">
+		<div className="flex h-full flex-col gap-2.5" onClick={(e) => e.stopPropagation()}>
 			{/* Persistent Bridge ON bar + one-click kill switch */}
 			<div className="flex items-center justify-between gap-2 rounded-2xl bg-card px-3 py-2 shadow-[inset_0_0_0_1px_var(--hairline)]">
-				<div className="flex items-center gap-2">
-					<span className="size-2 animate-pulse rounded-full bg-ok shadow-[0_0_8px_var(--color-ok)]" />
-					<span className="text-[12.5px] font-bold text-text">{t("phoneBridge.bridgeOn")}</span>
+				<div className="flex min-w-0 items-center gap-2">
+					<span className="size-2 shrink-0 animate-pulse rounded-full bg-ok shadow-[0_0_8px_var(--color-ok)] motion-reduce:animate-none" />
+					<span className="min-w-0 truncate text-[12.5px] font-bold text-text">{t("phoneBridge.bridgeOn")}</span>
 					{state && state.pairedCount > 0 && (
-						<span className="rounded-full bg-ok/16 px-2 py-0.5 text-[10.5px] font-semibold text-ok">
+						<span className="shrink-0 rounded-full bg-ok/16 px-2 py-0.5 text-[10.5px] font-semibold text-ok tabular-nums">
 							{t("phoneBridge.pairedCount", { n: state.pairedCount })}
 						</span>
 					)}
 					{autoStopLeft && (
-						<span className="text-[11px] font-semibold text-text-faint tabular-nums">
+						<span className="shrink-0 text-[11px] font-semibold text-text-dim tabular-nums">
 							{t("phoneBridge.autoStopIn", { time: autoStopLeft })}
 						</span>
 					)}
@@ -131,13 +153,23 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 				<button
 					type="button"
 					disabled={busy}
-					className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-danger/18 px-2.5 py-1 text-[11.5px] font-bold text-danger transition-colors hover:bg-danger/26"
+					className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-danger/18 px-2.5 py-1 text-[11.5px] font-bold text-danger transition-colors hover:bg-danger/26 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
 					onClick={() => void run("stop")}
 				>
 					<PowerIcon size={12} />
 					<span>{t("phoneBridge.stop")}</span>
 				</button>
 			</div>
+
+			{state?.error && (
+				<div
+					className="flex items-center gap-2 rounded-xl bg-danger/14 px-3 py-1.5 text-[11.5px] font-semibold text-danger"
+					title={state.error}
+				>
+					<ShieldAlertIcon size={13} className="flex-none" />
+					<span className="min-w-0 break-words">{state.error}</span>
+				</div>
+			)}
 
 			{locked && (
 				<div className="flex items-center gap-2 rounded-xl bg-danger/14 px-3 py-1.5 text-[11.5px] font-semibold text-danger">
@@ -153,29 +185,31 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 						{t("phoneBridge.scanToPair")}
 					</span>
 					{state?.pairUrl ? (
-						<div className="rounded-xl bg-white p-2 shadow-sm">
-							<QrCode value={state.pairUrl} size={116} />
-						</div>
+						<QrCode value={state.pairUrl} size={116} className="rounded-xl" />
 					) : (
-						<span className="text-[11.5px] text-text-faint">{t("phoneBridge.noLanIp")}</span>
+						<span className="text-[11.5px] text-text-dim">{t("phoneBridge.noLanIp")}</span>
 					)}
 					<div className="flex w-full items-center justify-between gap-1 rounded-xl bg-white/6 px-2.5 py-1.5">
 						<div className="flex flex-col items-start">
-							<span className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-text-faint">PIN</span>
+							<span className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-text-dim">
+								{t("common.phonePinLabel")}
+							</span>
 							<span className="font-mono text-[15px] font-bold tracking-[0.14em] text-accent tabular-nums">
 								{state?.pin ? formatPin(state.pin) : "------"}
 							</span>
 						</div>
 						<button
 							type="button"
+							disabled={busy}
 							title={t("phoneBridge.refreshPin")}
-							className="grid size-7 cursor-pointer place-items-center rounded-lg bg-white/6 text-text-dim transition-colors hover:bg-white/12 hover:text-text"
+							aria-label={t("phoneBridge.refreshPin")}
+							className="grid size-7 cursor-pointer place-items-center rounded-lg bg-white/6 text-text-dim transition-colors hover:bg-white/12 hover:text-text focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
 							onClick={() => void run("regenerate_pin")}
 						>
-							<RefreshCwIcon size={12} />
+							<RefreshCwIcon size={12} className={cn(busy && "animate-spin motion-reduce:animate-none")} />
 						</button>
 					</div>
-					<span className="text-[10px] text-text-faint">{t("phoneBridge.lanHttpHint")}</span>
+					<span className="text-[10px] text-text-dim">{t("phoneBridge.lanHttpHint")}</span>
 				</div>
 
 				{/* Right: PC -> Phone + Phone -> PC transfer lists */}
@@ -187,7 +221,7 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 							<div className="flex items-center gap-1">
 								<button
 									type="button"
-									className="flex cursor-pointer items-center gap-1 rounded-lg bg-accent/16 px-2 py-1 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/24"
+									className="flex cursor-pointer items-center gap-1 rounded-lg bg-accent/16 px-2 py-1 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/24 focus-visible:outline-2 focus-visible:outline-accent"
 									onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "share_file")}
 								>
 									<UploadIcon size={11} />
@@ -195,7 +229,7 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 								</button>
 								<button
 									type="button"
-									className="flex cursor-pointer items-center gap-1 rounded-lg bg-white/7 px-2 py-1 text-[11px] font-semibold text-text-dim transition-colors hover:bg-white/12 hover:text-text"
+									className="flex cursor-pointer items-center gap-1 rounded-lg bg-white/7 px-2 py-1 text-[11px] font-semibold text-text-dim transition-colors hover:bg-white/12 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 									onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "share_clipboard")}
 								>
 									<ClipboardIcon size={11} />
@@ -213,12 +247,13 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 										<span className="min-w-0 truncate font-semibold text-text">{item.label}</span>
 										<div className="flex flex-none items-center gap-1.5">
 											{item.kind === "file" && (
-												<span className="text-[10.5px] text-text-faint tabular-nums">{formatBytes(item.size)}</span>
+												<span className="text-[10.5px] text-text-dim tabular-nums">{formatBytes(item.size)}</span>
 											)}
 											<button
 												type="button"
-												aria-label="Remove"
-												className="grid size-5 cursor-pointer place-items-center rounded-md text-text-faint hover:bg-white/10 hover:text-text"
+												aria-label={t("common.phoneRemoveItem")}
+												title={t("common.phoneRemoveItem")}
+												className="grid size-5 cursor-pointer place-items-center rounded-md text-text-dim hover:bg-white/10 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 												onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "remove_outgoing", item.id)}
 											>
 												<XIcon size={11} />
@@ -228,7 +263,7 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 								))}
 							</div>
 						) : (
-							<span className="text-[11px] text-text-faint">{t("phoneBridge.outgoingEmpty")}</span>
+							<span className="text-[11px] text-text-dim">{t("phoneBridge.outgoingEmpty")}</span>
 						)}
 					</div>
 
@@ -238,7 +273,7 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 							<SectionLabel>{t("phoneBridge.received")}</SectionLabel>
 							<button
 								type="button"
-								className="flex cursor-pointer items-center gap-1 rounded-lg bg-white/6 px-2 py-0.5 text-[10.5px] font-semibold text-text-dim hover:bg-white/12 hover:text-text"
+								className="flex cursor-pointer items-center gap-1 rounded-lg bg-white/6 px-2 py-0.5 text-[10.5px] font-semibold text-text-dim hover:bg-white/12 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 								onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "open_download_dir")}
 							>
 								<FolderOpenIcon size={11} />
@@ -254,7 +289,7 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 									>
 										<div className="flex min-w-0 flex-1 flex-col">
 											<span className="truncate font-semibold text-text">{item.text ?? item.name}</span>
-											<span className="text-[10px] text-text-faint">
+											<span className="text-[10px] text-text-dim tabular-nums">
 												{item.kind === "file"
 													? `${formatBytes(item.size)} · ${t("phoneBridge.stagedOnShelf")}`
 													: t("phoneBridge.inClipboard")}
@@ -265,7 +300,8 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 												<button
 													type="button"
 													title={t("phoneBridge.copy")}
-													className="grid size-6 cursor-pointer place-items-center rounded-md bg-white/8 text-text-dim hover:bg-white/14 hover:text-text"
+													aria-label={t("phoneBridge.copy")}
+													className="grid size-6 cursor-pointer place-items-center rounded-md bg-white/8 text-text-dim hover:bg-white/14 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 													onClick={() => void copyIncoming(item.id)}
 												>
 													{copiedId === item.id ? <CheckIcon size={11} className="text-ok" /> : <CopyIcon size={11} />}
@@ -274,7 +310,8 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 													<button
 														type="button"
 														title={t("phoneBridge.openLink")}
-														className="grid size-6 cursor-pointer place-items-center rounded-md bg-accent/18 text-accent hover:bg-accent/28"
+														aria-label={t("phoneBridge.openLink")}
+														className="grid size-6 cursor-pointer place-items-center rounded-md bg-accent/18 text-accent hover:bg-accent/28 focus-visible:outline-2 focus-visible:outline-accent"
 														onClick={() => void providerAction(PHONE_BRIDGE_PROVIDER, "open_incoming_link", item.id)}
 													>
 														<ExternalLinkIcon size={11} />
@@ -286,7 +323,7 @@ export function PhoneBridgePanel({ state }: { state: BridgeState | undefined }) 
 								))}
 							</div>
 						) : (
-							<span className="text-[11px] text-text-faint">{t("phoneBridge.incomingEmpty")}</span>
+							<span className="text-[11px] text-text-dim">{t("phoneBridge.incomingEmpty")}</span>
 						)}
 					</div>
 				</div>

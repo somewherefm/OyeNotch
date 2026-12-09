@@ -5,6 +5,7 @@
  */
 import { LoaderCircleIcon, TerminalIcon } from "lucide-react";
 import { useProvider } from "../../core/bridge";
+import { useT } from "../../core/i18n";
 import { useSetting } from "../../core/settings";
 import type { IslandModule, ModuleView } from "../../core/types";
 import { DevCockpitPanel } from "./components/DevCockpitPanel";
@@ -21,15 +22,18 @@ export const devCockpitModule: IslandModule = {
 	settings: [devCockpitSettings.buildAlerts],
 	SettingsSection: DevCockpitSettings,
 	useView(): ModuleView {
+		const t = useT();
 		const state = useProvider<DevCockpitState>(DEV_COCKPIT_PROVIDER);
 		const quickActions = useSetting(devCockpitSettings.quickActions);
 
 		const runningAction = state?.actionStates.find((s) => s.running);
-		const busyLabel = runningAction ? (quickActions.find((a) => a.id === runningAction.id)?.label ?? "Action") : null;
+		const busyLabel = runningAction
+			? (quickActions.find((a) => a.id === runningAction.id)?.label ?? t("common.devActionDefault"))
+			: null;
 
 		const hasActions = quickActions.length > 0;
 		const portRows = Math.min(4, Math.max(1, state?.ports.length ?? 1));
-		const height = Math.min(460, 224 + portRows * 28 + (hasActions ? 34 : 18));
+		const height = Math.min(460, Math.max(308, 224 + portRows * 28 + (hasActions ? 34 : 18)));
 
 		return {
 			// Only user-initiated Quick Actions take over the compact pill; passive background
@@ -42,7 +46,7 @@ export const devCockpitModule: IslandModule = {
 				? {
 						left: (
 							<>
-								<LoaderCircleIcon size={15} className="animate-spin text-accent" />
+								<LoaderCircleIcon size={15} className="animate-spin text-accent motion-reduce:animate-none" />
 								<span className="max-w-44 truncate text-[12.5px] font-semibold text-text">{busyLabel}</span>
 							</>
 						),

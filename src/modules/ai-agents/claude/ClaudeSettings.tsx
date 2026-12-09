@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { Block, Desc, Row } from "../../../components/ui/card";
 import { Segmented } from "../../../components/ui/form";
-import { Chip, Chips } from "../../../components/ui/text";
+import { Chip, Chips, Code, PathBox } from "../../../components/ui/text";
 import { providerAction, useProvider } from "../../../core/bridge";
 import { useT } from "../../../core/i18n";
 import { readSetting, setSetting, useSettings } from "../../../core/settings";
@@ -80,7 +80,7 @@ export function ClaudeSettings() {
 						<span>{t("antigravity.hooks.testButton")}</span>
 					</Button>
 					{hooks?.previewJson && (
-						<Button type="button" onClick={() => setShowPreview((v) => !v)}>
+						<Button type="button" aria-expanded={showPreview} onClick={() => setShowPreview((v) => !v)}>
 							<CodeIcon size={13} />
 							<span>{showPreview ? t("antigravity.hooks.hidePreview") : t("antigravity.hooks.showPreview")}</span>
 						</Button>
@@ -94,30 +94,20 @@ export function ClaudeSettings() {
 					{hooks?.hasBackup && <Chip ok>{t("antigravity.hooks.backupSaved")}</Chip>}
 				</Chips>
 
-				{hooks?.hooksPath && (
-					<div
-						title={hooks.hooksPath}
-						className="truncate rounded-lg bg-white/4 px-3 py-1.5 font-mono text-[11.5px] text-text-dim"
-					>
-						{hooks.hooksPath}
-					</div>
-				)}
+				{hooks?.hooksPath && <PathBox title={hooks.hooksPath}>{hooks.hooksPath}</PathBox>}
 
-				{hookError && <div className="rounded-lg bg-danger/15 px-3 py-1.5 text-[12px] text-danger">{hookError}</div>}
+				{hookError && <Desc tone="error">{hookError}</Desc>}
 
 				<Desc>{t("agents.claude.failsafeNote")}</Desc>
 
-				{showPreview && hooks?.previewJson && (
-					<pre className="max-h-44 overflow-auto rounded-lg bg-black/45 p-2.5 font-mono text-[10.5px] leading-relaxed text-text-dim ring-1 ring-white/8">
-						{hooks.previewJson}
-					</pre>
-				)}
+				{showPreview && hooks?.previewJson && <Code className="max-h-44 overflow-auto">{hooks.previewJson}</Code>}
 			</Block>
 
 			<Block>
 				<Row label={t(hookSettings.approvalMode.label)} desc={t(hookSettings.approvalMode.description)} />
 				<div>
 					<Segmented<HookApprovalMode>
+						aria-label={t(hookSettings.approvalMode.label)}
 						options={[
 							{ value: "commands", label: t("antigravity.hooks.mode.commands") },
 							{ value: "writes_and_commands", label: t("antigravity.hooks.mode.writes") },

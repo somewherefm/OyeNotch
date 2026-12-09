@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import { tv, type VariantProps } from "tailwind-variants";
 import { cn } from "../../core/cn";
 
@@ -32,24 +32,28 @@ export function Collapsible({
 	children: ReactNode;
 }) {
 	const [open, setOpen] = useState(defaultOpen);
+	const panelId = useId();
 	return (
 		<section className={card()}>
 			<button
 				type="button"
 				aria-expanded={open}
-				className="flex min-h-13 w-full cursor-pointer items-center gap-2.5 py-3 text-left"
+				aria-controls={panelId}
+				className="flex min-h-13 w-full cursor-pointer items-center gap-2.5 rounded-lg py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
 				onClick={() => setOpen(!open)}
 			>
 				{icon}
 				<span className="flex-1 text-[14px] font-[550]">{title}</span>
 				<ChevronRightIcon
 					size={15}
-					className={cn("text-text-faint transition-transform duration-200", open && "rotate-90")}
+					aria-hidden="true"
+					className={cn("text-text-dim transition-transform duration-200", open && "rotate-90")}
 				/>
 			</button>
 			<AnimatePresence initial={false}>
 				{open && (
 					<motion.div
+						id={panelId}
 						className="overflow-hidden"
 						initial={{ height: 0, opacity: 0 }}
 						animate={{ height: "auto", opacity: 1 }}
@@ -72,7 +76,7 @@ export function Block({ className, ...rest }: ComponentProps<"div">) {
 }
 
 const descStyles = tv({
-	base: "text-[12.5px]/[1.45] text-text-dim [&_code]:font-[Cascadia_Code,Consolas,monospace] [&_code]:text-[11.5px] [&_code]:text-text",
+	base: "text-[12.5px]/[1.45] text-text-dim [&_code]:font-mono [&_code]:text-[11.5px] [&_code]:text-text",
 	variants: {
 		tone: {
 			default: "",

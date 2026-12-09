@@ -19,4 +19,4 @@ export interface NotificationsState {
 }
 
 export const NOTIFICATIONS_PROVIDER = "notifications";
-export const NOTIFICATION_BLUE = "#0A84FF";
+export const NOTIFICATION_BLUE = "#9ccfd8";

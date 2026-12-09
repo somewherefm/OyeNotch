@@ -36,7 +36,7 @@ export function MonitorPanel({ state }: { state: MonitorState | undefined }) {
 	}, []);
 
 	if (!state || (state.cpu == null && state.memoryUsed == null)) {
-		return <div className="grid h-full place-items-center text-[13px] text-text-faint">{t("monitor.loading")}</div>;
+		return <div className="grid h-full place-items-center text-[13px] text-text-dim">{t("monitor.loading")}</div>;
 	}
 
 	const memory = state.memoryUsed != null && state.memoryTotal ? (state.memoryUsed / state.memoryTotal) * 100 : null;
@@ -87,8 +87,8 @@ export function MonitorPanel({ state }: { state: MonitorState | undefined }) {
 			/>
 			<Tile
 				label={t("monitor.disk")}
-				value={`R ${formatRate(state.diskRead ?? 0, locale)}`}
-				detail={`W ${formatRate(state.diskWrite ?? 0, locale)}`}
+				value={`${t("common.monitorRead")} ${formatRate(state.diskRead ?? 0, locale)}`}
+				detail={`${t("common.monitorWrite")} ${formatRate(state.diskWrite ?? 0, locale)}`}
 				color={DISK_GOLD}
 				small
 				chart={<Sparkline values={state.history.disk ?? []} color={DISK_GOLD} />}
@@ -123,21 +123,21 @@ function Tile({
 	small?: boolean;
 }) {
 	return (
-		<div className="flex min-w-0 flex-col rounded-[14px] bg-card px-2.5 pt-2 pb-1.5">
+		<div className="flex min-w-0 flex-col rounded-[14px] bg-card px-2.5 pt-2 pb-1.5 shadow-[inset_0_0_0_1px_var(--hairline)]">
 			<div className="flex items-center justify-between gap-1">
 				<SectionLabel size="sm">{label}</SectionLabel>
 				{badge}
 			</div>
 			<span
 				className={cn(
-					"mt-0.5 text-[21px]/[1.15] font-bold whitespace-nowrap tabular-nums",
+					"mt-0.5 truncate text-[21px]/[1.15] font-bold whitespace-nowrap tabular-nums",
 					small && "text-[13.5px]/[1.75]",
 				)}
 				style={{ color }}
 			>
 				{value}
 			</span>
-			<span className="truncate text-[10.5px] text-text-dim tabular-nums">{detail || " "}</span>
+			<span className="min-h-[14px] truncate text-[10.5px] text-text-dim tabular-nums">{detail || "\u00a0"}</span>
 			{chart}
 		</div>
 	);

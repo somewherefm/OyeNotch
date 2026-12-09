@@ -95,11 +95,12 @@ function AutostartRow() {
 	}, []);
 
 	const desc = !isTauri ? t("settings.autostart.appOnly") : blocked && t("settings.autostart.disabledByUser");
+	const disabled = !isTauri || on === null;
 	return (
-		<Row as="label" label={t("settings.autostart.label")} desc={desc}>
+		<Row as="label" label={t("settings.autostart.label")} desc={desc} disabled={disabled}>
 			<Toggle
 				checked={!!on}
-				disabled={on === null}
+				disabled={disabled}
 				onChange={async (v) => {
 					setOn(v);
 					try {

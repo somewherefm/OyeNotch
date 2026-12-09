@@ -1,3 +1,4 @@
+import { ChevronLeftIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -23,8 +24,12 @@ export function Lead({ children }: { children: ReactNode }) {
 /** "‹ Back" link above a sub-page's title. */
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
 	return (
-		<Link to={to} className="mb-1.5 inline-block text-[12.5px] font-semibold text-text-faint hover:text-text">
-			‹ {children}
+		<Link
+			to={to}
+			className="mb-1.5 inline-flex items-center gap-0.5 rounded text-[12.5px] font-semibold text-text-dim hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+		>
+			<ChevronLeftIcon size={14} aria-hidden="true" />
+			{children}
 		</Link>
 	);
 }

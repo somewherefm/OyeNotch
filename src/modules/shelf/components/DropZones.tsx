@@ -80,15 +80,15 @@ export function DropZones({ session }: { session: DragSession }) {
 	return (
 		<div className="flex h-full flex-col gap-2">
 			<div className="flex items-center justify-between gap-2">
-				<span className="text-[12px] font-semibold text-text">
+				<span className="min-w-0 truncate text-[12px] font-semibold text-text">
 					{t(session.paths.length === 1 ? "shelf.zones.headerOne" : "shelf.zones.headerMany", {
 						n: session.paths.length,
 					})}
 				</span>
-				<span className="text-[11px] text-text-faint">{t("shelf.zones.safeNote")}</span>
+				<span className="min-w-0 truncate text-[11px] text-text-dim">{t("shelf.zones.safeNote")}</span>
 			</div>
 
-			<div className="grid min-h-0 flex-1 grid-cols-3 gap-2">
+			<div className="grid min-h-0 flex-1 grid-cols-3 gap-2 overflow-y-auto [scrollbar-width:none]">
 				{zones.map((id) => {
 					const meta = ZONE_META[id];
 					const hovered = activeZone === id;
@@ -97,7 +97,7 @@ export function DropZones({ session }: { session: DragSession }) {
 							key={id}
 							data-drop-zone={id}
 							className={cn(
-								"flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-card px-2 py-2.5 text-center transition-[transform,background,box-shadow] duration-150",
+								"flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-card px-2 py-2.5 text-center transition-[transform,background,box-shadow] duration-150 motion-reduce:transform-none motion-reduce:transition-none",
 								hovered
 									? "scale-[1.02] bg-white/10 shadow-[inset_0_0_0_2px_var(--zone-accent)]"
 									: "shadow-[inset_0_0_0_1px_var(--hairline)]",
@@ -113,7 +113,7 @@ export function DropZones({ session }: { session: DragSession }) {
 							>
 								{meta.icon}
 							</span>
-							<span className="text-[12px] font-bold text-text">{t(meta.labelKey)}</span>
+							<span className="max-w-full min-w-0 truncate text-[12px] font-bold text-text">{t(meta.labelKey)}</span>
 						</div>
 					);
 				})}

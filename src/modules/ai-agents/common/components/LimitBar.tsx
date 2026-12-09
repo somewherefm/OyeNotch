@@ -28,7 +28,7 @@ export function LimitBar({
 					{Math.round(pct)}%
 				</span>
 			</div>
-			<div className="h-1.75 overflow-hidden rounded-full bg-white/9">
+			<div className="h-1.75 overflow-hidden rounded-full bg-hairline">
 				<motion.div
 					className="h-full origin-left rounded-[inherit]"
 					style={{ background: tone }}
@@ -38,7 +38,7 @@ export function LimitBar({
 				/>
 			</div>
 			{limit.resetsAt && limit.resetsAt > now && (
-				<span className="mt-1 block text-[11px] text-text-faint">
+				<span className="mt-1 block text-[11px] text-text-dim tabular-nums">
 					{t("agents.limit.resetsIn", { time: formatIn(t, limit.resetsAt, now) })}
 				</span>
 			)}

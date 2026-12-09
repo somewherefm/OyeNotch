@@ -48,10 +48,7 @@ export function NotificationsSettings() {
 			{state?.error && (
 				<>
 					<Desc tone="error">{state.error}</Desc>
-					<Button
-						style={{ alignSelf: "flex-start" }}
-						onClick={() => providerAction(NOTIFICATIONS_PROVIDER, "openDeveloper")}
-					>
+					<Button className="self-start" onClick={() => providerAction(NOTIFICATIONS_PROVIDER, "openDeveloper")}>
 						{t("notifications.access.openDeveloper")}
 					</Button>
 				</>

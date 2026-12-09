@@ -1,6 +1,6 @@
 import { XIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { IconButton } from "../../components/ui/button";
+import { IconButton, TextButton } from "../../components/ui/button";
 import { Row } from "../../components/ui/card";
 import { providerAction, useProvider } from "../../core/bridge";
 import { cn } from "../../core/cn";
@@ -116,19 +116,16 @@ export function ShortcutRow({
 		>
 			<div className="flex flex-none items-center gap-2">
 				{hasDefault && chosen !== null && (
-					<button
-						type="button"
-						className="cursor-pointer whitespace-nowrap text-[12px] font-semibold text-text-faint hover:text-text"
-						onClick={() => setSetting(def, null)}
-					>
+					<TextButton className="font-semibold" onClick={() => setSetting(def, null)}>
 						{t("shortcuts.reset")}
-					</button>
+					</TextButton>
 				)}
 				<button
 					type="button"
+					aria-label={`${actionLabel ?? t("shortcuts.label")}: ${label}`}
 					className={cn(
-						"h-8 min-w-30 cursor-pointer whitespace-nowrap rounded-[10px] bg-white/8 px-3 font-[Cascadia_Code,Consolas,monospace] text-[12px] text-text shadow-[inset_0_0_0_1px_var(--hairline)]",
-						!keys && "text-text-faint",
+						"h-8 min-w-30 cursor-pointer whitespace-nowrap rounded-[10px] bg-white/8 px-3 font-mono text-[12px] text-text shadow-[inset_0_0_0_1px_var(--hairline)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+						!keys && "text-text-dim",
 						recording && "text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]",
 					)}
 					onClick={() => {
@@ -142,7 +139,9 @@ export function ShortcutRow({
 				<IconButton
 					size="sm"
 					tone="danger"
+					aria-label={t("shortcuts.disable")}
 					title={t("shortcuts.disable")}
+					disabled={!keys || recording}
 					className={cn((!keys || recording) && "invisible")}
 					onClick={() => setSetting(def, hasDefault ? "" : null)}
 				>

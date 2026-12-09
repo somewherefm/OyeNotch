@@ -26,18 +26,23 @@ export function ModulesNav({ values }: { values: Record<string, unknown> }) {
 				<NavItem
 					to="/modules"
 					end={open}
-					icon={<LayoutGridIcon size={14} />}
+					icon={<LayoutGridIcon size={15} />}
 					label={t("modules.title")}
 					className="pr-9"
 				/>
 				<button
 					type="button"
 					aria-expanded={open}
+					aria-label={t(open ? "settings.nav.fold" : "settings.nav.unfold")}
 					title={t(open ? "settings.nav.fold" : "settings.nav.unfold")}
-					className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-md text-text-faint transition-colors hover:bg-white/6 hover:text-text"
+					className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-md text-text-dim transition-colors hover:bg-white/6 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 					onClick={() => setOpen(!open)}
 				>
-					<ChevronDownIcon size={14} className={cn("transition-transform duration-200", !open && "-rotate-90")} />
+					<ChevronDownIcon
+						size={14}
+						aria-hidden="true"
+						className={cn("transition-transform duration-200", !open && "-rotate-90")}
+					/>
 				</button>
 			</div>
 			<AnimatePresence initial={false}>

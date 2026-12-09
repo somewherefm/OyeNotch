@@ -1,4 +1,4 @@
-import { GripVerticalIcon } from "lucide-react";
+import { ChevronRightIcon, GripVerticalIcon } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useNavigate } from "react-router";
 import { Card } from "../../components/ui/card";
@@ -21,6 +21,15 @@ import { Toggle } from "../components/Toggle";
 export function ModulesPage({ values }: { values: Record<string, unknown> }) {
 	const t = useT();
 	const ordered = useOrderedModules(values);
+	const move = (id: string, delta: -1 | 1) => {
+		const ids = ordered.map((m) => m.id);
+		const index = ids.indexOf(id);
+		const target = index + delta;
+		if (index < 0 || target < 0 || target >= ids.length) return;
+		const next = [...ids];
+		[next[index], next[target]] = [next[target], next[index]];
+		setSetting(layoutSettings.order, next);
+	};
 
 	return (
 		<>
@@ -35,7 +44,12 @@ export function ModulesPage({ values }: { values: Record<string, unknown> }) {
 					onReorder={(ids: string[]) => setSetting(layoutSettings.order, ids)}
 				>
 					{ordered.map((m) => (
-						<ModuleRow key={m.id} module={m} enabled={readSetting(values, moduleEnabled(m))} />
+						<ModuleRow
+							key={m.id}
+							module={m}
+							enabled={readSetting(values, moduleEnabled(m))}
+							onMove={(delta) => move(m.id, delta)}
+						/>
 					))}
 				</Reorder.Group>
 			</Card>
@@ -43,11 +57,20 @@ export function ModulesPage({ values }: { values: Record<string, unknown> }) {
 	);
 }
 
-function ModuleRow({ module, enabled }: { module: IslandModule; enabled: boolean }) {
+function ModuleRow({
+	module,
+	enabled,
+	onMove,
+}: {
+	module: IslandModule;
+	enabled: boolean;
+	onMove: (delta: -1 | 1) => void;
+}) {
 	const t = useT();
 	const drag = useDragControls();
 	const navigate = useNavigate();
 	const open = () => navigate(`/modules/${module.id}`);
+	const title = t(module.title);
 	return (
 		<Reorder.Item
 			as="li"
@@ -57,16 +80,27 @@ function ModuleRow({ module, enabled }: { module: IslandModule; enabled: boolean
 			dragControls={drag}
 			whileDrag={{ scale: 1.02, boxShadow: "0 10px 24px -10px rgba(0,0,0,0.6)" }}
 		>
-			<span
-				className="grid h-7 w-5 cursor-grab touch-none place-items-center text-text-faint active:cursor-grabbing"
-				title={t("layout.drag")}
-				onPointerDown={(e) => drag.start(e)}
-			>
-				<GripVerticalIcon size={14} />
-			</span>
 			<button
 				type="button"
-				className="group/open flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+				className="grid h-7 w-5 cursor-grab touch-none place-items-center rounded-[6px] text-text-faint focus-visible:outline-2 focus-visible:outline-accent active:cursor-grabbing"
+				aria-label={t("layout.drag")}
+				title={t("layout.drag")}
+				onPointerDown={(e) => drag.start(e)}
+				onKeyDown={(e) => {
+					if (e.key === "ArrowUp") {
+						e.preventDefault();
+						onMove(-1);
+					} else if (e.key === "ArrowDown") {
+						e.preventDefault();
+						onMove(1);
+					}
+				}}
+			>
+				<GripVerticalIcon size={14} aria-hidden="true" />
+			</button>
+			<button
+				type="button"
+				className="group/open flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[7px] text-left focus-visible:outline-2 focus-visible:outline-accent"
 				title={t("modules.open")}
 				onClick={open}
 			>
@@ -79,18 +113,27 @@ function ModuleRow({ module, enabled }: { module: IslandModule; enabled: boolean
 						!enabled && "opacity-40",
 					)}
 				>
-					{t(module.title)}
+					{title}
 				</span>
 			</button>
-			{!module.backgroundOnly && <PlacementSelect moduleId={module.id} disabled={!enabled} compact />}
-			<Toggle checked={enabled} onChange={(v) => setSetting(moduleEnabled(module), v)} />
+			{!module.backgroundOnly && (
+				<PlacementSelect
+					moduleId={module.id}
+					disabled={!enabled}
+					compact
+					aria-label={`${title} — ${t("layout.place")}`}
+				/>
+			)}
+			<Toggle aria-label={title} checked={enabled} onChange={(v) => setSetting(moduleEnabled(module), v)} />
 			<button
 				type="button"
-				className="h-7 w-5.5 shrink-0 cursor-pointer rounded-[7px] text-[18px] leading-none text-text-faint hover:bg-white/6 hover:text-text"
+				tabIndex={-1}
+				aria-hidden="true"
+				className="grid h-7 w-5.5 shrink-0 cursor-pointer place-items-center rounded-[7px] text-text-dim hover:bg-white/6 hover:text-text"
 				title={t("modules.open")}
 				onClick={open}
 			>
-				›
+				<ChevronRightIcon size={15} aria-hidden="true" />
 			</button>
 		</Reorder.Item>
 	);

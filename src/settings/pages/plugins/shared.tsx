@@ -1,6 +1,6 @@
 import { ActivityIcon, BadgeCheckIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { Row } from "../../../components/ui/card";
 import { Input, NumberField, Select } from "../../../components/ui/form";
@@ -70,7 +70,7 @@ export function PermissionList({ permissions, highlight }: { permissions: string
 						<span className={cn("mt-1.5 size-1.5 flex-none rounded-full", isNew ? "bg-danger" : "bg-warn")} />
 						<span>
 							{permissionLabel(p, t)}
-							<code className="ml-2 font-[Cascadia_Code,Consolas,monospace] text-[11px] text-text-faint">{p}</code>
+							<code className="ml-2 font-mono text-[11px] text-text-faint">{p}</code>
 						</span>
 					</li>
 				);
@@ -106,48 +106,120 @@ export function TrustNotice() {
 	);
 }
 
+const FOCUSABLE =
+	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /** A centered dialog over the settings window. */
 export function Dialog({
 	open,
 	wide,
 	onBackdrop,
+	"aria-labelledby": ariaLabelledBy,
 	children,
 }: {
 	open: boolean;
 	wide?: boolean;
 	onBackdrop?: () => void;
+	"aria-labelledby"?: string;
 	children: ReactNode;
 }) {
 	return (
 		<AnimatePresence>
 			{open && (
-				<motion.div
-					className="fixed inset-0 z-50 grid place-items-center bg-black/58 p-6 backdrop-blur-[2px]"
-					initial={{ opacity: 0 }}
-					animate={{ opacity: 1 }}
-					exit={{ opacity: 0 }}
-					transition={{ duration: 0.15 }}
-					onMouseDown={(e) => {
-						if (e.target === e.currentTarget) onBackdrop?.();
-					}}
-				>
-					<motion.div
-						role="dialog"
-						aria-modal
-						className={cn(
-							"flex max-h-[85vh] w-full flex-col gap-3 overflow-y-auto rounded-2xl bg-[#191724] p-5.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85),inset_0_0_0_1px_var(--hairline)]",
-							wide ? "max-w-135" : "max-w-110",
-						)}
-						initial={{ scale: 0.96, y: 8 }}
-						animate={{ scale: 1, y: 0 }}
-						exit={{ scale: 0.96, y: 8 }}
-						transition={{ duration: 0.18, ease: "easeOut" }}
-					>
-						{children}
-					</motion.div>
-				</motion.div>
+				<DialogPanel wide={wide} onBackdrop={onBackdrop} aria-labelledby={ariaLabelledBy}>
+					{children}
+				</DialogPanel>
 			)}
 		</AnimatePresence>
+	);
+}
+
+function DialogPanel({
+	wide,
+	onBackdrop,
+	"aria-labelledby": ariaLabelledBy,
+	children,
+}: {
+	wide?: boolean;
+	onBackdrop?: () => void;
+	"aria-labelledby"?: string;
+	children: ReactNode;
+}) {
+	const panelRef = useRef<HTMLDivElement>(null);
+	const onBackdropRef = useRef(onBackdrop);
+	onBackdropRef.current = onBackdrop;
+
+	useEffect(() => {
+		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		panelRef.current?.focus();
+
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key === "Escape") {
+				if (onBackdropRef.current) {
+					e.preventDefault();
+					onBackdropRef.current();
+				}
+				return;
+			}
+			if (e.key !== "Tab") return;
+			const panel = panelRef.current;
+			if (!panel) return;
+			const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+			if (!items.length) {
+				e.preventDefault();
+				panel.focus();
+				return;
+			}
+			const first = items[0];
+			const last = items[items.length - 1];
+			const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			if (e.shiftKey) {
+				if (!active || active === first || active === panel || !panel.contains(active)) {
+					e.preventDefault();
+					last.focus();
+				}
+			} else if (!active || active === last || !panel.contains(active)) {
+				e.preventDefault();
+				first.focus();
+			}
+		};
+
+		document.addEventListener("keydown", onKeyDown);
+		return () => {
+			document.removeEventListener("keydown", onKeyDown);
+			previous?.focus();
+		};
+	}, []);
+
+	return (
+		<motion.div
+			className="fixed inset-0 z-50 grid place-items-center bg-black/58 p-6 backdrop-blur-[2px]"
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
+			exit={{ opacity: 0 }}
+			transition={{ duration: 0.15 }}
+			onMouseDown={(e) => {
+				if (e.target === e.currentTarget) onBackdrop?.();
+			}}
+		>
+			<motion.div
+				ref={panelRef}
+				role="dialog"
+				aria-modal
+				aria-labelledby={ariaLabelledBy}
+				tabIndex={-1}
+				className={cn(
+					"flex max-h-[85vh] w-full flex-col gap-3 overflow-y-auto rounded-2xl bg-base p-5.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85),inset_0_0_0_1px_var(--hairline)] outline-none",
+					wide ? "max-w-135" : "max-w-110",
+				)}
+				initial={{ scale: 0.96, y: 8 }}
+				animate={{ scale: 1, y: 0 }}
+				exit={{ scale: 0.96, y: 8 }}
+				transition={{ duration: 0.18, ease: "easeOut" }}
+			>
+				{children}
+			</motion.div>
+		</motion.div>
 	);
 }
 
@@ -178,11 +250,12 @@ export function ConfirmInstall({
 	onAccept: () => void;
 }) {
 	const t = useT();
+	const titleId = useId();
 	const hasNew = update && !!newPermissions?.length;
 	return (
-		<Dialog open={name !== null} onBackdrop={busy ? undefined : onCancel}>
+		<Dialog open={name !== null} onBackdrop={busy ? undefined : onCancel} aria-labelledby={titleId}>
 			<div className="flex items-center gap-2">
-				<h2 className="text-[17px] font-bold">
+				<h2 id={titleId} className="text-[17px] font-bold">
 					{t(update ? "plugins.confirm.update" : "plugins.confirm.install", { name: name ?? "" })}
 				</h2>
 				{official && <OfficialChip />}
@@ -258,7 +331,7 @@ export function PluginSettingRow({
 			);
 		case "number":
 			return (
-				<Row label={label} desc={desc}>
+				<Row as="label" label={label} desc={desc}>
 					<NumberSetting
 						def={def}
 						value={Number(value)}
@@ -269,7 +342,7 @@ export function PluginSettingRow({
 			);
 		case "select":
 			return (
-				<Row label={label} desc={desc}>
+				<Row as="label" label={label} desc={desc}>
 					<Select value={String(value)} onChange={(e) => set(e.target.value)}>
 						{def.options?.map((o) => (
 							<option key={o.value} value={o.value}>
@@ -281,7 +354,7 @@ export function PluginSettingRow({
 			);
 		default:
 			return (
-				<Row label={label} desc={desc}>
+				<Row as="label" label={label} desc={desc}>
 					<TextSetting value={String(value ?? "")} secret={def.secret} onChange={set} />
 				</Row>
 			);
@@ -327,7 +400,7 @@ function TextSetting({ value, secret, onChange }: { value: string; secret?: bool
 	useEffect(() => setText(value), [value]);
 	return (
 		<Input
-			className="w-56"
+			className="w-full min-w-32 max-w-56"
 			type={secret ? "password" : "text"}
 			value={text}
 			onChange={(e) => setText(e.target.value)}

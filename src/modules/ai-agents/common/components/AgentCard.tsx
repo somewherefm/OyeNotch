@@ -2,7 +2,8 @@ import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { SectionLabel } from "../../../../components/ui/text";
 import { command } from "../../../../core/bridge";
-import { useT } from "../../../../core/i18n";
+import { cn } from "../../../../core/cn";
+import { useLocale, useT } from "../../../../core/i18n";
 import { formatTokens } from "../format";
 import type { AgentDefinition, AgentSnapshot } from "../types";
 import { LimitBar } from "./LimitBar";
@@ -12,6 +13,7 @@ const LIMITS_REFRESH_MS = 2 * 60_000;
 /** Antigravity summary: Desktop plan quota on the left, today's CLI tokens on the right. */
 export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; snapshot: AgentSnapshot; now: number }) {
 	const tr = useT();
+	const locale = useLocale();
 	const t = snapshot.tokensToday;
 	const total = t ? formatTokens(t.input + t.output + t.cacheRead + t.cacheWrite) : "--";
 	const responses = t?.messages;
@@ -27,7 +29,7 @@ export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; sn
 
 	const staleLabel =
 		snapshot.quotaStale && snapshot.quotaUpdatedAt != null
-			? tr("antigravity.staleAsOf", { time: formatAsOfTime(snapshot.quotaUpdatedAt, now) })
+			? tr("antigravity.staleAsOf", { time: formatAsOfTime(snapshot.quotaUpdatedAt, now, locale) })
 			: null;
 
 	return (
@@ -53,8 +55,9 @@ export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; sn
 				{snapshot.limits.length && (!snapshot.quotaStale || staleLabel) ? (
 					<button
 						type="button"
-						className="-m-1.5 flex w-[calc(100%+12px)] flex-col gap-2 rounded-[10px] p-1.5 text-left transition-[background] duration-200 enabled:hover:bg-white/5 disabled:cursor-default"
+						className="-m-1.5 flex w-[calc(100%+12px)] flex-col gap-2 rounded-[10px] p-1.5 text-left transition-[background] duration-200 enabled:hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default"
 						disabled={!agent.usageUrl}
+						aria-label={`${agent.name}: ${snapshot.limits.map((l) => `${l.label} ${Math.round(l.usedPct)}%`).join(", ")}`}
 						onClick={(e) => {
 							e.stopPropagation();
 							if (agent.usageUrl) command("open_external", { url: agent.usageUrl });
@@ -65,7 +68,7 @@ export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; sn
 						))}
 					</button>
 				) : (
-					<p className="text-[12px] text-text-faint">{snapshot.limitsHint ?? tr("agents.noLimits")}</p>
+					<p className="text-[12px] text-text-dim">{snapshot.limitsHint ?? tr("agents.noLimits")}</p>
 				)}
 				{snapshot.setup && <SetupButton setup={snapshot.setup} color={agent.color} compact={!!staleLabel} />}
 			</div>
@@ -82,15 +85,15 @@ export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; sn
 				</motion.span>
 				{t ? (
 					responses != null && (
-						<span className="text-[11px] text-text-faint">
+						<span className="text-[11px] text-text-dim tabular-nums">
 							{tr(responses === 1 ? "agents.usage.response" : "agents.usage.responses", { n: responses })}
 						</span>
 					)
 				) : (
-					<span className="text-[11px] text-text-faint">{snapshot.metricsHint ?? tr("agents.noSessions")}</span>
+					<span className="text-[11px] text-text-dim">{snapshot.metricsHint ?? tr("agents.noSessions")}</span>
 				)}
 				{t && (
-					<dl className="mt-1 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-[11.5px] [&_dd]:text-right [&_dd]:text-text-dim [&_dd]:tabular-nums [&_dt]:text-text-faint">
+					<dl className="mt-1 grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-[11.5px] [&_dd]:text-right [&_dd]:text-text-dim [&_dd]:tabular-nums [&_dt]:text-text-dim">
 						<dt>{tr("agents.tokens.input")}</dt>
 						<dd>{formatTokens(t.input)}</dd>
 						<dt>{tr("agents.tokens.output")}</dt>
@@ -110,7 +113,7 @@ export function AgentCard({ agent, snapshot, now }: { agent: AgentDefinition; sn
 	);
 }
 
-function formatAsOfTime(ms: number, now: number): string {
+function formatAsOfTime(ms: number, now: number, locale: string): string {
 	const d = new Date(ms);
 	const cur = new Date(now);
 	const hh = String(d.getHours()).padStart(2, "0");
@@ -118,7 +121,7 @@ function formatAsOfTime(ms: number, now: number): string {
 	const sameDay =
 		d.getFullYear() === cur.getFullYear() && d.getMonth() === cur.getMonth() && d.getDate() === cur.getDate();
 	if (sameDay) return `${hh}:${mm}`;
-	const day = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+	const day = d.toLocaleDateString(locale, { month: "short", day: "numeric" });
 	return `${day}, ${hh}:${mm}`;
 }
 
@@ -135,14 +138,16 @@ function SetupButton({
 	const [state, setState] = useState<"idle" | "busy" | "error">("idle");
 	return (
 		<div className={compact ? "flex items-center justify-between gap-2 pt-0.5" : undefined}>
-			<p
-				className={compact ? "min-w-0 truncate text-[11px] text-text-faint" : "mb-2 text-[11.5px]/[1.4] text-text-dim"}
-			>
+			<p className={compact ? "min-w-0 truncate text-[11px] text-text-dim" : "mb-2 text-[11.5px]/[1.4] text-text-dim"}>
 				{setup.message}
 			</p>
 			<motion.button
-				className="h-7 shrink-0 cursor-pointer rounded-[14px] px-3.5 text-[12px] font-bold text-[#191724] disabled:opacity-60"
-				style={{ background: color }}
+				type="button"
+				className={cn(
+					"h-7 shrink-0 cursor-pointer rounded-[14px] px-3.5 text-[12px] font-bold text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60",
+					state === "error" && "bg-danger text-base",
+				)}
+				style={state === "error" ? undefined : { background: color }}
 				whileTap={{ scale: 0.94 }}
 				disabled={state === "busy"}
 				onClick={async (e) => {

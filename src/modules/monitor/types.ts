@@ -23,14 +23,14 @@ export interface MonitorState {
 }
 
 export const MONITOR_PROVIDER = "monitor";
-export const MONITOR_GREEN = "#30D158";
-export const NETWORK_BLUE = "#0A84FF";
+export const MONITOR_GREEN = "#9ccfd8";
+export const NETWORK_BLUE = "#c4a7e7";
 export const DISK_GOLD = "#f6c177";
 
-/** Green, then orange, then red as a percentage climbs. */
+/** Foam, then gold, then love as a percentage climbs. */
 export function levelColor(percent: number): string {
-	if (percent >= 85) return "#FF453A";
-	if (percent >= 60) return "#FF9F0A";
+	if (percent >= 85) return "#eb6f92";
+	if (percent >= 60) return "#f6c177";
 	return MONITOR_GREEN;
 }
 

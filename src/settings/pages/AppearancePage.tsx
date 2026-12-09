@@ -1,8 +1,10 @@
+import { PencilIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PetLivePreview, PetSprite, type PreviewMoodId } from "../../components/DesktopPet";
 import { RimRing } from "../../components/island/Rim";
+import { TextButton } from "../../components/ui/button";
 import { Block, Card, Desc, Row } from "../../components/ui/card";
-import { NumberField, Segmented } from "../../components/ui/form";
+import { NumberField, Segmented, Textarea } from "../../components/ui/form";
 import {
 	BORDER_PRESETS,
 	borderColors,
@@ -68,8 +70,9 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 							<button
 								type="button"
 								key={s.id}
+								aria-pressed={style === s.id}
 								className={cn(
-									"flex flex-col gap-1 rounded-xl bg-white/3 px-2.5 pt-2.5 pb-3 text-left shadow-[inset_0_0_0_1px_var(--hairline)] transition-[box-shadow,background] duration-200 hover:bg-white/5",
+									"flex flex-col gap-1 rounded-xl bg-white/3 px-2.5 pt-2.5 pb-3 text-left shadow-[inset_0_0_0_1px_var(--hairline)] transition-[box-shadow,background] duration-200 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
 									style === s.id && "shadow-[inset_0_0_0_2px_var(--accent)]",
 								)}
 								onClick={() => setSetting(appearanceSettings.style, s.id)}
@@ -84,6 +87,7 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 
 				<Row label={t("appearance.size.label")} desc={t("appearance.size.desc")}>
 					<Segmented<IslandSize>
+						aria-label={t("appearance.size.label")}
 						options={ISLAND_SIZES.map((s) => ({ value: s, label: t(`appearance.size.${s}`) }))}
 						value={islandSize(readSetting(values, appearanceSettings.size))}
 						onChange={(next) => setSetting(appearanceSettings.size, next)}
@@ -94,7 +98,7 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 			<Card>
 				<Block>
 					<Row label={t("appearance.border.label")} desc={t("appearance.border.desc")}>
-						<span className="text-[13px] text-text-dim">
+						<span className="shrink-0 whitespace-nowrap text-[13px] text-text-dim">
 							{wallpaperRimActive
 								? t("wallpaper.syncRim.activeBadge")
 								: border === "custom"
@@ -137,13 +141,12 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 								</span>
 								<span className="min-w-0 truncate">{t("wallpaper.syncRim.appearanceHint")}</span>
 							</div>
-							<button
-								type="button"
-								className="shrink-0 cursor-pointer whitespace-nowrap rounded-md bg-white/8 px-2 py-0.5 text-[11px] font-semibold text-text transition-colors hover:bg-white/14"
+							<TextButton
+								className="shrink-0 whitespace-nowrap rounded-md bg-white/8 px-2 py-0.5 text-[11px] font-semibold text-text hover:bg-white/14"
 								onClick={() => setSetting(WALLPAPER_SYNC_RIM_KEY, false)}
 							>
 								{t("wallpaper.syncRim.disable")}
-							</button>
+							</TextButton>
 						</div>
 					)}
 					{!wallpaperRimActive &&
@@ -173,6 +176,7 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 
 				<Row label={t("appearance.thickness.label")} disabled={!rim.length}>
 					<Segmented
+						aria-label={t("appearance.thickness.label")}
 						options={THICKNESSES.map((n) => ({ value: n, label: t(`appearance.thickness.${n}`) }))}
 						value={thickness}
 						disabled={!rim.length}
@@ -184,6 +188,7 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 				{glassSupported && (
 					<Row label={t("appearance.glass.label")} desc={t("appearance.glass.desc")}>
 						<Segmented
+							aria-label={t("appearance.glass.label")}
 							options={GLASS_LEVELS.map((level) => ({ value: level, label: t(`appearance.glass.${level}`) }))}
 							value={glassLevel(readSetting(values, appearanceSettings.glass))}
 							onChange={(level) => setSetting(appearanceSettings.glass, level)}
@@ -197,6 +202,7 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 					disabled={!windows}
 				>
 					<Segmented
+						aria-label={t("appearance.tabsPosition.label")}
 						options={[
 							{ value: "top", label: t("appearance.tabsPosition.top") },
 							{ value: "bottom", label: t("appearance.tabsPosition.bottom") },
@@ -272,9 +278,10 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 								<button
 									type="button"
 									key={m.id}
+									disabled={!enabled}
 									aria-pressed={activeMood}
 									className={cn(
-										"cursor-pointer rounded-lg bg-white/4 px-2 py-1 text-[11px] font-semibold text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,color,box-shadow] duration-150 hover:bg-white/8 hover:text-text",
+										"cursor-pointer rounded-lg bg-white/4 px-2 py-1 text-[11px] font-semibold text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,color,box-shadow] duration-150 hover:bg-white/8 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-default",
 										activeMood && "bg-accent/15 text-accent shadow-[inset_0_0_0_1.5px_var(--accent)]",
 									)}
 									onClick={() => setPreviewMood(m.id)}
@@ -294,15 +301,16 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 							<button
 								type="button"
 								key={s.id}
+								disabled={!enabled}
 								title={`${s.name} — ${s.description}`}
 								aria-pressed={selected}
 								className={cn(
-									"flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl bg-white/3 px-1.5 py-2 text-center shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,box-shadow] duration-150 hover:bg-white/6",
+									"flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl bg-white/3 px-1.5 py-2 text-center shadow-[inset_0_0_0_1px_var(--hairline)] transition-[background,box-shadow] duration-150 hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-default",
 									selected && "bg-accent/12 shadow-[inset_0_0_0_2px_var(--accent)] hover:bg-accent/14",
 								)}
 								onClick={() => setSetting(petSettings.skin, s.id)}
 							>
-								<span className="grid size-9 place-items-center rounded-lg bg-black/80">
+								<span className="grid size-9 place-items-center rounded-lg bg-island">
 									<PetSprite skin={s.id} frame={PET_POSES.sit[0]} size={28} />
 								</span>
 								<span className="w-full truncate text-[11px] font-semibold text-text-dim">{s.name}</span>
@@ -333,9 +341,10 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 			{enabled && bubbles && (
 				<Block>
 					<Row label={t("pet.customMessages.label")} desc={t("pet.customMessages.desc")} />
-					<textarea
+					<Textarea
 						rows={3}
-						className="w-full resize-y rounded-[10px] bg-white/8 px-3 py-2 text-[12.5px] text-text shadow-[inset_0_0_0_1px_var(--hairline)] outline-none select-text placeholder:text-text-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+						aria-label={t("pet.customMessages.label")}
+						className="resize-y"
 						value={customMessages}
 						placeholder={t("pet.customMessages.placeholder")}
 						onChange={(e) => setSetting(petSettings.customMessages, e.target.value)}
@@ -392,22 +401,23 @@ function Swatch({
 		<button
 			type="button"
 			className={cn(
-				"grid size-8 cursor-pointer place-items-center rounded-full shadow-[inset_0_0_0_2px_transparent] transition-shadow duration-150 hover:shadow-[inset_0_0_0_2px_rgba(255,255,255,0.35)]",
+				"grid size-8 cursor-pointer place-items-center rounded-full shadow-[inset_0_0_0_2px_transparent] transition-shadow duration-150 hover:shadow-[inset_0_0_0_2px_rgba(255,255,255,0.35)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
 				small && "size-6",
-				selected && "shadow-[inset_0_0_0_2px_#fff] hover:shadow-[inset_0_0_0_2px_#fff]",
+				selected && "shadow-[inset_0_0_0_2px_var(--text)] hover:shadow-[inset_0_0_0_2px_var(--text)]",
 			)}
 			title={title}
+			aria-label={title}
 			aria-pressed={selected}
 			onClick={onPick}
 		>
 			<span
 				className={cn(
-					"grid size-[calc(100%-8px)] place-items-center rounded-full text-[11px] text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]",
+					"grid size-[calc(100%-8px)] place-items-center rounded-full text-[11px] text-text [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]",
 					outlined && "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]",
 				)}
 				style={{ background: fill }}
 			>
-				{edit && "✎"}
+				{edit && <PencilIcon size={12} aria-hidden="true" />}
 			</span>
 		</button>
 	);

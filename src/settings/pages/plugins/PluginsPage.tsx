@@ -2,6 +2,7 @@ import {
 	ArrowUpCircleIcon,
 	BadgeCheckIcon,
 	BookOpenIcon,
+	ChevronRightIcon,
 	CloudOffIcon,
 	CodeXmlIcon,
 	ExternalLinkIcon,
@@ -15,7 +16,7 @@ import {
 	TriangleAlertIcon,
 	XIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { PluginIcon } from "../../../components/plugins/Segments";
 import { Button, IconButton, LinkButton } from "../../../components/ui/button";
@@ -88,6 +89,7 @@ export function PluginsPage({ values }: { values: Record<string, unknown> }) {
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<Title>{t("plugins.title")}</Title>
 				<Segmented
+					aria-label={t("plugins.title")}
 					value={tab}
 					onChange={pick}
 					options={[
@@ -144,12 +146,16 @@ function InstalledRow({ plugin, enabled }: { plugin: PluginInfo; enabled: boolea
 	const open = () => navigate(`/plugins/${plugin.id}`);
 	return (
 		<li className="flex min-h-12 items-center gap-2.5 rounded-[9px] px-1.5 hover:bg-white/4">
-			<button type="button" className="group/open flex min-w-0 flex-1 items-center gap-3 py-2 text-left" onClick={open}>
+			<button
+				type="button"
+				className="group/open flex min-w-0 flex-1 items-center gap-3 rounded-[7px] py-2 text-left focus-visible:outline-2 focus-visible:outline-accent"
+				onClick={open}
+			>
 				<span className={cn("grid size-7 flex-none place-items-center", (!enabled || broken) && "opacity-40")}>
 					<PluginIcon pluginId={plugin.id} path={plugin.manifest?.icon} size={20} />
 				</span>
 				<span className="flex min-w-0 flex-1 flex-col">
-					<span className="flex items-center gap-1.5">
+					<span className="flex flex-wrap items-center gap-1.5">
 						<span className="truncate text-[13.5px] font-semibold group-hover/open:underline">{name}</span>
 						{isOfficial && (
 							<BadgeCheckIcon
@@ -158,8 +164,14 @@ function InstalledRow({ plugin, enabled }: { plugin: PluginInfo; enabled: boolea
 								aria-label={t("plugins.marketplace.officialBadge")}
 							/>
 						)}
-						<span className="text-[11.5px] text-text-faint">{t("plugins.version", { version: plugin.version })}</span>
-						{plugin.dev && <Chip icon={<CodeXmlIcon size={12} />}>{t("plugins.dev")}</Chip>}
+						<span className="shrink-0 text-[11.5px] text-text-faint">
+							{t("plugins.version", { version: plugin.version })}
+						</span>
+						{plugin.dev && (
+							<Chip className="shrink-0" icon={<CodeXmlIcon size={12} />}>
+								{t("plugins.dev")}
+							</Chip>
+						)}
 						{plugin.manifest?.persistent && <PersistentChip />}
 					</span>
 					{broken ? (
@@ -175,13 +187,20 @@ function InstalledRow({ plugin, enabled }: { plugin: PluginInfo; enabled: boolea
 					)}
 				</span>
 			</button>
-			<Toggle checked={enabled} disabled={broken} onChange={(v) => setSetting(pluginEnabled(plugin.id), v)} />
+			<Toggle
+				aria-label={name}
+				checked={enabled}
+				disabled={broken}
+				onChange={(v) => setSetting(pluginEnabled(plugin.id), v)}
+			/>
 			<button
 				type="button"
-				className="h-7 w-5.5 rounded-[7px] text-[18px] leading-none text-text-faint hover:bg-white/6 hover:text-text"
+				tabIndex={-1}
+				aria-hidden="true"
+				className="grid h-7 w-5.5 shrink-0 place-items-center rounded-[7px] text-text-dim hover:bg-white/6 hover:text-text"
 				onClick={open}
 			>
-				›
+				<ChevronRightIcon size={15} aria-hidden="true" />
 			</button>
 		</li>
 	);
@@ -219,10 +238,11 @@ function DeveloperMode() {
 	return (
 		<Collapsible title={t("plugins.devMode.title")}>
 			<Block>
-				<RowText label="" desc={t("plugins.devMode.desc")} />
-				<div className="flex gap-2">
+				<Desc>{t("plugins.devMode.desc")}</Desc>
+				<div className="flex flex-wrap gap-2">
 					<Input
-						className="flex-1 font-[Cascadia_Code,Consolas,monospace] text-[12px]"
+						aria-label={t("plugins.devMode.title")}
+						className="min-w-44 flex-1 font-mono text-[12px]"
 						placeholder={t("plugins.devMode.placeholder")}
 						value={path}
 						onChange={(e) => setPath(e.target.value)}
@@ -271,6 +291,7 @@ function Store({ onSources }: { onSources: () => void }) {
 	const locale = useLocale();
 	const localize = useLocalize();
 	const navigate = useNavigate();
+	const detailTitleId = useId();
 
 	const [catalog, setCatalog] = useState<CatalogSource[] | null>(null);
 	const [query, setQuery] = useState("");
@@ -478,6 +499,7 @@ function Store({ onSources }: { onSources: () => void }) {
 						className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-faint"
 					/>
 					<Input
+						aria-label={t("plugins.marketplace.searchPlaceholder")}
 						className="w-full pl-8.5"
 						placeholder={t("plugins.marketplace.searchPlaceholder")}
 						value={query}
@@ -496,7 +518,12 @@ function Store({ onSources }: { onSources: () => void }) {
 					<PackagePlusIcon size={14} />
 					{t("plugins.marketplace.installZip")}
 				</Button>
-				<IconButton title={t("plugins.marketplace.refresh")} onClick={load} disabled={!catalog}>
+				<IconButton
+					aria-label={t("plugins.marketplace.refresh")}
+					title={t("plugins.marketplace.refresh")}
+					onClick={load}
+					disabled={!catalog}
+				>
 					<RefreshCwIcon size={14} />
 				</IconButton>
 			</div>
@@ -556,9 +583,10 @@ function Store({ onSources }: { onSources: () => void }) {
 			)}
 
 			{/* Clean Plugin Detail Modal */}
-			<Dialog open={detail !== null} wide onBackdrop={() => setDetail(null)}>
+			<Dialog open={detail !== null} wide aria-labelledby={detailTitleId} onBackdrop={() => setDetail(null)}>
 				{detail && (
 					<PluginDetailBody
+						titleId={detailTitleId}
 						entry={detail.entry}
 						official={detail.official}
 						busy={updatingId === detail.entry.id}
@@ -630,7 +658,11 @@ function ExploreCard({
 
 	return (
 		<Card className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-white/[0.055]">
-			<button type="button" onClick={onOpen} className="flex min-w-0 cursor-pointer flex-col gap-2 text-left">
+			<button
+				type="button"
+				onClick={onOpen}
+				className="flex min-w-0 cursor-pointer flex-col gap-2 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-accent"
+			>
 				<div className="flex items-center gap-2.5">
 					{entry.icon ? (
 						<img src={entry.icon} alt="" width={24} height={24} className="flex-none rounded-md" />
@@ -648,7 +680,7 @@ function ExploreCard({
 				</div>
 				{entry.description && <Desc className="line-clamp-2 min-h-[2.6em]">{localize(entry.description)}</Desc>}
 			</button>
-			<div className="mt-auto flex items-center justify-between gap-2 pt-0.5">
+			<div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-0.5">
 				<span className="text-[11.5px] text-text-faint tabular-nums">
 					{t("plugins.version", { version: entry.version })}
 				</span>
@@ -659,6 +691,7 @@ function ExploreCard({
 }
 
 function PluginDetailBody({
+	titleId,
 	entry,
 	official,
 	busy,
@@ -666,6 +699,7 @@ function PluginDetailBody({
 	onConfigure,
 	onInstall,
 }: {
+	titleId: string;
 	entry: CatalogEntry;
 	official: boolean;
 	busy: boolean;
@@ -690,7 +724,9 @@ function PluginDetailBody({
 					)}
 					<div className="min-w-0">
 						<div className="flex items-center gap-2">
-							<h2 className="truncate text-[17px] font-bold">{localize(entry.name)}</h2>
+							<h2 id={titleId} className="truncate text-[17px] font-bold">
+								{localize(entry.name)}
+							</h2>
 							{official && <OfficialChip />}
 						</div>
 						<p className="text-[12px] text-text-faint">
@@ -700,7 +736,12 @@ function PluginDetailBody({
 						</p>
 					</div>
 				</div>
-				<IconButton size="sm" title={t("plugins.confirm.cancel")} onClick={onClose}>
+				<IconButton
+					size="sm"
+					aria-label={t("plugins.confirm.cancel")}
+					title={t("plugins.confirm.cancel")}
+					onClick={onClose}
+				>
 					<XIcon size={14} />
 				</IconButton>
 			</div>
@@ -722,17 +763,13 @@ function PluginDetailBody({
 
 			{entry.changelog && (
 				<div className="rounded-xl bg-white/4 px-3.5 py-2.5">
-					<div className="mb-1 text-[11px] font-bold tracking-[0.05em] text-text-faint uppercase">
-						{t("plugins.marketplace.changelog")}
-					</div>
+					<SectionLabel className="mb-1 block">{t("plugins.marketplace.changelog")}</SectionLabel>
 					<p className="text-[12.5px]/relaxed text-text-dim">{localize(entry.changelog)}</p>
 				</div>
 			)}
 
 			<div className="rounded-xl bg-white/4 px-3.5 py-2.5">
-				<div className="mb-1 text-[11px] font-bold tracking-[0.05em] text-text-faint uppercase">
-					{t("plugins.page.permissions")}
-				</div>
+				<SectionLabel className="mb-1 block">{t("plugins.page.permissions")}</SectionLabel>
 				{entry.permissions.length ? (
 					<PermissionList permissions={entry.permissions} highlight={entry.update ? entry.newPermissions : undefined} />
 				) : (
@@ -778,6 +815,7 @@ function PluginDetailBody({
 
 function Sources() {
 	const t = useT();
+	const confirmTitleId = useId();
 	const [sources, setSources] = useState<PluginSource[]>([]);
 	const [input, setInput] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -849,6 +887,7 @@ function Sources() {
 										<IconButton
 											size="sm"
 											tone="danger"
+											aria-label={t("plugins.sources.remove")}
 											title={t("plugins.sources.remove")}
 											onClick={() => remove(s.id)}
 										>
@@ -863,6 +902,7 @@ function Sources() {
 					)}
 					<div className="flex gap-2">
 						<Input
+							aria-label={t("plugins.sources.placeholder")}
 							className="flex-1"
 							placeholder={t("plugins.sources.placeholder")}
 							value={input}
@@ -876,8 +916,8 @@ function Sources() {
 					{error && <Desc tone="error">{error}</Desc>}
 				</Block>
 			</Card>
-			<Dialog open={confirming !== null} onBackdrop={() => setConfirming(null)}>
-				<h2 className="text-[17px] font-bold break-all">
+			<Dialog open={confirming !== null} aria-labelledby={confirmTitleId} onBackdrop={() => setConfirming(null)}>
+				<h2 id={confirmTitleId} className="text-[17px] font-bold break-all">
 					{t("plugins.sources.confirm.title", { source: confirming ?? "" })}
 				</h2>
 				<p className="flex items-start gap-2 rounded-lg bg-warn/8 px-3 py-2 text-[12.5px]/snug text-text-dim">

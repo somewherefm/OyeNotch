@@ -61,7 +61,11 @@ export function IdleClock({
 			<div className="flex h-full w-full items-center justify-between gap-2 px-3">
 				<div className="flex min-w-0 items-center gap-1.5">
 					{pet?.enabled && (
-						<span data-pet-slot="idle" className="pointer-events-none grid size-6 flex-none place-items-center">
+						<span
+							data-pet-slot="idle"
+							aria-hidden="true"
+							className="pointer-events-none grid size-6 flex-none place-items-center"
+						>
 							<DesktopPet pet={pet} size={contextPetSize} roamRangePx={0} />
 						</span>
 					)}
@@ -93,11 +97,15 @@ export function IdleClock({
 			<div className="flex h-full w-full items-center justify-between gap-2 px-3">
 				<div className="flex min-w-0 items-center gap-1.5">
 					{pet?.enabled && (
-						<span data-pet-slot="idle" className="pointer-events-none grid size-6 flex-none place-items-center">
+						<span
+							data-pet-slot="idle"
+							aria-hidden="true"
+							className="pointer-events-none grid size-6 flex-none place-items-center"
+						>
 							<DesktopPet pet={pet} size={contextPetSize} roamRangePx={0} />
 						</span>
 					)}
-					<Music2Icon size={12} className="flex-none text-[#ebbcba]" />
+					<Music2Icon size={12} className="flex-none text-rose" />
 					<span className="truncate text-[12px] font-semibold text-text">{media.title}</span>
 				</div>
 				<span

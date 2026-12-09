@@ -1,7 +1,7 @@
 import { XIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button, IconButton, LinkButton } from "../../../components/ui/button";
-import { Block, Desc, Divider, List, ListItem, Row, RowText } from "../../../components/ui/card";
+import { Block, Desc, List, ListItem, Row, RowText } from "../../../components/ui/card";
 import { Input, Select } from "../../../components/ui/form";
 import { command, providerAction, useProvider } from "../../../core/bridge";
 import { cn } from "../../../core/cn";
@@ -42,9 +42,7 @@ export function CalendarSettings() {
 	return (
 		<>
 			<Reminder />
-			<Divider className="mb-1" />
 			<GoogleAccount />
-			<Divider className="mb-1" />
 			<IcalLinks />
 			<Calendars />
 		</>
@@ -68,9 +66,15 @@ function Reminder() {
 	const free = LEAD_OPTIONS.filter((n) => !leads.includes(n));
 
 	return (
-		<Block className={cn(!remind && "*:opacity-45")}>
-			<Row label={t("calendar.remindMinutes.label")} desc={t("calendar.remindMinutes.desc")}>
+		<Block>
+			<Row
+				as="label"
+				label={t("calendar.remindMinutes.label")}
+				desc={t("calendar.remindMinutes.desc")}
+				disabled={!remind}
+			>
 				<Select
+					aria-label={t("calendar.remindMinutes.label")}
 					value=""
 					disabled={!remind || !free.length}
 					onChange={(e) => setSetting(remindMinutes, leadList([...leads, Number(e.target.value)]))}
@@ -85,7 +89,7 @@ function Reminder() {
 					))}
 				</Select>
 			</Row>
-			<ul className="flex list-none flex-wrap gap-1.5">
+			<ul className={cn("flex list-none flex-wrap gap-1.5", !remind && "opacity-45")}>
 				{leads.map((n) => (
 					<li
 						key={n}
@@ -100,6 +104,7 @@ function Reminder() {
 								size="sm"
 								tone="danger"
 								className="size-5"
+								aria-label={`${t("calendar.remindMinutes.remove")} ${label(n)}`}
 								title={t("calendar.remindMinutes.remove")}
 								disabled={!remind}
 								onClick={() =>
@@ -119,7 +124,13 @@ function Reminder() {
 				{ def: eventReminders, value: own },
 				{ def: remindSound, value: sound },
 			].map(({ def, value }) => (
-				<Row as="label" label={t(def.label)} desc={def.description && t(def.description)} key={def.key}>
+				<Row
+					as="label"
+					label={t(def.label)}
+					desc={def.description && t(def.description)}
+					disabled={!remind}
+					key={def.key}
+				>
 					<Toggle checked={value} disabled={!remind} onChange={(v) => setSetting(def, v)} />
 				</Row>
 			))}
@@ -198,16 +209,18 @@ function GoogleAccount() {
 							{t("calendar.google.clientOpen")}
 						</LinkButton>
 					</Desc>
-					<form className="flex gap-2" onSubmit={saveClient}>
+					<form className="flex flex-wrap gap-2" onSubmit={saveClient}>
 						<Input
-							className="flex-1"
+							aria-label={t("calendar.google.clientId")}
+							className="min-w-40 flex-1"
 							value={clientId}
 							placeholder={t("calendar.google.clientId")}
 							spellCheck={false}
 							onChange={(e) => setClientId(e.target.value)}
 						/>
 						<Input
-							className="flex-1"
+							aria-label={t("calendar.google.clientSecret")}
+							className="min-w-40 flex-1"
 							type="password"
 							value={clientSecret}
 							placeholder={t("calendar.google.clientSecret")}
@@ -260,6 +273,7 @@ function IcalLinks() {
 			<RowText label={t("calendar.ics.title")} desc={t("calendar.ics.desc")} />
 			<form className="flex gap-2" onSubmit={add}>
 				<Input
+					aria-label={t("calendar.ics.placeholder")}
 					className="flex-1"
 					type="password"
 					value={url}
@@ -272,7 +286,7 @@ function IcalLinks() {
 					}}
 				/>
 				<Button type="submit" variant="primary" disabled={busy || !url.trim()}>
-					{busy ? "…" : t("calendar.ics.add")}
+					{busy ? t("common.loading") : t("calendar.ics.add")}
 				</Button>
 			</form>
 			{error && <Desc tone="error">{error}</Desc>}
@@ -286,6 +300,7 @@ function IcalLinks() {
 							<IconButton
 								size="sm"
 								tone="danger"
+								aria-label={t("calendar.ics.remove")}
 								title={t("calendar.ics.remove")}
 								onClick={() => providerAction(CALENDAR_PROVIDER, "removeFeed", { id: f.id })}
 							>
@@ -306,36 +321,34 @@ function Calendars() {
 	if (!calendars.length) return null;
 
 	return (
-		<>
-			<Divider className="mb-1" />
-			<Block>
-				<RowText label={t("calendar.calendars.title")} desc={t("calendar.calendars.desc")} />
-				<List>
-					{calendars.map((c) => {
-						// From the setting, not `c.visible`: that one only catches up after
-						// the backend has fetched every calendar again.
-						const visible = visibility[c.key] ?? c.defaultVisible;
-						return (
-							<li key={c.key} className="flex min-h-8.5 items-center gap-2.5 rounded-[9px] bg-white/4 pr-1.5 pl-3">
-								<i className="size-2.5 flex-none rounded-[3px]" style={{ background: c.color }} />
-								<span className="min-w-0 flex-1 truncate text-[13px] font-[550]">{c.name}</span>
-								<span className={cn("text-[12px] whitespace-nowrap text-text-faint", c.error && "text-danger")}>
-									{c.error ? errorText(t, c.error) : c.source === "google" ? "Google" : "iCal"}
-								</span>
-								<Toggle
-									checked={visible}
-									onChange={(v) => {
-										const next = { ...visibility, [c.key]: v };
-										// Back to the calendar's own default: forget the override.
-										if (v === c.defaultVisible) delete next[c.key];
-										setSetting(calendarVisibility, next);
-									}}
-								/>
-							</li>
-						);
-					})}
-				</List>
-			</Block>
-		</>
+		<Block>
+			<RowText label={t("calendar.calendars.title")} desc={t("calendar.calendars.desc")} />
+			<List>
+				{calendars.map((c) => {
+					// From the setting, not `c.visible`: that one only catches up after
+					// the backend has fetched every calendar again.
+					const visible = visibility[c.key] ?? c.defaultVisible;
+					return (
+						<li key={c.key} className="flex min-h-8.5 items-center gap-2.5 rounded-[9px] bg-white/4 pr-1.5 pl-3">
+							<i className="size-2.5 flex-none rounded-[3px]" style={{ background: c.color }} />
+							<span className="min-w-0 flex-1 truncate text-[13px] font-[550]">{c.name}</span>
+							<span className={cn("text-[12px] whitespace-nowrap text-text-faint", c.error && "text-danger")}>
+								{c.error ? errorText(t, c.error) : c.source === "google" ? "Google" : "iCal"}
+							</span>
+							<Toggle
+								aria-label={c.name}
+								checked={visible}
+								onChange={(v) => {
+									const next = { ...visibility, [c.key]: v };
+									// Back to the calendar's own default: forget the override.
+									if (v === c.defaultVisible) delete next[c.key];
+									setSetting(calendarVisibility, next);
+								}}
+							/>
+						</li>
+					);
+				})}
+			</List>
+		</Block>
 	);
 }

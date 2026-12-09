@@ -1,4 +1,4 @@
-import { Block, Row } from "../../../../components/ui/card";
+import { Block, RowText } from "../../../../components/ui/card";
 import { Segmented } from "../../../../components/ui/form";
 import { useT } from "../../../../core/i18n";
 import { readSetting, setSetting, useSettings } from "../../../../core/settings";
@@ -23,12 +23,13 @@ export function AgentsSettings() {
 	return (
 		<>
 			<Block>
-				<Row
+				<RowText
 					label={t(providerSwitcherSettings.activeProvider.label)}
 					desc={t(providerSwitcherSettings.activeProvider.description)}
 				/>
 				<div>
 					<Segmented<ActiveAgentProvider>
+						aria-label={t(providerSwitcherSettings.activeProvider.label)}
 						options={[
 							{ value: "antigravity", label: "Antigravity" },
 							{ value: "claude", label: "Claude Code" },
@@ -41,9 +42,13 @@ export function AgentsSettings() {
 			</Block>
 
 			<Block>
-				<Row label={t(providerSwitcherSettings.surface.label)} desc={t(providerSwitcherSettings.surface.description)} />
+				<RowText
+					label={t(providerSwitcherSettings.surface.label)}
+					desc={t(providerSwitcherSettings.surface.description)}
+				/>
 				<div>
 					<Segmented<AgentSurface>
+						aria-label={t(providerSwitcherSettings.surface.label)}
 						options={[
 							{ value: "auto", label: t("agents.switcher.surface.auto") },
 							{ value: "cli", label: t("agents.switcher.surface.cli") },

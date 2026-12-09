@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const FALLBACK = "rgb(160, 164, 255)";
+const FALLBACK = "#c4a7e7";
 const cache = new Map<string, string>();
 
 /** Picks a vivid color from the album art to tint the visualizer and glow. */

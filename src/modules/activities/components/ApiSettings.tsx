@@ -9,7 +9,7 @@ export function ApiSettings() {
 	const t = useT();
 	const state = useProvider<ActivitiesState>(ACTIVITIES_PROVIDER);
 	const port = state?.apiPort;
-	const example = `curl -X POST http://127.0.0.1:${port ?? 5199}/notify -H "Content-Type: application/json" -d "{\\"title\\":\\"Deploy done\\",\\"icon\\":\\"check\\",\\"color\\":\\"#30D158\\"}"`;
+	const example = `curl -X POST http://127.0.0.1:${port ?? 5199}/notify -H "Content-Type: application/json" -d "{\\"title\\":\\"Deploy done\\",\\"icon\\":\\"check\\",\\"color\\":\\"#9ccfd8\\"}"`;
 	return (
 		<Block>
 			<Row label={t("activities.server.title")} desc={t("activities.server.desc")}>

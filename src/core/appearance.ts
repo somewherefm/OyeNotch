@@ -53,18 +53,18 @@ export const BORDER_PRESETS: BorderPreset[] = [
 	{ id: "mono", name: "appearance.preset.mono", colors: ["#FFFFFF", "#6E6E73"] },
 ];
 
-/** Colors offered for the custom two-color gradient. */
+/** Colors offered for the custom two-color gradient (Rosé Pine first, plus vivid accents). */
 export const PALETTE = [
-	"#FF453A",
-	"#FF9F0A",
-	"#FFD60A",
+	"#c4a7e7",
+	"#ebbcba",
+	"#9ccfd8",
+	"#f6c177",
+	"#eb6f92",
+	"#31748f",
 	"#30D158",
-	"#64D2FF",
 	"#0A84FF",
-	"#5E5CE6",
-	"#BF5AF2",
-	"#FF375F",
-	"#FFFFFF",
+	"#FF9F0A",
+	"#e0def4",
 ];
 
 export const THICKNESSES = [1, 2, 3] as const;

@@ -67,7 +67,7 @@ export const clipboardModule: IslandModule = {
 				width: 340,
 			},
 			expanded: <ClipboardPanel state={state} hero={hero} />,
-			expandedSize: { width: 580, height: 64 + (hero ? 124 : 0) + rows * ROW },
+			expandedSize: { width: 580, height: Math.max(152, 76 + (hero ? 132 : 0) + rows * ROW) },
 			activityKey:
 				peekOnScreenshot && latest?.screenshot && !latest.quiet ? `shot:${latest.id}:${latest.copiedAt}` : undefined,
 		};

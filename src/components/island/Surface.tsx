@@ -44,7 +44,7 @@ export function Surface({
 			initial={false}
 			animate={{
 				...cornerRadius(g, windows),
-				backgroundColor: openedGlass ? openedGlassTint(look.glass) : "#000000",
+				backgroundColor: openedGlass ? openedGlassTint(look.glass) : big ? "var(--base)" : "var(--island)",
 			}}
 			transition={transition}
 		>

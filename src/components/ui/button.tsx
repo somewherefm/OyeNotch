@@ -1,13 +1,15 @@
 import type { ComponentProps } from "react";
 import { tv, type VariantProps } from "tailwind-variants";
 
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
+
 /** Pill button of the settings window. */
 export const button = tv({
-	base: "inline-flex h-8 flex-none cursor-pointer items-center justify-center gap-1.75 rounded-2xl px-4 text-[13px] font-[650] whitespace-nowrap transition-[filter,opacity] duration-200 hover:brightness-115 disabled:pointer-events-none disabled:opacity-50",
+	base: `inline-flex h-8 flex-none cursor-pointer items-center justify-center gap-1.75 rounded-2xl px-4 text-[13px] font-[650] whitespace-nowrap transition-[filter,opacity] duration-200 hover:brightness-115 disabled:pointer-events-none disabled:opacity-50 ${focusRing}`,
 	variants: {
 		variant: {
-			primary: "bg-accent text-[#191724]",
-			danger: "bg-[rgba(235,111,146,0.15)] text-danger",
+			primary: "bg-accent text-base",
+			danger: "bg-danger/15 text-danger",
 			soft: "bg-white/8 text-text shadow-[inset_0_0_0_1px_var(--hairline)]",
 		},
 	},
@@ -21,7 +23,7 @@ export function Button({ variant, className, ...rest }: ComponentProps<"button">
 
 /** Small text action in a panel header ("Clear", "New"). */
 export const textButton = tv({
-	base: "flex-none rounded-[10px] px-2.5 py-0.5 text-[12px] text-text-dim hover:bg-white/10 hover:text-text",
+	base: `flex-none rounded-[10px] px-2.5 py-0.5 text-[12px] text-text-dim hover:bg-white/10 hover:text-text disabled:pointer-events-none disabled:opacity-50 ${focusRing}`,
 });
 
 export function TextButton({ className, ...rest }: ComponentProps<"button">) {
@@ -30,7 +32,7 @@ export function TextButton({ className, ...rest }: ComponentProps<"button">) {
 
 /** Round icon-only button. */
 export const iconButton = tv({
-	base: "grid flex-none place-items-center rounded-full transition-colors duration-200 disabled:cursor-default disabled:opacity-35",
+	base: `grid flex-none place-items-center rounded-full transition-colors duration-200 disabled:cursor-default disabled:opacity-35 ${focusRing}`,
 	variants: {
 		size: {
 			sm: "size-6",
@@ -38,9 +40,9 @@ export const iconButton = tv({
 		},
 		tone: {
 			dim: "text-text-dim enabled:hover:bg-white/10 enabled:hover:text-text",
-			faint: "text-text-faint enabled:hover:bg-white/8 enabled:hover:text-text",
+			faint: "text-text-dim enabled:hover:bg-white/8 enabled:hover:text-text",
 			/** Removes something: turns red on hover. */
-			danger: "text-text-faint enabled:hover:bg-[rgba(235,111,146,0.12)] enabled:hover:text-danger",
+			danger: "text-text-dim enabled:hover:bg-danger/12 enabled:hover:text-danger",
 		},
 	},
 	defaultVariants: { size: "md", tone: "dim" },
@@ -57,7 +59,7 @@ export function IconButton({
 
 /** A button that reads as a link, inline in a sentence. */
 export const linkButton = tv({
-	base: "font-semibold hover:underline",
+	base: `rounded-sm font-semibold hover:underline disabled:pointer-events-none disabled:opacity-50 ${focusRing}`,
 	variants: {
 		tone: {
 			accent: "text-accent",

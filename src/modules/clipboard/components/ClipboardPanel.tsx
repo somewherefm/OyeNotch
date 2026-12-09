@@ -78,6 +78,7 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 	const [pickedColor, setPickedColor] = useState<{ rgb: string; hex: string } | null>(null);
 	const [picking, setPicking] = useState(false);
 	const searchRef = useRef<HTMLInputElement>(null);
+	const searchFocusedRef = useRef(false);
 	const pickTimerRef = useRef<number | undefined>(undefined);
 
 	const filtered = useMemo(() => filterClips(items, filter, query), [items, filter, query]);
@@ -91,6 +92,7 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 
 	const openSearch = () => {
 		setSearching(true);
+		searchFocusedRef.current = true;
 		island.keepOpen(true, "clipboard-search");
 		command("focus_island");
 		window.setTimeout(() => searchRef.current?.focus(), 25);
@@ -100,6 +102,7 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 		searchRef.current?.blur();
 		setQuery("");
 		setSearching(false);
+		searchFocusedRef.current = false;
 		island.keepOpen(false, "clipboard-search");
 		command("restore_focus");
 	};
@@ -109,6 +112,10 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 			window.clearTimeout(pickTimerRef.current);
 			island.keepOpen(false, "clipboard-search");
 			island.keepOpen(false, "clipboard-dropper");
+			if (searchFocusedRef.current) {
+				searchFocusedRef.current = false;
+				command("restore_focus");
+			}
 		};
 	}, [island]);
 
@@ -164,7 +171,8 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 							onClick={() => void runEyeDropper()}
 							disabled={picking}
 							title={t("clipboard.dropper.tooltip")}
-							className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#c4a7e7]/16 px-2 text-[11px] font-semibold text-[#c4a7e7] transition-colors hover:bg-[#c4a7e7]/26 disabled:opacity-50"
+							aria-label={t("clipboard.dropper.tooltip")}
+							className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-accent/16 px-2 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/26 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
 						>
 							<PipetteIcon size={12} />
 							<span>{t("clipboard.dropper.label")}</span>
@@ -173,12 +181,15 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 
 					{searching ? (
 						<div className="relative flex min-w-0 flex-1 items-center">
-							<SearchIcon size={11} className="pointer-events-none absolute left-2 text-text-faint" />
+							<SearchIcon size={11} className="pointer-events-none absolute left-2 text-text-dim" />
 							<input
 								ref={searchRef}
 								type="text"
 								value={query}
 								onMouseDown={openSearch}
+								onFocus={() => {
+									searchFocusedRef.current = true;
+								}}
 								onChange={(e) => setQuery(e.target.value)}
 								onKeyDown={(e) => {
 									if (e.key === "Escape") {
@@ -187,12 +198,14 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 									}
 								}}
 								placeholder={t("clipboard.search.placeholder")}
-								className="h-6 w-full rounded-lg border border-white/12 bg-white/6 pr-6 pl-6 text-[11.5px] text-text outline-none select-text placeholder:text-text-faint focus:border-accent"
+								className="h-6 w-full rounded-lg bg-card/80 pr-6 pl-6 text-[11.5px] text-text shadow-[inset_0_0_0_1px_var(--hairline)] outline-none select-text placeholder:text-text-dim focus:shadow-[inset_0_0_0_1px_var(--accent)]"
 							/>
 							<button
 								type="button"
 								onClick={closeSearch}
-								className="absolute right-1.5 cursor-pointer text-text-faint hover:text-text"
+								title={t("common.clipboardCloseSearch")}
+								aria-label={t("common.clipboardCloseSearch")}
+								className="absolute right-1.5 cursor-pointer rounded text-text-dim hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 							>
 								<XIcon size={11} />
 							</button>
@@ -204,7 +217,8 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 									type="button"
 									onClick={openSearch}
 									title={t("clipboard.search.placeholder")}
-									className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-lg bg-white/6 text-text-dim transition-colors hover:bg-white/12 hover:text-text"
+									aria-label={t("clipboard.search.placeholder")}
+									className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-lg bg-card/80 text-text-dim shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-card hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
 								>
 									<SearchIcon size={11} />
 								</button>
@@ -217,8 +231,9 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 											key={p.id}
 											type="button"
 											onClick={() => setFilter(p.id)}
+											aria-pressed={filter === p.id}
 											className={cn(
-												"h-6 shrink-0 cursor-pointer rounded-lg px-2 text-[11px] font-semibold transition-colors",
+												"h-6 shrink-0 cursor-pointer rounded-lg px-2 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent",
 												filter === p.id ? "bg-white/14 text-text" : "text-text-dim hover:bg-white/8 hover:text-text",
 											)}
 										>
@@ -236,12 +251,12 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 
 			{/* Eyedropper live swatch confirmation banner */}
 			{pickedColor && (
-				<div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/7 px-2.5 py-1 text-[11.5px]">
+				<div className="flex items-center gap-2 rounded-lg bg-card/80 px-2.5 py-1 text-[11.5px] shadow-[inset_0_0_0_1px_var(--hairline)]">
 					<span
 						className="size-3.5 shrink-0 rounded-sm border border-white/25"
 						style={{ backgroundColor: pickedColor.hex }}
 					/>
-					<span className="truncate font-semibold text-[#30d158]">
+					<span className="truncate font-semibold text-ok">
 						✓ {t("clipboard.dropper.copied", { rgb: pickedColor.rgb })}
 					</span>
 				</div>
@@ -262,7 +277,7 @@ export function ClipboardPanel({ state, hero }: { state: ClipboardState | undefi
 						<Row key={item.id} item={item} />
 					))}
 					{!filtered.length && (
-						<li className="grid h-full place-items-center text-[12px] text-text-faint">
+						<li className="grid h-full place-items-center text-[12px] text-text-dim">
 							<div className="flex flex-col items-center gap-1.5">
 								<ClipboardIcon size={20} />
 								<span>{items.length ? t("clipboard.search.empty") : t("clipboard.empty")}</span>
@@ -327,7 +342,7 @@ function useDragOut(item: ClipItem) {
 	if (item.kind === "text") return {};
 	return {
 		onPointerDown: (e: PointerEvent) => {
-			if (e.button !== 0 || (e.target as Element).closest("button")) return;
+			if (e.button !== 0 || (e.target as Element).closest("[data-row-action]")) return;
 			press.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
 		},
 		onPointerMove: (e: PointerEvent) => {
@@ -345,7 +360,7 @@ function Visual({ item, smart, size }: { item: ClipItem; smart: SmartClip; size:
 	if (item.kind === "image" && item.thumb) {
 		return (
 			<img
-				className="flex-none rounded-[7px] bg-white/6 object-cover"
+				className="flex-none rounded-[7px] bg-card/80 object-cover shadow-[inset_0_0_0_1px_var(--hairline)]"
 				src={item.thumb}
 				alt=""
 				draggable={false}
@@ -362,19 +377,22 @@ function Visual({ item, smart, size }: { item: ClipItem; smart: SmartClip; size:
 		);
 	}
 	return (
-		<span className="grid flex-none place-items-center rounded-[9px] bg-white/7" style={{ width: size, height: size }}>
+		<span
+			className="grid flex-none place-items-center rounded-[9px] bg-card/80 shadow-[inset_0_0_0_1px_var(--hairline)]"
+			style={{ width: size, height: size }}
+		>
 			{item.kind === "files" ? (
-				<FolderIcon size={size * 0.42} color="#64D2FF" />
+				<FolderIcon size={size * 0.42} color="var(--color-ok)" />
 			) : smart.type === "url" ? (
-				<Link2Icon size={size * 0.44} color="#9ccfd8" />
+				<Link2Icon size={size * 0.44} color="var(--color-ok)" />
 			) : smart.type === "json" ? (
-				<BracesIcon size={size * 0.42} color="#c4a7e7" />
+				<BracesIcon size={size * 0.42} color="var(--accent)" />
 			) : smart.type === "email" ? (
-				<MailIcon size={size * 0.42} color="#ebbcba" />
+				<MailIcon size={size * 0.42} color="var(--rose)" />
 			) : smart.type === "path" ? (
-				<FolderIcon size={size * 0.42} color="#f6c177" />
+				<FolderIcon size={size * 0.42} color="var(--color-warn)" />
 			) : smart.type === "code" ? (
-				<Code2Icon size={size * 0.44} color="#c4a7e7" />
+				<Code2Icon size={size * 0.44} color="var(--accent)" />
 			) : (
 				<TextIcon size={size * 0.42} color={CLIPBOARD_YELLOW} />
 			)}
@@ -395,7 +413,7 @@ function Meta({ item, smart }: { item: ClipItem; smart: SmartClip }) {
 				: smart.type === "json"
 					? "JSON"
 					: smart.type === "code"
-						? "Code"
+						? t("common.clipboardCode")
 						: null;
 	const parts = [
 		smartTag,
@@ -414,37 +432,38 @@ function Row({ item }: { item: ClipItem }) {
 	const drag = useDragOut(item);
 
 	return (
-		<li
-			className="group relative flex h-12 cursor-pointer items-center gap-2.5 rounded-xl px-2 hover:bg-white/6"
-			title={t("clipboard.copy")}
-			data-no-drag
-			onClick={a.copy}
-			{...drag}
-		>
-			<Visual item={item} smart={smart} size={36} />
-			<div className="flex min-w-0 flex-1 flex-col gap-px">
-				<div className="flex items-center gap-1.5">
-					<span className={cn("truncate text-[13px] font-semibold", item.kind === "text" && "font-medium")}>
-						{clipTitle(t, item)}
-					</span>
-					{item.pinned && <PinIcon size={10} className="shrink-0 text-[#f6c177]" />}
+		<li className="group relative flex h-12 items-center gap-1 rounded-xl pr-2 hover:bg-white/6" data-no-drag {...drag}>
+			<button
+				type="button"
+				className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl pl-2 text-left focus-visible:outline-2 focus-visible:outline-accent"
+				title={t("clipboard.copy")}
+				onClick={a.copy}
+			>
+				<Visual item={item} smart={smart} size={36} />
+				<div className="flex min-w-0 flex-1 flex-col gap-px">
+					<div className="flex items-center gap-1.5">
+						<span className={cn("truncate text-[13px] font-semibold", item.kind === "text" && "font-medium")}>
+							{clipTitle(t, item)}
+						</span>
+						{item.pinned && <PinIcon size={10} className="shrink-0 text-warn" />}
+					</div>
+					{a.done ? (
+						<span className="truncate text-[11.5px] font-semibold text-ok">
+							✓{" "}
+							{t(
+								a.done === "copied"
+									? "clipboard.copiedAgain"
+									: a.done === "formatted"
+										? "clipboard.formattedJson"
+										: "clipboard.kept",
+							)}
+						</span>
+					) : (
+						<Meta item={item} smart={smart} />
+					)}
 				</div>
-				{a.done ? (
-					<span className="truncate text-[11.5px] font-semibold text-[#30d158]">
-						✓{" "}
-						{t(
-							a.done === "copied"
-								? "clipboard.copiedAgain"
-								: a.done === "formatted"
-									? "clipboard.formattedJson"
-									: "clipboard.kept",
-						)}
-					</span>
-				) : (
-					<Meta item={item} smart={smart} />
-				)}
-			</div>
-			<div className="hidden gap-1 group-hover:flex">
+			</button>
+			<div className="hidden shrink-0 gap-1 group-focus-within:flex group-hover:flex" data-row-action>
 				{a.copyAltColor && (
 					<RowAction
 						icon={<CopyIcon size={11} />}
@@ -467,14 +486,14 @@ function Row({ item }: { item: ClipItem }) {
 					/>
 				)}
 				<RowAction
-					icon={<PinIcon size={11} className={item.pinned ? "text-[#f6c177]" : undefined} />}
+					icon={<PinIcon size={11} className={item.pinned ? "text-warn" : undefined} />}
 					label={item.pinned ? t("clipboard.unpin") : t("clipboard.pin")}
 					onClick={() => void a.pin()}
 				/>
 				{item.kind !== "text" && (
 					<RowAction icon={<FolderIcon size={11} />} label={t("clipboard.keep")} onClick={a.keep} />
 				)}
-				<RowAction icon="×" label={t("clipboard.remove")} onClick={a.remove} />
+				<RowAction icon={<XIcon size={11} />} label={t("clipboard.remove")} onClick={a.remove} />
 			</div>
 		</li>
 	);
@@ -487,10 +506,14 @@ function Hero({ item }: { item: ClipItem }) {
 	const drag = useDragOut(item);
 
 	return (
-		<div className="flex h-29 flex-none cursor-grab gap-3.5 rounded-[14px] bg-card p-1.5" data-no-drag {...drag}>
+		<div
+			className="flex h-29 flex-none cursor-grab gap-3.5 rounded-[14px] bg-card/80 p-1.5 shadow-[inset_0_0_0_1px_var(--hairline)]"
+			data-no-drag
+			{...drag}
+		>
 			{item.thumb && (
 				<img
-					className="h-26 max-w-47.5 flex-none rounded-[9px] bg-white/4 object-contain"
+					className="h-26 max-w-47.5 flex-none rounded-[9px] bg-card/80 object-contain shadow-[inset_0_0_0_1px_var(--hairline)]"
 					src={item.thumb}
 					alt=""
 					draggable={false}
@@ -499,16 +522,16 @@ function Hero({ item }: { item: ClipItem }) {
 			<div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
 				<span className="truncate text-[13px] font-semibold">{clipTitle(t, item)}</span>
 				{a.done ? (
-					<span className="truncate text-[11.5px] font-semibold text-[#30d158]">
+					<span className="truncate text-[11.5px] font-semibold text-ok">
 						✓ {t(a.done === "copied" ? "clipboard.copiedAgain" : "clipboard.kept")}
 					</span>
 				) : (
 					<Meta item={item} smart={smart} />
 				)}
-				<div className="mt-2 flex flex-wrap gap-1.5">
+				<div className="mt-2 flex flex-wrap gap-1.5" data-row-action>
 					<button
 						type="button"
-						className="inline-flex items-center gap-1.25 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold hover:bg-white/18"
+						className="inline-flex items-center gap-1.25 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold hover:bg-white/18 focus-visible:outline-2 focus-visible:outline-accent"
 						title={t("clipboard.copy")}
 						onClick={a.copy}
 					>
@@ -516,7 +539,7 @@ function Hero({ item }: { item: ClipItem }) {
 					</button>
 					<button
 						type="button"
-						className="inline-flex items-center gap-1.25 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold hover:bg-white/18"
+						className="inline-flex items-center gap-1.25 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold hover:bg-white/18 focus-visible:outline-2 focus-visible:outline-accent"
 						title={t("clipboard.keep")}
 						onClick={a.keep}
 					>
@@ -524,7 +547,7 @@ function Hero({ item }: { item: ClipItem }) {
 					</button>
 					<button
 						type="button"
-						className="inline-flex items-center gap-1.25 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold hover:bg-white/18"
+						className="inline-flex items-center gap-1.25 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold hover:bg-white/18 focus-visible:outline-2 focus-visible:outline-accent"
 						title={t("clipboard.open")}
 						onClick={a.open}
 					>
@@ -540,8 +563,10 @@ function RowAction({ icon, label, onClick }: { icon: ReactNode; label: string; o
 	return (
 		<button
 			type="button"
-			className="grid size-6 place-items-center rounded-full bg-[#3a3a3c] text-[14px] leading-none hover:bg-[#4a4a4e]"
+			data-row-action
+			className="grid size-6 place-items-center rounded-full bg-overlay text-[14px] leading-none hover:bg-[#403d52] focus-visible:outline-2 focus-visible:outline-accent"
 			title={label}
+			aria-label={label}
 			onClick={(e) => {
 				e.stopPropagation();
 				onClick();

@@ -61,4 +61,4 @@ export interface CalendarState {
 }
 
 export const CALENDAR_PROVIDER = "calendar";
-export const CLOCK_RED = "#FF453A";
+export const CLOCK_RED = "#eb6f92";

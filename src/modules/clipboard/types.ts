@@ -29,7 +29,7 @@ export interface ClipboardState {
 }
 
 export const CLIPBOARD_PROVIDER = "clipboard";
-export const CLIPBOARD_YELLOW = "#FFD60A";
+export const CLIPBOARD_YELLOW = "#f6c177";
 
 export const clipAction = <T = unknown>(
 	action: "copy" | "pin" | "remove" | "drag" | "open" | "keep" | "text",
