@@ -98,6 +98,23 @@ export function sizeMetrics(size: IslandSize | undefined, windows: boolean) {
 /** Original thin notch idle sliver, used when a maximized window is open on the monitor. */
 const DYNAMIC_MINIMIZED_IDLE: Geo = { width: 150, height: 8, radius: 8, ear: 6 };
 
+/**
+ * Whether the dynamic notch should stay collapsed to the `150×8` sliver over a
+ * maximized window. Persistent compact pills (music, ai-agents) stay tucked away,
+ * while transient volume/brightness level HUDs (`activities` with `compact.background`)
+ * pop out briefly so scrolling the sliver gives live visual feedback.
+ */
+export function isMinimizedSliver(
+	windows: boolean,
+	maximized: boolean,
+	keepPillWhenMaximized: boolean,
+	primary: ModuleEntry | undefined,
+): boolean {
+	if (windows || !maximized || keepPillWhenMaximized) return false;
+	const isLevelHud = primary?.module.id === "activities" && !!primary.view.compact?.background;
+	return !isLevelHud;
+}
+
 const DYNAMIC_BASE = {
 	expanded: { width: 560, height: 190, radius: 32, ear: 14 },
 	tabBar: 46,

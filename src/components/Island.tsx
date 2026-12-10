@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { type CSSProperties, useCallback, useEffect, useMemo, useState } from "react";
 import { openedGlassTint, useAppearance, useSyncTheme } from "../core/appearance";
-import { providerAction, useTauriEvent } from "../core/bridge";
+import { command, isTauri, providerAction, useTauriEvent } from "../core/bridge";
 import { cn } from "../core/cn";
 import { gestureSettings } from "../core/gestures";
 import { useSyncLocale, useT } from "../core/i18n";
@@ -20,7 +20,15 @@ import { PetBubble } from "./DesktopPet";
 import { AmbientBubbles, SecondaryBubble } from "./island/Bubbles";
 import { islandContent } from "./island/content";
 import { GlassProbes } from "./island/GlassProbes";
-import { ambientWidth, BUBBLE, BUBBLE_GAP, geometry, sizeMetrics, variantOf } from "./island/geometry";
+import {
+	ambientWidth,
+	BUBBLE,
+	BUBBLE_GAP,
+	geometry,
+	isMinimizedSliver,
+	sizeMetrics,
+	variantOf,
+} from "./island/geometry";
 import { launcherSize } from "./island/Launcher";
 import { QuickMenu } from "./island/QuickMenu";
 import { Rim } from "./island/Rim";
@@ -36,19 +44,24 @@ export function Island() {
 	const look = useAppearance();
 	const windows = look.style === "windows";
 	const v = variantOf(look);
+	const big = mode === "expanded" || mode === "peek";
 	useHitRects();
-	const glassEnabled = useGlass(look.glass);
+	const glassEnabled = useGlass(look.glass, big);
 	useSyncLocale();
 	useIslandFileDrop(ctl);
+
+	// Hint WebView2 to trim idle memory once the island rests collapsed.
+	useEffect(() => {
+		if (isTauri) void command("set_island_idle", { idle: !big });
+	}, [big]);
 
 	const bigSize = ctl.launcher
 		? launcherSize(ctl.launcherEntries.length)
 		: mode === "peek"
 			? (focused?.view.peekSize ?? focused?.view.expandedSize)
 			: focused?.view.expandedSize;
-	const minimized = !windows && ctl.maximized && !ctl.foreground.keepPillWhenMaximized;
+	const minimized = isMinimizedSliver(windows, ctl.maximized, ctl.foreground.keepPillWhenMaximized, primary);
 	const g = geometry(v, look, mode, bigSize, primary, minimized);
-	const big = mode === "expanded" || mode === "peek";
 	const hidden = mode === "hidden";
 	const swallowed = mode === "swallowed";
 	const resting = mode === "compact" || mode === "idle";

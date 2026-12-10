@@ -107,6 +107,7 @@ pub fn run() {
             glass::set_glass_shapes,
             glass::set_glass_level,
             glass::glass_supported,
+            memory::set_island_idle,
             window::set_dragging,
             window::is_fullscreen_active,
             window::is_maximized_active,

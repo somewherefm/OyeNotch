@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Appearance } from "../../core/appearance";
-import { geometry, MAX_HEIGHT, sizeMetrics, variantOf } from "./geometry";
+import { geometry, isMinimizedSliver, MAX_HEIGHT, sizeMetrics, variantOf } from "./geometry";
 
 const look = { style: "dynamic", size: "medium" } as Appearance;
 const v = variantOf(look);
@@ -103,5 +103,16 @@ describe("geometry", () => {
 			radius: 8,
 			ear: 6,
 		});
+	});
+
+	test("lets transient volume/brightness level HUD pop out over maximized windows", () => {
+		const music = { module: { id: "music" }, view: { compact: { left: null, right: null } } } as never;
+		const levelHud = {
+			module: { id: "activities" },
+			view: { compact: { background: true, left: null, right: null } },
+		} as never;
+		expect(isMinimizedSliver(false, true, false, music)).toBe(true);
+		expect(isMinimizedSliver(false, true, false, levelHud)).toBe(false);
+		expect(isMinimizedSliver(true, true, false, music)).toBe(false);
 	});
 });

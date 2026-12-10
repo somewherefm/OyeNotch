@@ -134,25 +134,46 @@ export function useIslandController(modules: IslandModule[]) {
 	const scrollVolumeEnabled = readSetting(settings, gestureSettings.scrollVolume);
 	const scrollVolumeStep = readSetting(settings, gestureSettings.scrollVolumeStep);
 	const lastVolWheel = useRef(0);
+	const handleCollapsedVolumeWheel = useCallback(
+		(deltaY: number, preventDefault: () => void) => {
+			if ((mode !== "idle" && mode !== "compact") || !scrollVolumeEnabled) return;
+			const delta = computeVolumeWheelDelta(deltaY, scrollVolumeStep);
+			if (delta === 0) return;
+			preventDefault();
+			// Suppress hover-open FIRST with a sliding window so scrolling never fires the 110ms timer.
+			hover.suppressHoverOpen(SCROLL_SUPPRESS_MS);
+			const now = performance.now();
+			if (now - lastVolWheel.current < 45) return;
+			lastVolWheel.current = now;
+			void providerAction("music", "volume_step", { delta });
+		},
+		[mode, scrollVolumeEnabled, scrollVolumeStep, hover.suppressHoverOpen],
+	);
+
+	// In Tauri, the transparent overlay only receives wheel events while the cursor
+	// is inside a `[data-hit]` rect (which includes the `PAD` halo around the 8px
+	// maximized sliver). Listening on `window` ensures scrolling anywhere in that
+	// hit zone adjusts volume instead of missing the 8px DOM element.
+	useEffect(() => {
+		if (!isTauri || (mode !== "idle" && mode !== "compact") || !scrollVolumeEnabled) return;
+		const onWindowWheel = (e: globalThis.WheelEvent) => {
+			handleCollapsedVolumeWheel(e.deltaY, () => e.preventDefault());
+		};
+		window.addEventListener("wheel", onWindowWheel, { passive: false });
+		return () => window.removeEventListener("wheel", onWindowWheel);
+	}, [mode, scrollVolumeEnabled, handleCollapsedVolumeWheel]);
+
 	const onWheel = useCallback(
 		(e: WheelEvent) => {
 			if (mode === "expanded") {
 				onTabWheel(e);
 				return;
 			}
-			if ((mode === "idle" || mode === "compact") && scrollVolumeEnabled) {
-				const delta = computeVolumeWheelDelta(e.deltaY, scrollVolumeStep);
-				if (delta === 0) return;
-				e.preventDefault();
-				// Suppress hover-open FIRST with a sliding window so scrolling never fires the 110ms timer.
-				hover.suppressHoverOpen(SCROLL_SUPPRESS_MS);
-				const now = performance.now();
-				if (now - lastVolWheel.current < 45) return;
-				lastVolWheel.current = now;
-				void providerAction("music", "volume_step", { delta });
+			if (!isTauri) {
+				handleCollapsedVolumeWheel(e.deltaY, () => e.preventDefault());
 			}
 		},
-		[mode, onTabWheel, scrollVolumeEnabled, scrollVolumeStep, hover.suppressHoverOpen],
+		[mode, onTabWheel, handleCollapsedVolumeWheel],
 	);
 
 	return {

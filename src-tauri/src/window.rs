@@ -231,8 +231,9 @@ pub fn set_hit_rects(state: tauri::State<HitState>, rects: Vec<HitRect>) {
 pub struct DragState(pub AtomicBool);
 
 #[tauri::command]
-pub fn set_dragging(state: tauri::State<DragState>, dragging: bool) {
+pub fn set_dragging(app: AppHandle, state: tauri::State<DragState>, dragging: bool) {
     state.0.store(dragging, Ordering::Relaxed);
+    crate::memory::sync_island(&app);
 }
 
 /// Cursor over the island (as last reported by the hit-test thread).
@@ -356,6 +357,7 @@ pub fn spawn_hit_test(app: AppHandle) {
             if inside != hovering {
                 hovering = inside;
                 HOVERING.store(inside, Ordering::Relaxed);
+                crate::memory::sync_island(&app);
                 let _ = app.emit(HOVER_EVENT, inside);
             }
         }

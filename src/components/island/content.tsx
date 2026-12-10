@@ -4,7 +4,7 @@ import { cn } from "../../core/cn";
 import type { PetLiveState } from "../../core/petState";
 import { type IslandController, LAUNCHER } from "../../core/useIslandController";
 import { IdleClock } from "../IdleClock";
-import { sizeMetrics, type Variant } from "./geometry";
+import { isMinimizedSliver, sizeMetrics, type Variant } from "./geometry";
 import { Launcher } from "./Launcher";
 import { Tabs } from "./Tabs";
 
@@ -20,7 +20,7 @@ export function islandContent(
 ): { key: string; node: ReactNode } {
 	const { mode, primary, focused } = ctl;
 	const windows = look.style === "windows";
-	const minimized = !windows && ctl.maximized && !ctl.foreground.keepPillWhenMaximized;
+	const minimized = isMinimizedSliver(windows, ctl.maximized, ctl.foreground.keepPillWhenMaximized, primary);
 
 	if (mode === "compact" && primary?.view.compact) {
 		if (minimized) return { key: "idle:min", node: null };

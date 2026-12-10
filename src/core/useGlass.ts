@@ -73,7 +73,7 @@ export function useGlassSupported() {
  * in the solid `#000` idle state), an empty shape list hides the native glass
  * window completely. Returns whether glass is active on this system.
  */
-export function useGlass(level: GlassLevel): boolean {
+export function useGlass(level: GlassLevel, active = true): boolean {
 	// Without the glass (Windows 10) the island stays solid, whatever is saved.
 	const enabled = useGlassSupported() && level !== "off";
 
@@ -84,6 +84,12 @@ export function useGlass(level: GlassLevel): boolean {
 
 	useEffect(() => {
 		if (!isTauri) return;
+		if (!enabled || !active) {
+			// Idle/collapsed states carry no `[data-glass]` elements: hide the native
+			// glass window once and stay completely off `requestAnimationFrame`.
+			command("set_glass_shapes", { shapes: [] });
+			return;
+		}
 
 		let raf = 0;
 		let last = "";
@@ -101,26 +107,24 @@ export function useGlass(level: GlassLevel): boolean {
 			command("set_glass_shapes", { shapes });
 		};
 
-		if (enabled) {
-			const tick = () => {
-				raf = requestAnimationFrame(tick);
-				// At rest, every other frame is enough: a spring that starts is caught a frame late at most.
-				if (still > IDLE_AFTER && frame++ % 2) return;
-				const shapes: GlassShape[] = [];
-				for (const el of document.querySelectorAll<HTMLElement>("[data-glass]")) {
-					if (el.closest("[data-glass-off]")) continue;
-					const shape = measure(el);
-					if (shape) shapes.push(shape);
-				}
-				send(shapes);
-			};
+		const tick = () => {
 			raf = requestAnimationFrame(tick);
-		}
+			// At rest, every other frame is enough: a spring that starts is caught a frame late at most.
+			if (still > IDLE_AFTER && frame++ % 2) return;
+			const shapes: GlassShape[] = [];
+			for (const el of document.querySelectorAll<HTMLElement>("[data-glass]")) {
+				if (el.closest("[data-glass-off]")) continue;
+				const shape = measure(el);
+				if (shape) shapes.push(shape);
+			}
+			send(shapes);
+		};
+		raf = requestAnimationFrame(tick);
 		return () => {
 			cancelAnimationFrame(raf);
-			if (enabled) command("set_glass_shapes", { shapes: [] });
+			command("set_glass_shapes", { shapes: [] });
 		};
-	}, [enabled]);
+	}, [enabled, active]);
 
 	return enabled;
 }
