@@ -17,6 +17,7 @@ import { useSyncExternalStore } from "react";
 import { command, getProvider, onEvent, subscribeProviders } from "../bridge";
 import { languageSetting, matchLocale, resolveLocale } from "../i18n";
 import { getSettings, readSetting, setSetting, subscribeSettings, type Values } from "../settings";
+import { sanitizeAgentsProviderState } from "./sanitize";
 import { pluginModuleId, pluginSettingKey } from "./store";
 import type { PluginInfo, PluginSettingDef, PluginView, Segment } from "./types";
 
@@ -30,8 +31,8 @@ interface Frame {
 	plugin: PluginInfo;
 	context: FrameContext;
 	module: string | null;
-	/** Providers this frame subscribed to, with what it was last sent. */
-	providers: Map<string, unknown>;
+	/** Providers this frame subscribed to, with what it was last sent (or JSON fingerprint). */
+	providers: Map<string, string>;
 	ready: boolean;
 }
 
@@ -437,12 +438,30 @@ function onSettings() {
 	}
 }
 
+function activeAgentId(): "antigravity" | "claude" | "codex" {
+	const raw = getSettings()["agents.activeProvider"];
+	return raw === "claude" || raw === "codex" ? raw : "antigravity";
+}
+
+function readPluginProvider(id: string): unknown {
+	if (id === "agents") {
+		const active = activeAgentId();
+		return sanitizeAgentsProviderState(active, getProvider<Record<string, unknown>>(active));
+	}
+	return getProvider(id);
+}
+
+function providerFingerprint(value: unknown): string {
+	return JSON.stringify(value) ?? "";
+}
+
 function onProviders() {
 	for (const frame of frames.values()) {
 		for (const [id, last] of frame.providers) {
-			const value = getProvider(id);
-			if (value === last) continue;
-			frame.providers.set(id, value);
+			const value = readPluginProvider(id);
+			const next = providerFingerprint(value);
+			if (next === last) continue;
+			frame.providers.set(id, next);
 			event(frame, `provider:${id}`, value);
 		}
 	}
@@ -538,12 +557,12 @@ async function handle(frame: Frame, method: string, p: Params): Promise<unknown>
 			});
 		case "providers.get":
 			need(frame, `provider:${String(p.id)}`);
-			return getProvider(String(p.id));
+			return readPluginProvider(String(p.id));
 		case "providers.subscribe": {
 			const id = String(p.id);
 			need(frame, `provider:${id}`);
-			const value = getProvider(id);
-			frame.providers.set(id, value);
+			const value = readPluginProvider(id);
+			frame.providers.set(id, providerFingerprint(value));
 			event(frame, `provider:${id}`, value);
 			return;
 		}

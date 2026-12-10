@@ -1314,50 +1314,6 @@
       },
     },
   },
-  weather: {
-    title: "Clima",
-    cancel: "Cancelar",
-    refresh: "Atualizar previsão",
-    loading: "Buscando clima…",
-    now: "Agora",
-    today: "Hoje",
-    feelsLike: "Sensação de {temp}",
-    pickCity: {
-      title: "Escolha uma cidade",
-      desc: "Previsão Open-Meteo sem chave — busca manual, sem GPS nem rastreamento por IP.",
-    },
-    search: {
-      placeholder: "Buscar cidade (ex.: São Paulo, Tóquio)…",
-      go: "Buscar",
-      empty: "Nenhuma cidade encontrada.",
-    },
-    cond: {
-      clear: "Céu limpo",
-      clearNight: "Noite limpa",
-      partlyCloudy: "Parcialmente nublado",
-      cloudy: "Nublado",
-      fog: "Neblina",
-      drizzle: "Garoa leve",
-      rain: "Chuva",
-      snow: "Neve",
-      storm: "Tempestade",
-    },
-    settings: {
-      location: {
-        label: "Local do clima",
-        desc: "Cidade usada para previsões Open-Meteo (atualizada a cada 20 minutos e salva em cache local).",
-      },
-      unit: {
-        label: "Unidade de temperatura",
-        desc: "Exibir temperaturas em Celsius (°C, km/h) ou Fahrenheit (°F, mph).",
-      },
-      animations: {
-        label: "Animações climáticas",
-        desc: "Exibir chuva, neve, brilho solar, nuvens, raios ou estrelas Rosé Pine no painel de Clima.",
-      },
-      privacyNote: "Privacidade primeiro: sua cidade é escolhida manualmente e nunca usa GPS ou geolocalização automática por IP.",
-    },
-  },
   notes: {
     title: "Notas",
     count: "{count} notas",

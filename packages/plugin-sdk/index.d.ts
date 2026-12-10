@@ -189,7 +189,7 @@ export interface IslandSDK {
 		control(action: MediaAction, options?: { app?: string }): Promise<boolean>;
 	};
 
-	/** Built-in providers' state. Needs `provider:<id>` (`music`, `monitor`). */
+	/** Built-in providers' state. Needs `provider:<id>` (`music`, `monitor`, `agents`). */
 	readonly providers: {
 		get<T = unknown>(id: string): Promise<T | undefined>;
 		subscribe<T = unknown>(id: string, callback: (value: T | undefined) => void): Unsubscribe;

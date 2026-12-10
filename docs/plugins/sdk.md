@@ -195,7 +195,7 @@ Actions: `play`, `pause`, `toggle`, `next`, `previous`. With `app`, the command 
 
 ## Built-in providers: `provider:<id>`
 
-Read what some built-in modules see: `music` (the current media session) and `monitor` (CPU, memory, GPU).
+Read what some built-in modules see: `music` (the current media session), `monitor` (CPU, memory, GPU), and `agents` (a sanitized summary of the active AI agent's limits, tokens today, and session context usage without raw prompts or file paths).
 
 ```js
 const music = await island.providers.get("music");

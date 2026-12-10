@@ -13,7 +13,6 @@ import { notificationsModule } from "./notifications";
 import { phoneBridgeModule } from "./phone-bridge";
 import { shelfModule } from "./shelf";
 import { wallpaperModule } from "./wallpaper";
-import { weatherModule } from "./weather";
 
 /**
  * Every module the island knows about, in tab order.
@@ -33,7 +32,6 @@ export const modules: IslandModule[] = [
 	devCockpitModule,
 	phoneBridgeModule,
 	wallpaperModule,
-	weatherModule,
 	notesModule,
 	notificationsModule,
 	findModule,

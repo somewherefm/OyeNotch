@@ -44,7 +44,10 @@ export function permissionLabel(permission: string, t: Translate): string {
 	}
 	if (permission.startsWith("network:")) return t("plugins.permission.network", { host: permission.slice(8) });
 	if (permission.startsWith("fs:read:")) return t("plugins.permission.fsRead", { path: permission.slice(8) });
-	if (permission.startsWith("provider:")) return t("plugins.permission.provider", { provider: permission.slice(9) });
+	if (permission.startsWith("provider:")) {
+		const id = permission.slice(9);
+		return t("plugins.permission.provider", { provider: id === "agents" ? "AI Agents" : id });
+	}
 	return permission;
 }
 

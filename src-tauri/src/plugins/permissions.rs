@@ -6,9 +6,11 @@ use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
 
-/// Built-in providers whose state a plugin may read (`provider:<id>`). Others
-/// (clipboard, notifications, Claude…) carry private data and stay off limits.
-pub const READABLE_PROVIDERS: &[&str] = &["music", "monitor"];
+/// Built-in providers whose state a plugin may read (`provider:<id>`).
+/// `agents` exposes a sanitized summary of the active AI agent (without raw
+/// prompts or filesystem paths); raw transcript/clipboard/notification streams
+/// stay off limits.
+pub const READABLE_PROVIDERS: &[&str] = &["music", "monitor", "agents"];
 
 /// Folders a `fs:read:` pattern or a `launch:` exe can start from.
 pub const PATH_VARS: &[&str] = &[
@@ -216,6 +218,10 @@ mod tests {
         assert_eq!(
             Permission::parse("provider:music"),
             Ok(Permission::Provider("music".into()))
+        );
+        assert_eq!(
+            Permission::parse("provider:agents"),
+            Ok(Permission::Provider("agents".into()))
         );
         assert_eq!(
             Permission::parse("launch:spotify:"),

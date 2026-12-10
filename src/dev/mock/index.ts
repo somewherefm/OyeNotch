@@ -20,7 +20,6 @@ import { pluginsMock } from "./plugins";
 import { shelf } from "./shelf";
 import { system } from "./system";
 import { wallpaper } from "./wallpaper";
-import { weather } from "./weather";
 
 /** In DevTools order. */
 export const mocks: Mock[] = [
@@ -30,7 +29,6 @@ export const mocks: Mock[] = [
 	devCockpit,
 	phoneBridge,
 	wallpaper,
-	weather,
 	activities,
 	notifications,
 	clipboard,

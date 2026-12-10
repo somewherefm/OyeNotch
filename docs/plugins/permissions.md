@@ -15,7 +15,7 @@ The marketplace shows them in plain words before installing ("Connect to api.git
 | `clipboard:write` | Put text on the clipboard |
 | `open-url` | Open `https://` links in the default browser |
 | `fs:read:<pattern>` | Read text files matching the pattern |
-| `provider:<id>` | Read the state of a built-in module: `music`, `monitor` |
+| `provider:<id>` | Read the state of a built-in module: `music`, `monitor`, `agents` |
 | `launch:<target>` | Start an exe, or the app that opens a URI scheme (SDK 1.1) |
 | `media:control` | Play, pause and skip in media sessions (SDK 1.1) |
 

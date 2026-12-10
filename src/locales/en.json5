@@ -1405,50 +1405,6 @@
       },
     },
   },
-  weather: {
-    title: "Weather",
-    cancel: "Cancel",
-    refresh: "Refresh forecast",
-    loading: "Fetching weather…",
-    now: "Now",
-    today: "Today",
-    feelsLike: "Feels like {temp}",
-    pickCity: {
-      title: "Choose a city",
-      desc: "Keyless Open-Meteo forecast — searched manually, no GPS or IP tracking.",
-    },
-    search: {
-      placeholder: "Search city (e.g. Kuala Lumpur, Tokyo)…",
-      go: "Search",
-      empty: "No matching cities found.",
-    },
-    cond: {
-      clear: "Clear sky",
-      clearNight: "Clear night",
-      partlyCloudy: "Partly cloudy",
-      cloudy: "Overcast",
-      fog: "Foggy",
-      drizzle: "Light drizzle",
-      rain: "Rain",
-      snow: "Snow",
-      storm: "Thunderstorm",
-    },
-    settings: {
-      location: {
-        label: "Weather location",
-        desc: "City used for Open-Meteo forecasts (polled every 20 minutes and cached locally).",
-      },
-      unit: {
-        label: "Temperature unit",
-        desc: "Display temperatures in Celsius (°C, km/h) or Fahrenheit (°F, mph).",
-      },
-      animations: {
-        label: "Ambient weather animations",
-        desc: "Show live Rosé Pine rain, snow, sun glow, clouds, lightning, or night stars inside the Weather panel.",
-      },
-      privacyNote: "Privacy-first: your city is chosen manually and never uses GPS or automatic IP geolocation.",
-    },
-  },
   notes: {
     title: "Notes",
     count: "{count} notes",
