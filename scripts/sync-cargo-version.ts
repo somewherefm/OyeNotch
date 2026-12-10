@@ -6,7 +6,7 @@
 // resolve git/cargo on Windows, while a spawned child still can.
 import pkg from "../package.json";
 
-const crate = "dynamic-island";
+const crate = "oyenotch";
 
 async function setVersion(path: string, pattern: RegExp) {
 	const text = await Bun.file(path).text();
