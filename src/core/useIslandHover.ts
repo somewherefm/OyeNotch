@@ -123,7 +123,8 @@ export function useIslandHover({ expandOnHover, collapseOnLeave, onOpen, onClose
 
 	/** A click landed outside the island (another app, the desktop…). */
 	const onPressOutside = useCallback(() => {
-		if (latest.current.collapseOnLeave || locked.current || holds.current.size > 0) return;
+		if (locked.current || holds.current.size > 0) return;
+		if (latest.current.collapseOnLeave && pointerInside.current) return;
 		transition(false, true);
 	}, [transition]);
 
