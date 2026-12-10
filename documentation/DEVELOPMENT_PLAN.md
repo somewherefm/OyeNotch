@@ -314,6 +314,7 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 - [ ] Verify multi-monitor placement, DPI scaling, maximized/fullscreen behavior, click-through hit rects, drag-and-drop, and frosted glass across all modules.
 - [ ] Confirm all CI checks pass (`bun run lint`, `bun run build`, `bun test src`, `cargo clippy -- -D warnings`, `cargo test --lib`).
 - [ ] Build local installer (`bun run app:build:local`) when ready for daily use.
+- [ ] **Reminder — Post-Build Performance & RAM Test:** Immediately after compiling the new release build (`bun run app:build:local` / `tauri build`), benchmark idle vs expanded RAM (`WorkingSet` / `PrivateWorkingSet` / GPU Commit across `oyenotch.exe` + its `msedgewebview2.exe` tree), CPU%, and startup time against the `bun run app:dev` baseline (`595 MB WS` / `203.7 MB Private WS` / `304.2 MB GPU Commit`).
 
 ---
 
@@ -330,6 +331,8 @@ This document tracks the roadmap for transforming upstream **MyIsland** (`HeyyCz
 
 Tiers: **`[Core]`** = needs native Win32/OS APIs, overlays, or deep host hooks · **`[Free Official Plugin]`** = sandboxed SDK plugin in `somewherefm/oyenotch-plugins` · **`[Future Pro Pack]`** = heavy/high-craft pack (all free for now).
 
+- **`[Core]` Post-Build Performance & RAM Benchmark (Run After Compiling Next Build):** Measure the compiled release executable (`oyenotch.exe` + its `com.oyenotch.app\EBWebView` `msedgewebview2.exe` tree) at idle, expanded, and under frosted glass (`25%/50%/75%`) — comparing Working Set, Private Working Set, GPU Commit, CPU%, and cold-start timing against the debug/Vite-dev baseline (`595 MB WS` / `203.7 MB Private WS`), and evaluate low-memory idle triggers (`memory.rs`), idle `requestAnimationFrame` pausing (`useGlass.ts` / `useHitRects.ts`), and window surface sizing if still heavy.
+
 - **`[Core]` Privacy Watcher Color Dots (Camera & Mic):** Read-only Windows `CapabilityAccessManager\ConsentStore\{microphone,webcam}` watcher (`LastUsedTimeStop == 0`) displaying live color-coded privacy dots directly on the notch (green dot when camera is active, amber/orange dot when microphone is active) with active-app hover tooltip. Zero new crates (Win32 Registry API).
 - **`[Core]` External Monitor DDC/CI Brightness (Low Priority):** Optional opt-in polling/control for external displays via `Win32_Devices_Display` (`dxva2` `GetMonitorBrightness` / `SetMonitorBrightness`), deferred from Phase 7 v1 because DDC/CI is slow over I2C, adapter-dependent, and has no push change events.
 - **`[Core]` Native Windows Flyout Suppression Toggle (Recorded Idea Only):** Optional experimental toggle to suppress the native Windows volume/brightness flyout. Not scheduled because Windows 10/11 has no supported public API and HWND/XAML-Island hiding hacks risk breaking across OS updates; Phase 7 leaves the native flyout untouched.
@@ -341,6 +344,7 @@ Tiers: **`[Core]`** = needs native Win32/OS APIs, overlays, or deep host hooks �
 - **`[Free Official Plugin]` Synced Music Lyrics:** Real-time scrolling synced lyrics powered by LRCLIB + `provider:music` SMTC playback position.
 - **`[Core]` Control Center Additions (Night Light, Audio Output Switcher & Quick App Launcher):** Add Windows Night Light toggle, one-click Audio Output Device switcher, and a Quick App Launcher section/tab.
 - **`[Core]` PC Deck (Phone Bridge Remote Controls):** Extend the existing authenticated LAN Phone Bridge web UI (`ui.html`) into a Wi-Fi trackpad, media remote, and PC app launcher without requiring a separate mobile app install.
+- **`[Core]` Phone Mirroring (`scrcpy` + Wireless ADB Controller):** Extend `phone-bridge` to auto-detect `adb.exe` / `scrcpy.exe` (including nested `Downloads\scrcpy*` folders, `PATH`, or a custom picker), list connected USB/Wi-Fi Android devices (`adb devices -l`), offer 1-click USB → Wi-Fi ADB (`adb tcpip 5555` + `adb connect`), and launch native hardware-decoded `scrcpy.exe` floating windows on the desktop (with `--always-on-top`, `--window-borderless`, `--turn-screen-off`, `--stay-awake`, audio toggle, corner snapping, USB 120fps / Wi-Fi H.265 presets) plus a live **Mirroring** notch pill with 1-click Stop.
 - **`[Core]` Multi-Monitor & Side-Edge Placement:** Support docking the island along left/right screen edges and running separate per-monitor islands.
 - **`[Core]` Fullscreen Game Strip (FPS + Hardware Temps):** Slim unobtrusive FPS, CPU, GPU, RAM, and temperature strip over fullscreen games.
 - **`[Core]` Web Drawer (Mini Browser Drawer):** Pin websites to open in a rounded WebView2 drawer beneath the island (even over apps/games).
