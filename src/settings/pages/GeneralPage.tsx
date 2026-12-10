@@ -4,7 +4,7 @@ import { Select } from "../../components/ui/form";
 import { command, isTauri } from "../../core/bridge";
 import { type LanguagePref, languageSetting, locales, systemLocale, useT } from "../../core/i18n";
 import { monitorSettings, readSetting, setSetting } from "../../core/settings";
-import { Title } from "../components/Heading";
+import { GroupLabel, Lead, Title } from "../components/Heading";
 import { Toggle } from "../components/Toggle";
 
 export function GeneralPage({ values }: { values: Record<string, unknown> }) {
@@ -12,10 +12,13 @@ export function GeneralPage({ values }: { values: Record<string, unknown> }) {
 	return (
 		<>
 			<Title>{t("settings.general")}</Title>
+			<Lead>{t("settings.generalLead")}</Lead>
+			<GroupLabel>{t("settings.groups.system")}</GroupLabel>
 			<Card>
 				<LanguageRow value={readSetting(values, languageSetting)} />
 				<AutostartRow />
 			</Card>
+			<GroupLabel>{t("settings.groups.display")}</GroupLabel>
 			<Card>
 				<MonitorRow value={readSetting(values, monitorSettings.monitor)} />
 			</Card>

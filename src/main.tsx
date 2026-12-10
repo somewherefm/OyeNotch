@@ -3,10 +3,12 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { isTauri, startBridge } from "./core/bridge";
 import { startPlugins } from "./core/plugins/store";
-import { startSettings } from "./core/settings";
+import { appearanceSettings, getSettings, startSettings, subscribeSettings } from "./core/settings";
+import { applyDocumentTheme, resolveTheme } from "./core/themes";
 import "./styles.css";
 
 startBridge();
+subscribeSettings(() => applyDocumentTheme(resolveTheme(getSettings()[appearanceSettings.theme.key])));
 startSettings();
 
 // Same bundle for every window; pick the UI by window label

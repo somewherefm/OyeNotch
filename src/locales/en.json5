@@ -22,8 +22,25 @@
     section: {
       app: "App",
       island: "Island",
+      preferences: "Preferences",
+      features: "Features",
     },
     general: "General",
+    generalLead: "Language, startup, and which monitor hosts the notch.",
+    groups: {
+      system: "System",
+      display: "Display",
+      shellSize: "Shape & size",
+      themeRim: "Theme & border",
+      pet: "Desktop pet",
+      visibility: "Visibility",
+      triggers: "Open & close",
+      gestures: "Collapsed gestures",
+      hud: "On-screen HUD",
+      awareness: "App awareness",
+      windows: "Fullscreen & windows",
+      positioning: "Drag & recenter",
+    },
     minimize: "Minimize",
     close: "Close",
     module: {
@@ -122,6 +139,7 @@
   // Settings' Behavior page: how the island opens and closes
   behavior: {
     title: "Behavior",
+    lead: "How the notch opens, responds to mouse gestures, switches context, and behaves over fullscreen apps.",
     openOn: {
       label: "Open the island",
       desc: "What expands the island.",
@@ -504,12 +522,14 @@
   // Appearance page (settings): island style and rim
   appearance: {
     title: "Appearance",
+    lead: "Style, size, full-notch themes, animated borders, frosted glass, and your desktop pet.",
     style: {
       label: "Style",
       desc: "How the island looks on your screen.",
       dynamic: "Notch",
       dynamicDesc: "Hangs from the top edge like a notch, tabs with names.",
       windows: "Windows Island",
+      windowsShort: "Pill",
       windowsDesc: "A floating pill with a clock at rest, a colored rim and configurable module switcher position.",
     },
     size: {
@@ -526,12 +546,29 @@
       top: "Top",
       bottom: "Bottom",
     },
+    theme: {
+      label: "Notch theme",
+      desc: "Themes the opened notch, frosted glass tint, module cards, Settings window, and plugins.",
+      filterLabel: "Filter theme category",
+      catAll: "All ({count})",
+      cat: {
+        muted: "Muted",
+        vibrant: "Vibrant",
+        stealth: "Stealth",
+      },
+      searchPlaceholder: "Search {count} themes…",
+      empty: "No themes match your search.",
+      showAll: "Show all",
+      matchBorder: "Sync border rim to theme",
+      matchBorderDesc: "Automatically switch the animated rim gradient when you pick a theme.",
+    },
     border: {
       label: "Border",
-      desc: "The island stays black; only its rim changes color.",
+      desc: "Choose a gradient rim preset (or match your notch theme) — animated outline only.",
     },
     preset: {
       none: "Classic",
+      matchTheme: "Match theme",
       rosepine: "Rosé Pine",
       intelligence: "Apple Intelligence",
       aurora: "Aurora",

@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { type CSSProperties, useCallback, useEffect, useMemo, useState } from "react";
-import { openedGlassTint, useAppearance } from "../core/appearance";
+import { openedGlassTint, useAppearance, useSyncTheme } from "../core/appearance";
 import { providerAction, useTauriEvent } from "../core/bridge";
 import { cn } from "../core/cn";
 import { gestureSettings } from "../core/gestures";
@@ -29,6 +29,7 @@ import { useIslandFileDrop } from "./island/useIslandFileDrop";
 import { PluginBackgrounds } from "./plugins/PluginBackgrounds";
 
 export function Island() {
+	useSyncTheme();
 	const ctl = useIslandController(modules);
 	const t = useT();
 	const { mode, primary, secondary, focused } = ctl;
@@ -103,7 +104,7 @@ export function Island() {
 	const content = islandContent(ctl, look, v, pet);
 	const openedGlass = big && glassEnabled;
 	const earStyle = {
-		"--ear-fill": openedGlass ? openedGlassTint(look.glass) : big ? "var(--base)" : "var(--island)",
+		"--ear-fill": openedGlass ? openedGlassTint(look.glass, look.theme) : big ? "var(--base)" : "var(--island)",
 	} as CSSProperties;
 	const shellRim = minimizedResting ? null : (
 		<Rim look={look} notch={!windows} earFade={Math.min(g.ear, Math.floor(g.height * 0.45))} />

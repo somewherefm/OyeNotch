@@ -59,13 +59,13 @@ export function Rim({ look, notch, earFade }: { look: Appearance; notch?: boolea
 	);
 }
 
-/** A Rosé Pine shadow paired with a soft halo in the rim's middle color, when glow is turned on. */
+/** A soft shadow paired with a halo in the rim's middle color, when glow is turned on. */
 export function glowStyle(look: Appearance, big: boolean): CSSProperties | undefined {
 	if (!look.glow || !look.rim.length) return undefined;
 	const color = look.rim[Math.floor(look.rim.length / 2)];
 	return {
 		boxShadow: big
-			? `0 0 22px -4px ${color}88, 0 24px 56px -16px rgba(25, 23, 36, 0.88), inset 0 -1px 0 rgba(224, 222, 244, 0.08)`
-			: `0 0 14px -4px ${color}77, 0 10px 24px -12px rgba(25, 23, 36, 0.55)`,
+			? `0 0 22px -4px ${color}88, 0 24px 56px -16px color-mix(in srgb, var(--base) 88%, #000), inset 0 -1px 0 rgba(255, 255, 255, 0.08)`
+			: `0 0 14px -4px ${color}77, 0 10px 24px -12px color-mix(in srgb, var(--base) 55%, #000)`,
 	};
 }

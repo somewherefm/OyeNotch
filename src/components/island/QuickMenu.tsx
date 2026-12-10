@@ -28,7 +28,7 @@ export function QuickMenu({ open, onClose }: { open: boolean; onClose: () => voi
 					role="menu"
 					data-hit
 					data-no-drag
-					className="pointer-events-auto absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 rounded-xl bg-[#191724]/96 p-1 shadow-[0_12px_28px_-6px_rgba(25,23,36,0.9),inset_0_0_0_1px_var(--hairline)] backdrop-blur-md"
+					className="pointer-events-auto absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 rounded-xl bg-[color-mix(in_srgb,var(--base)_96%,transparent)] p-1 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.85),inset_0_0_0_1px_var(--hairline)] backdrop-blur-md"
 					initial={{ opacity: 0, y: -6, scale: 0.94 }}
 					animate={{ opacity: 1, y: 0, scale: 1 }}
 					exit={{ opacity: 0, y: -4, scale: 0.95 }}

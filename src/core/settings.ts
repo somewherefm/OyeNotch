@@ -262,7 +262,20 @@ export const appearanceSettings = {
 		description: "appearance.tabsPosition.desc",
 		default: "bottom" as "top" | "bottom",
 	} as SettingDef<"top" | "bottom">,
-	/** A preset id from `core/appearance.ts`, "none" (classic hairline) or "custom". */
+	/** Full-notch theme preset id from `core/themes.ts` (default `"rosepine"`). */
+	theme: {
+		key: "appearance.theme",
+		label: "appearance.theme.label",
+		description: "appearance.theme.desc",
+		default: "rosepine",
+	} satisfies SettingDef<string>,
+	/** Keep the border rim synced when switching notch theme presets. */
+	matchThemeBorder: {
+		key: "appearance.matchThemeBorder",
+		label: "appearance.theme.matchBorder",
+		default: true,
+	} satisfies SettingDef,
+	/** A preset id from `core/appearance.ts`, "theme", "none" (classic hairline) or "custom". */
 	border: {
 		key: "appearance.border",
 		label: "appearance.border.label",

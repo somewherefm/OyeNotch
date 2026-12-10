@@ -1,8 +1,9 @@
 /**
- * Island look: the visual style (`dynamic` / `windows`), the animated gradient
- * rim, and the opened-state Rosé Pine acrylic glass tint.
+ * Island look: the visual style (`dynamic` / `windows`), full-notch theme preset,
+ * the animated gradient rim, and the opened-state acrylic glass tint.
  */
 
+import { useEffect } from "react";
 import type { MessageKey } from "./i18n";
 import { resolveWallpaperRim, WALLPAPER_EXTRACTED_COLORS_KEY, WALLPAPER_SYNC_RIM_KEY } from "./palette";
 import {
@@ -13,8 +14,10 @@ import {
 	type IslandSize,
 	type IslandStyle,
 	readSetting,
+	useSetting,
 	useSettings,
 } from "./settings";
+import { applyDocumentTheme, type NotchTheme, resolveTheme, rgbaFromHex } from "./themes";
 
 export interface BorderPreset {
 	id: string;
@@ -34,15 +37,17 @@ export const GLASS_TINT_ALPHA: Record<Exclude<GlassLevel, "off">, number> = {
 	strong: 0.25,
 };
 
-/** Rosé Pine base tint applied to the island surface ONLY when opened with glass enabled. */
-export function openedGlassTint(level: GlassLevel): string {
+/** Base surface tint applied to the island body ONLY when opened with glass enabled. */
+export function openedGlassTint(level: GlassLevel, theme?: NotchTheme | string): string {
 	if (level === "off") return "#000000";
-	return `rgba(25, 23, 36, ${GLASS_TINT_ALPHA[level]})`;
+	const resolved = typeof theme === "object" && theme ? theme : resolveTheme(theme);
+	return rgbaFromHex(resolved.colors.base, GLASS_TINT_ALPHA[level]);
 }
 
-/** "none" is the classic, barely-there hairline. */
+/** "none" is the classic, barely-there hairline. "theme" follows the active notch theme. */
 export const BORDER_PRESETS: BorderPreset[] = [
 	{ id: "none", name: "appearance.preset.none", colors: [] },
+	{ id: "theme", name: "appearance.preset.matchTheme", colors: [] },
 	{ id: "rosepine", name: "appearance.preset.rosepine", colors: ["#c4a7e7", "#ebbcba", "#9ccfd8"] },
 	{ id: "intelligence", name: "appearance.preset.intelligence", colors: ["#0894FF", "#C959DD", "#FF2E54", "#FF9004"] },
 	{ id: "aurora", name: "appearance.preset.aurora", colors: ["#7F5AF0", "#2CB1FF", "#2CFF9E"] },
@@ -73,6 +78,7 @@ export interface Appearance {
 	style: IslandStyle;
 	size: IslandSize;
 	tabsPosition: "top" | "bottom";
+	theme: NotchTheme;
 	/** Gradient stops; empty = classic hairline. */
 	rim: string[];
 	thickness: number;
@@ -83,7 +89,8 @@ export interface Appearance {
 	idleClock: boolean;
 }
 
-export function borderColors(border: string, custom: string[]): string[] {
+export function borderColors(border: string, custom: string[], theme?: NotchTheme): string[] {
+	if (border === "theme") return (theme ?? resolveTheme(undefined)).rim;
 	if (border === "custom") return custom.length >= 2 ? custom.slice(0, 2) : ["#BF5AF2", "#64D2FF"];
 	return BORDER_PRESETS.find((p) => p.id === border)?.colors ?? [];
 }
@@ -92,20 +99,33 @@ export function islandSize(value: unknown): IslandSize {
 	return ISLAND_SIZES.includes(value as IslandSize) ? (value as IslandSize) : "medium";
 }
 
+/** Syncs `--base`, `--card`, `--accent`, etc. to document `:root` whenever the active notch theme changes. */
+export function useSyncTheme() {
+	const themeId = useSetting(appearanceSettings.theme);
+	const theme = resolveTheme(themeId);
+	useEffect(() => {
+		applyDocumentTheme(theme);
+	}, [theme]);
+	return theme;
+}
+
 export function useAppearance(): Appearance {
 	const s = useSettings();
 	const style = readSetting(s, appearanceSettings.style) === "windows" ? "windows" : "dynamic";
 	const size = islandSize(readSetting(s, appearanceSettings.size));
 	const tabsPosition = readSetting(s, appearanceSettings.tabsPosition) === "top" ? "top" : "bottom";
+	const theme = resolveTheme(readSetting(s, appearanceSettings.theme));
 	const presetRim = borderColors(
 		readSetting(s, appearanceSettings.border),
 		readSetting(s, appearanceSettings.customColors),
+		theme,
 	);
 	const rim = resolveWallpaperRim(s[WALLPAPER_SYNC_RIM_KEY] === true, s[WALLPAPER_EXTRACTED_COLORS_KEY], presetRim);
 	return {
 		style,
 		size,
 		tabsPosition,
+		theme,
 		rim,
 		thickness: Math.min(3, Math.max(1, Number(readSetting(s, appearanceSettings.thickness)) || 2)),
 		animate: readSetting(s, appearanceSettings.animate),

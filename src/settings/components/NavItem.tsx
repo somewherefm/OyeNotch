@@ -64,6 +64,12 @@ export function NavItem({
 						{icon}
 					</span>
 					<span className={cn("relative flex-1 truncate", off && "opacity-50")}>{label}</span>
+					{off !== undefined && (
+						<span
+							aria-hidden="true"
+							className={cn("relative size-1.5 shrink-0 rounded-full", off ? "bg-text-faint/45" : "bg-ok/80")}
+						/>
+					)}
 					{badge !== undefined && badge > 0 && (
 						<span className="relative rounded-full bg-accent/20 px-1.75 py-0.25 text-[10.5px] font-bold text-accent tabular-nums">
 							{badge}

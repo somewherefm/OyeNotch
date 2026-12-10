@@ -29,8 +29,10 @@ import {
 	readSetting,
 	setSetting,
 } from "../../core/settings";
+import { resolveTheme } from "../../core/themes";
 import { useGlassSupported } from "../../core/useGlass";
-import { Title } from "../components/Heading";
+import { GroupLabel, Lead, Title } from "../components/Heading";
+import { ThemePickerCard } from "../components/ThemePickerCard";
 import { Toggle, ToggleRow } from "../components/Toggle";
 
 const STYLES: {
@@ -47,12 +49,13 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 	const t = useT();
 	const glassSupported = useGlassSupported();
 	const style = readSetting(values, appearanceSettings.style);
+	const theme = resolveTheme(readSetting(values, appearanceSettings.theme));
 	const border = readSetting(values, appearanceSettings.border);
 	const custom = readSetting(values, appearanceSettings.customColors);
 	const thickness = readSetting(values, appearanceSettings.thickness);
 	const syncWallpaperRim = values[WALLPAPER_SYNC_RIM_KEY] === true;
 	const extractedRim = values[WALLPAPER_EXTRACTED_COLORS_KEY];
-	const presetRim = borderColors(border, custom);
+	const presetRim = borderColors(border, custom, theme);
 	const rim = resolveWallpaperRim(syncWallpaperRim, extractedRim, presetRim);
 	const wallpaperRimActive = syncWallpaperRim && rim !== presetRim;
 	const windows = style === "windows";
@@ -61,7 +64,9 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 	return (
 		<>
 			<Title>{t("appearance.title")}</Title>
+			<Lead>{t("appearance.lead")}</Lead>
 
+			<GroupLabel>{t("settings.groups.shellSize")}</GroupLabel>
 			<Card>
 				<Block>
 					<Row label={t("appearance.style.label")} desc={t("appearance.style.desc")} />
@@ -95,6 +100,9 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 				</Row>
 			</Card>
 
+			<GroupLabel>{t("settings.groups.themeRim")}</GroupLabel>
+			<ThemePickerCard values={values} />
+
 			<Card>
 				<Block>
 					<Row label={t("appearance.border.label")} desc={t("appearance.border.desc")}>
@@ -110,8 +118,8 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 						{BORDER_PRESETS.map((p) => (
 							<Swatch
 								key={p.id}
-								fill={swatchBackground(p.colors)}
-								outlined={!p.colors.length}
+								fill={swatchBackground(p.id === "theme" ? theme.rim : p.colors)}
+								outlined={p.id === "none"}
 								title={t(p.name)}
 								selected={!wallpaperRimActive && border === p.id}
 								onPick={() => {
@@ -214,8 +222,10 @@ export function AppearancePage({ values }: { values: Record<string, unknown> }) 
 				</Row>
 			</Card>
 
+			<GroupLabel>{t("settings.groups.pet")}</GroupLabel>
 			<PetCard values={values} />
 
+			<GroupLabel>{t("settings.groups.visibility")}</GroupLabel>
 			<Card>
 				<Row as="label" label={t("appearance.hide.label")} desc={t("appearance.hide.desc")}>
 					<Toggle checked={hidden} onChange={(v) => setSetting(ISLAND_HIDDEN_KEY, v)} />
@@ -359,7 +369,7 @@ function PetCard({ values }: { values: Record<string, unknown> }) {
 function StylePreview({ style, rim }: { style: IslandStyle; rim: string[] }) {
 	const background = rimBackground(rim);
 	return (
-		<div className="relative h-18.5 overflow-hidden rounded-lg bg-[radial-gradient(120%_120%_at_80%_100%,#403d52_0%,#1f1d2e_60%,#191724_100%)]">
+		<div className="relative h-18.5 overflow-hidden rounded-lg bg-[radial-gradient(120%_120%_at_80%_100%,var(--overlay)_0%,var(--card)_60%,var(--base)_100%)]">
 			<div
 				className={cn(
 					"absolute left-1/2 grid h-6.5 -translate-x-1/2 place-items-center bg-black",

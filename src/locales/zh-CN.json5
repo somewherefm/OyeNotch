@@ -18,8 +18,25 @@
     section: {
       app: "应用",
       island: "灵动岛",
+      preferences: "偏好设置",
+      features: "功能与扩展",
     },
     general: "常规",
+    generalLead: "语言、开机自启动以及灵动岛所在的显示器。",
+    groups: {
+      system: "系统",
+      display: "显示器",
+      shellSize: "形态与尺寸",
+      themeRim: "主题与边框",
+      pet: "桌面宠物",
+      visibility: "显示开关",
+      triggers: "展开与收起",
+      gestures: "收起状态手势",
+      hud: "屏幕指示条 HUD",
+      awareness: "前台应用感知",
+      windows: "全屏与最大化窗口",
+      positioning: "拖拽与回中",
+    },
     minimize: "最小化",
     close: "关闭",
     module: {
@@ -118,6 +135,7 @@
   // Settings' Behavior page: how the island opens and closes
   behavior: {
     title: "行为",
+    lead: "控制灵动岛如何展开、响应鼠标手势、感知当前应用及全屏规则。",
     openOn: {
       label: "展开灵动岛",
       desc: "灵动岛在何时展开。",
@@ -498,12 +516,14 @@
   // 外观页面（设置）：灵动岛样式与边框
   appearance: {
     title: "外观",
+    lead: "样式、尺寸、完整主题配色、动态流光边框、毛玻璃质感与桌面宠物。",
     style: {
       label: "样式",
       desc: "灵动岛在屏幕上的展现风格。",
       dynamic: "刘海模式 (Notch)",
       dynamicDesc: "紧贴屏幕顶部边缘垂下，带有文字标签页。",
       windows: "Windows 灵动岛 (Windows Island)",
+      windowsShort: "胶囊",
       windowsDesc: "悬浮胶囊形态，静止时显示时钟并带彩色光边，模块切换图标位置可调整。",
     },
     size: {
@@ -520,12 +540,29 @@
       top: "顶部",
       bottom: "底部",
     },
+    theme: {
+      label: "灵动岛主题",
+      desc: "为展开的灵动岛、毛玻璃着色、卡片、设置窗口与插件切换完整配色主题。",
+      filterLabel: "筛选主题分类",
+      catAll: "全部 ({count})",
+      cat: {
+        muted: "柔和",
+        vibrant: "鲜艳",
+        stealth: "深邃",
+      },
+      searchPlaceholder: "搜索 {count} 款主题…",
+      empty: "没有匹配的主题。",
+      showAll: "显示全部",
+      matchBorder: "边框流光跟随主题",
+      matchBorderDesc: "切换灵动岛主题时自动将边框渐变切换到对应配色。",
+    },
     border: {
       label: "边框",
-      desc: "灵动岛主体保持黑色，仅边缘光圈变换颜色。",
+      desc: "为动态外轮廓选择渐变方案（或跟随当前灵动岛主题）。",
     },
     preset: {
       none: "经典黑",
+      matchTheme: "跟随主题",
       rosepine: "Rosé Pine",
       intelligence: "Apple 智能",
       aurora: "极光",

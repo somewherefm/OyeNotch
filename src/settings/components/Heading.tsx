@@ -18,7 +18,16 @@ export function Title({ icon, children }: { icon?: ReactNode; children: ReactNod
 
 /** A sentence under the title, introducing the page. */
 export function Lead({ children }: { children: ReactNode }) {
-	return <p className="-mt-0.5 mb-3.5 text-[12.5px]/[1.45] text-text-dim">{children}</p>;
+	return <p className="-mt-0.5 mb-3 text-[12.5px]/[1.45] text-text-dim">{children}</p>;
+}
+
+/** Small uppercase section heading separating logical groups of cards. */
+export function GroupLabel({ children }: { children: ReactNode }) {
+	return (
+		<h2 className="mt-1.5 -mb-1.5 px-1 text-[10.5px] font-bold tracking-[0.07em] text-text-faint uppercase">
+			{children}
+		</h2>
+	);
 }
 
 /** "‹ Back" link above a sub-page's title. */

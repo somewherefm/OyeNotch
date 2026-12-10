@@ -38,8 +38,8 @@ export function QrCode({ value, size = 124, className }: { value: string; size?:
 			aria-label={`QR code for ${value}`}
 			className={className}
 		>
-			<rect width={view} height={view} rx={1.5} fill="#e0def4" />
-			<path d={path} fill="#191724" />
+			<rect width={view} height={view} rx={1.5} fill="var(--text)" />
+			<path d={path} fill="var(--base)" />
 		</svg>
 	);
 }

@@ -17,6 +17,7 @@ import { useSyncExternalStore } from "react";
 import { command, getProvider, onEvent, subscribeProviders } from "../bridge";
 import { languageSetting, matchLocale, resolveLocale } from "../i18n";
 import { getSettings, readSetting, setSetting, subscribeSettings, type Values } from "../settings";
+import { applyDocumentTheme, resolveTheme } from "../themes";
 import { sanitizeAgentsProviderState } from "./sanitize";
 import { pluginModuleId, pluginSettingKey } from "./store";
 import type { PluginInfo, PluginSettingDef, PluginView, Segment } from "./types";
@@ -42,6 +43,7 @@ const states = new Map<string, unknown>();
 /** Last settings / locale sent, per plugin, to send only changes. */
 const sentSettings = new Map<string, string>();
 let sentLocale = "";
+let sentTheme = "";
 
 /** What the island can do for a plugin; set by the island window. */
 export interface IslandControls {
@@ -323,18 +325,21 @@ function settingsFor(plugin: PluginInfo, values: Values = getSettings()) {
 
 function currentTheme(): Record<string, string> {
 	const style = typeof document !== "undefined" ? getComputedStyle(document.documentElement) : null;
-	const pick = (name: string, fallback: string) => style?.getPropertyValue(name).trim() || fallback;
+	const pick = (name: string, alt: string, fallback: string) =>
+		style?.getPropertyValue(name).trim() || (alt ? style?.getPropertyValue(alt).trim() : "") || fallback;
 	return {
-		"--island-bg": pick("--bg", "#191724"),
-		"--island-surface": pick("--surface", "#1f1d2e"),
-		"--island-text": pick("--text", "#e0def4"),
-		"--island-text-dim": pick("--text-dim", "#908caa"),
-		"--island-text-faint": pick("--text-faint", "#6e6a86"),
-		"--island-hairline": pick("--hairline", "rgba(224, 222, 244, 0.1)"),
-		"--island-accent": pick("--accent", "#c4a7e7"),
-		"--island-danger": pick("--danger", "#eb6f92"),
-		"--island-ok": pick("--ok", "#9ccfd8"),
-		"--island-warn": pick("--warn", "#f6c177"),
+		"--island-bg": pick("--base", "--bg", "#191724"),
+		"--island-surface": pick("--card", "--surface", "#1f1d2e"),
+		"--island-card": pick("--card", "--surface", "#1f1d2e"),
+		"--island-text": pick("--text", "", "#e0def4"),
+		"--island-text-dim": pick("--text-dim", "", "#908caa"),
+		"--island-text-faint": pick("--text-faint", "", "#6e6a86"),
+		"--island-hairline": pick("--hairline", "", "rgba(224, 222, 244, 0.1)"),
+		"--island-accent": pick("--accent", "", "#c4a7e7"),
+		"--island-rose": pick("--rose", "", "#ebbcba"),
+		"--island-danger": pick("--danger", "", "#eb6f92"),
+		"--island-ok": pick("--ok", "", "#9ccfd8"),
+		"--island-warn": pick("--warn", "", "#f6c177"),
 	};
 }
 
@@ -372,6 +377,7 @@ function start() {
 	started = true;
 	window.addEventListener("message", onMessage);
 	sentLocale = currentLocale();
+	sentTheme = JSON.stringify(currentTheme());
 	subscribeSettings(onSettings);
 	subscribeProviders(onProviders);
 	onEvent<{ plugin: string; shortcut: string }>("plugin://shortcut", (e) => {
@@ -416,6 +422,12 @@ function onMessage(e: MessageEvent) {
 
 function onSettings() {
 	const values = getSettings();
+	const activeTheme = resolveTheme(values["appearance.theme"]);
+	applyDocumentTheme(activeTheme);
+	const themeTokens = currentTheme();
+	const themeJson = JSON.stringify(themeTokens);
+	const themeChanged = themeJson !== sentTheme;
+	sentTheme = themeJson;
 	const locale = currentLocale(values);
 	const localeChanged = locale !== sentLocale;
 	sentLocale = locale;
@@ -424,6 +436,9 @@ function onSettings() {
 	const plugins = new Map([...frames.values()].map((f) => [f.plugin.id, f.plugin]));
 	for (const [id, { plugin }] of known) if (onDemand(id) && sentSettings.has(id)) plugins.set(id, plugin);
 	for (const [id, plugin] of plugins) {
+		if (themeChanged) {
+			toPanels(id, "theme", themeTokens);
+		}
 		if (localeChanged) {
 			const data = { locale, messages: messagesFor(plugin, locale) };
 			toPanels(id, "locale", data);

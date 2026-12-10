@@ -293,14 +293,23 @@ function PetEmblem({ mood, size }: { mood: PetMood; size: number }) {
 				exit={{ opacity: 0, scale: 0.6 }}
 				transition={{ duration: 0.18 }}
 			>
-				<rect x="0.75" y="1.5" width="14.5" height="8.5" rx="2" fill="#26233a" stroke="#908caa" strokeWidth="1" />
+				<rect
+					x="0.75"
+					y="1.5"
+					width="14.5"
+					height="8.5"
+					rx="2"
+					fill="var(--overlay)"
+					stroke="var(--text-dim)"
+					strokeWidth="1"
+				/>
 				<motion.rect
 					x="2.5"
 					y="3.3"
 					width="2.2"
 					height="1.7"
 					rx="0.4"
-					fill="#c4a7e7"
+					fill="var(--accent)"
 					animate={{ opacity: [1, 0.35, 1] }}
 					transition={{ duration: 0.28, repeat: Infinity }}
 				/>
@@ -310,7 +319,7 @@ function PetEmblem({ mood, size }: { mood: PetMood; size: number }) {
 					width="2.2"
 					height="1.7"
 					rx="0.4"
-					fill="#ebbcba"
+					fill="var(--rose)"
 					animate={{ opacity: [0.35, 1, 0.35] }}
 					transition={{ duration: 0.28, repeat: Infinity }}
 				/>
@@ -483,7 +492,7 @@ export function PetBubble({ text, offsetX = 0 }: { text: string | null; offsetX?
 			{text && (
 				<motion.div
 					aria-hidden="true"
-					className="pointer-events-none absolute top-full left-1/2 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#1f1d2e]/95 px-2.5 py-0.5 text-[11px] font-semibold text-text shadow-[0_6px_16px_-6px_rgba(25,23,36,0.85),inset_0_0_0_1px_var(--hairline)]"
+					className="pointer-events-none absolute top-full left-1/2 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--card)_95%,transparent)] px-2.5 py-0.5 text-[11px] font-semibold text-text shadow-[0_6px_16px_-6px_rgba(0,0,0,0.8),inset_0_0_0_1px_var(--hairline)]"
 					initial={{ opacity: 0, y: -4, scale: 0.92, x: clampedX }}
 					animate={{ opacity: 1, y: 0, scale: 1, x: clampedX }}
 					exit={{ opacity: 0, y: -3, scale: 0.94, x: clampedX }}

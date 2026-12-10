@@ -36,15 +36,15 @@ export function Surface({
 		<motion.div
 			{...(openedGlass ? { "data-glass": true } : {})}
 			className={cn(
-				"absolute inset-0 overflow-hidden shadow-[0_10px_24px_-12px_rgba(25,23,36,0.55)] transition-shadow duration-400 ease-[ease]",
+				"absolute inset-0 overflow-hidden shadow-[0_10px_24px_-12px_rgba(0,0,0,0.65)] transition-shadow duration-400 ease-[ease]",
 				big &&
-					"shadow-[0_24px_56px_-16px_rgba(25,23,36,0.88),0_8px_24px_-10px_rgba(25,23,36,0.65),inset_0_-1px_0_rgba(224,222,244,0.08)]",
+					"shadow-[0_24px_56px_-16px_rgba(0,0,0,0.88),0_8px_24px_-10px_rgba(0,0,0,0.65),inset_0_-1px_0_rgba(255,255,255,0.07)]",
 			)}
 			style={rim ? glowStyle(look, big) : undefined}
 			initial={false}
 			animate={{
 				...cornerRadius(g, windows),
-				backgroundColor: openedGlass ? openedGlassTint(look.glass) : big ? "var(--base)" : "var(--island)",
+				backgroundColor: openedGlass ? openedGlassTint(look.glass, look.theme) : big ? "var(--base)" : "var(--island)",
 			}}
 			transition={transition}
 		>

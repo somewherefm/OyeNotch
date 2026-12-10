@@ -16,8 +16,25 @@
     section: {
       app: "App",
       island: "Ilha",
+      preferences: "Preferências",
+      features: "Recursos",
     },
     general: "Geral",
+    generalLead: "Idioma, inicialização e qual monitor exibe o notch.",
+    groups: {
+      system: "Sistema",
+      display: "Tela",
+      shellSize: "Formato e tamanho",
+      themeRim: "Tema e borda",
+      pet: "Mascote da área de trabalho",
+      visibility: "Visibilidade",
+      triggers: "Abrir e fechar",
+      gestures: "Gestos no notch recolhido",
+      hud: "HUD na tela",
+      awareness: "Contexto de apps",
+      windows: "Tela cheia e janelas",
+      positioning: "Arrastar e centralizar",
+    },
     minimize: "Minimizar",
     close: "Fechar",
     module: {
@@ -109,6 +126,7 @@
   // Settings' Behavior page: how the island opens and closes
   behavior: {
     title: "Comportamento",
+    lead: "Como o notch abre, reage a gestos, adapta o contexto e se comporta em tela cheia.",
     openOn: {
       label: "Abrir a ilha",
       desc: "O que expande a ilha.",
@@ -474,12 +492,14 @@
   },
   appearance: {
     title: "Aparência",
+    lead: "Estilo, tamanho, temas completos do notch, bordas animadas, vidro fosco e mascote.",
     style: {
       label: "Estilo",
       desc: "Como a ilha aparece na sua tela.",
       dynamic: "Notch",
       dynamicDesc: "Pendurada na borda de cima, como um notch, com abas nomeadas.",
       windows: "Windows Island",
+      windowsShort: "Pílula",
       windowsDesc: "Uma pílula flutuante com relógio em repouso, borda colorida e posição dos módulos configurável.",
     },
     size: {
@@ -496,12 +516,29 @@
       top: "Em cima",
       bottom: "Embaixo",
     },
+    theme: {
+      label: "Tema do notch",
+      desc: "Estiliza o notch aberto, vidro fosco, cartões, janela de Configurações e plugins.",
+      filterLabel: "Filtrar categoria de tema",
+      catAll: "Todos ({count})",
+      cat: {
+        muted: "Suaves",
+        vibrant: "Vibrantes",
+        stealth: "Escuros",
+      },
+      searchPlaceholder: "Buscar entre {count} temas…",
+      empty: "Nenhum tema corresponde à busca.",
+      showAll: "Mostrar todos",
+      matchBorder: "Sincronizar borda com o tema",
+      matchBorderDesc: "Atualiza automaticamente o degradê da borda ao escolher um tema.",
+    },
     border: {
       label: "Borda",
-      desc: "A ilha continua preta; só a borda muda de cor.",
+      desc: "Escolha um estilo para a borda animada (ou siga o tema ativo do notch).",
     },
     preset: {
       none: "Clássica",
+      matchTheme: "Seguir tema",
       rosepine: "Rosé Pine",
       intelligence: "Apple Intelligence",
       aurora: "Aurora",

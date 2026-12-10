@@ -22,7 +22,7 @@ import {
 	type SettingDef,
 	setSetting,
 } from "../../core/settings";
-import { Title } from "../components/Heading";
+import { GroupLabel, Lead, Title } from "../components/Heading";
 import { Toggle, ToggleRow } from "../components/Toggle";
 
 /** How the island opens, closes, hides, responds to gestures, HUDs, and foreground apps. */
@@ -55,6 +55,9 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 	return (
 		<>
 			<Title>{t("behavior.title")}</Title>
+			<Lead>{t("behavior.lead")}</Lead>
+
+			<GroupLabel>{t("settings.groups.triggers")}</GroupLabel>
 			<Card>
 				<Row as="label" label={t(openOn.label)} desc={t(openOn.description)}>
 					<Select value={openTrigger(values)} onChange={(e) => setSetting(openOn, e.target.value as OpenTrigger)}>
@@ -73,6 +76,7 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 				</Row>
 			</Card>
 
+			<GroupLabel>{t("settings.groups.gestures")}</GroupLabel>
 			<Card>
 				<ToggleRow def={gestureSettings.scrollVolume} value={scrollVolume} />
 				<ClampedNumberRow
@@ -94,6 +98,7 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 				/>
 			</Card>
 
+			<GroupLabel>{t("settings.groups.hud")}</GroupLabel>
 			<Card>
 				<ToggleRow def={hudSettings.volume} value={hudVolume} />
 				<ToggleRow def={hudSettings.brightness} value={hudBrightness} />
@@ -108,6 +113,7 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 				/>
 			</Card>
 
+			<GroupLabel>{t("settings.groups.awareness")}</GroupLabel>
 			<Card>
 				<ToggleRow def={contextSettings.enabled} value={contextEnabled} />
 				{contextEnabled && (
@@ -140,11 +146,13 @@ export function BehaviorPage({ values }: { values: Record<string, unknown> }) {
 				)}
 			</Card>
 
+			<GroupLabel>{t("settings.groups.windows")}</GroupLabel>
 			<Card>
 				<ToggleRow def={hideInFullscreen} value={readSetting(values, hideInFullscreen)} />
 				<ToggleRow def={monitorSettings.avoidMaximized} value={readSetting(values, monitorSettings.avoidMaximized)} />
 			</Card>
 
+			<GroupLabel>{t("settings.groups.positioning")}</GroupLabel>
 			<Card>
 				<ToggleRow def={positionSettings.returnToCenter} value={readSetting(values, positionSettings.returnToCenter)} />
 				<ClampedNumberRow
